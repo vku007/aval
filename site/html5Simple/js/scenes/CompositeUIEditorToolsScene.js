@@ -6,6 +6,7 @@
 class CompositeUIEditorToolsScene extends Phaser.Scene {
     constructor() {
         super({ key: 'CompositeUIEditorToolsScene' });
+        SkinHolder.attach(this, { name: 'CompositeUIEditorToolsScene', version: 1, skinned: false });
     }
 
     get heatMap() {
@@ -290,6 +291,14 @@ class CompositeUIEditorToolsScene extends Phaser.Scene {
             rowH: 18,
             active: false
         });
+        this.coinProps = new UiPropEditor(this, this.propsPanel, {
+            getTarget: () => this.selectedObject && editorCoinKind(this.selectedObject.kind)
+                ? this.selectedObject
+                : null,
+            tabs: HmCoin.PROP_TABS,
+            rowH: 18,
+            active: false
+        });
         if (this.host.stone) {
             this.host.stone.onPartAdded = (object) => this.noteStonePart(object, true);
             this.host.stone.onPartRemoved = (object) => this.noteStonePart(object, false);
@@ -336,7 +345,7 @@ class CompositeUIEditorToolsScene extends Phaser.Scene {
         if (editor) {
             editor.refreshValues();
         }
-        [this.stoneAddProps, this.stoneRemoveProps, this.scissorAddProps, this.scissorRemoveProps, this.paperAddProps, this.newPaperAddProps, this.newPaperRemoveProps, this.coreAddProps, this.coreRemoveProps, this.primeAddProps, this.primeRemoveProps, this.stonePrimeAddProps, this.stonePrimeRemoveProps, this.scissorsPrimeAddProps, this.scissorsPrimeRemoveProps, this.paperPrimeAddProps, this.paperPrimeRemoveProps].forEach((addEditor) => {
+        [this.stoneAddProps, this.stoneRemoveProps, this.scissorAddProps, this.scissorRemoveProps, this.paperAddProps, this.newPaperAddProps, this.newPaperRemoveProps, this.coreAddProps, this.coreRemoveProps, this.primeAddProps, this.primeRemoveProps, this.stonePrimeAddProps, this.stonePrimeRemoveProps, this.scissorsPrimeAddProps, this.scissorsPrimeRemoveProps, this.paperPrimeAddProps, this.paperPrimeRemoveProps, this.coinAddProps, this.coinRemoveProps].forEach((addEditor) => {
             if (addEditor && addEditor.active) {
                 addEditor.refreshValues();
             }
@@ -408,6 +417,9 @@ class CompositeUIEditorToolsScene extends Phaser.Scene {
         if (kind === 'hot-map-paper-prime') {
             return this.paperPrimeProps;
         }
+        if (editorCoinKind(kind)) {
+            return this.coinProps;
+        }
         if (kind === 'sheet') {
             return this.sheetProps;
         }
@@ -478,6 +490,9 @@ class CompositeUIEditorToolsScene extends Phaser.Scene {
         }
         if (this.paperPrimeProps) {
             this.paperPrimeProps.setActive(kind === 'hot-map-paper-prime');
+        }
+        if (this.coinProps) {
+            this.coinProps.setActive(editorCoinKind(kind));
         }
         if (this.sheetProps) {
             this.sheetProps.setActive(kind === 'sheet');
@@ -568,6 +583,12 @@ class CompositeUIEditorToolsScene extends Phaser.Scene {
         }
         if (this.paperPrimeRemoveProps) {
             this.paperPrimeRemoveProps.setActive(removeKind === 'hot-map-paper-prime');
+        }
+        if (this.coinAddProps) {
+            this.coinAddProps.setActive(editorCoinKind(addKind));
+        }
+        if (this.coinRemoveProps) {
+            this.coinRemoveProps.setActive(editorCoinKind(removeKind));
         }
     }
 
@@ -741,6 +762,24 @@ class CompositeUIEditorToolsScene extends Phaser.Scene {
         this.primeRemoveProps = new UiPropEditor(this, panel, {
             getTarget: () => this.addItemTarget('prime'),
             tabs: UiPrime.REMOVE_TABS,
+            rowH: rowH,
+            active: false
+        });
+        this.coinAddProps = new UiPropEditor(this, panel, {
+            getTarget: () => {
+                const group = this.addItemTarget();
+                return group && editorCoinKind(group.kind) ? group : null;
+            },
+            tabs: HmCoin.ADD_TABS,
+            rowH: rowH,
+            active: false
+        });
+        this.coinRemoveProps = new UiPropEditor(this, panel, {
+            getTarget: () => {
+                const group = this.addItemTarget();
+                return group && editorCoinKind(group.kind) ? group : null;
+            },
+            tabs: HmCoin.REMOVE_TABS,
             rowH: rowH,
             active: false
         });
@@ -1128,6 +1167,12 @@ class CompositeUIEditorToolsScene extends Phaser.Scene {
                 selected: data && data.selected,
                 duration: data && data.duration
             });
+        } else if (kind === 'hm-coin') {
+            created = new HmCoin(this.heatMap, data || {});
+        } else if (kind === 'hm-coin1') {
+            created = new HmCoin1(this.heatMap, data || {});
+        } else if (kind === 'hm-coin3') {
+            created = new HmCoin3(this.heatMap, data || {});
         }
         if (created && typeof created.applySerialized === 'function') {
             created.applySerialized(data);
@@ -1136,7 +1181,7 @@ class CompositeUIEditorToolsScene extends Phaser.Scene {
             this.bindCross(created);
             return created;
         }
-        if (created && (kind === 'pointer' || kind === 'round' || kind === 'circle' || kind === 'core' || kind === 'prime' || kind === 'hot-map-stone-prime' || kind === 'hot-map-scissors-prime' || kind === 'hot-map-paper-prime' || kind === 'amount-indicator' || kind === 'vertical-amount-indicator' || kind === 'vertical-table-amount-indicator')) {
+        if (created && (kind === 'pointer' || kind === 'round' || kind === 'circle' || kind === 'core' || kind === 'prime' || kind === 'hot-map-stone-prime' || kind === 'hot-map-scissors-prime' || kind === 'hot-map-paper-prime' || kind === 'amount-indicator' || kind === 'vertical-amount-indicator' || kind === 'vertical-table-amount-indicator' || editorCoinKind(kind))) {
             return created;
         }
         if (created && kind === 'new-sheet' && this.host.newPaper && typeof this.host.newPaper.add === 'function') {
@@ -1282,6 +1327,36 @@ class CompositeUIEditorToolsScene extends Phaser.Scene {
             }
             if (this.host && this.host.paperPrime === object) {
                 this.host.paperPrime = null;
+            }
+        } else if (object.kind === 'hm-coin') {
+            if (typeof object.releaseContents === 'function') {
+                object.releaseContents();
+            }
+            if (typeof object.detach === 'function') {
+                object.detach();
+            }
+            if (this.host && this.host.coin === object) {
+                this.host.coin = null;
+            }
+        } else if (object.kind === 'hm-coin1') {
+            if (typeof object.releaseContents === 'function') {
+                object.releaseContents();
+            }
+            if (typeof object.detach === 'function') {
+                object.detach();
+            }
+            if (this.host && this.host.coin1 === object) {
+                this.host.coin1 = null;
+            }
+        } else if (object.kind === 'hm-coin3') {
+            if (typeof object.releaseContents === 'function') {
+                object.releaseContents();
+            }
+            if (typeof object.detach === 'function') {
+                object.detach();
+            }
+            if (this.host && this.host.coin3 === object) {
+                this.host.coin3 = null;
             }
         } else if (object.kind === 'sheet') {
             this.heatMap.removeHighlighter(object.emitter);
@@ -1902,7 +1977,7 @@ class CompositeUIEditorToolsScene extends Phaser.Scene {
 
     clearSceneObjects() {
         const keep = new Set(
-            [this.host && this.host.stone, this.host && this.host.stonePrime, this.host && this.host.scissor, this.host && this.host.scissorsPrime, this.host && this.host.paper, this.host && this.host.newPaper, this.host && this.host.paperPrime, this.host && this.host.cross, this.host && this.host.amount, this.host && this.host.verticalAmount, this.host && this.host.tableAmount].filter(Boolean)
+            [this.host && this.host.stone, this.host && this.host.stonePrime, this.host && this.host.scissor, this.host && this.host.scissorsPrime, this.host && this.host.paper, this.host && this.host.newPaper, this.host && this.host.paperPrime, this.host && this.host.cross, this.host && this.host.amount, this.host && this.host.verticalAmount, this.host && this.host.tableAmount, this.host && this.host.coin].filter(Boolean)
         );
         const listed = this.objects.filter((object) => !keep.has(object));
         listed.forEach((object) => {
@@ -2070,6 +2145,120 @@ class CompositeUIEditorToolsScene extends Phaser.Scene {
         });
     }
 
+    ensureCoinListed() {
+        const coin = this.host && this.host.coin;
+        if (!coin) {
+            return;
+        }
+        if (this.objects.indexOf(coin) < 0) {
+            this.objects.push(coin);
+        }
+    }
+
+    restoreCoins(entries) {
+        if (!this.host) {
+            return;
+        }
+        if (!Array.isArray(entries)) {
+            this.ensureCoinListed();
+            return;
+        }
+        const keep = this.host.coin;
+        if (keep && !entries.length) {
+            this.releaseObject(keep);
+            this.dropFrom(this.objects, keep);
+            return;
+        }
+        if (keep && entries[0]) {
+            keep.applySerialized(entries[0]);
+        } else if (!keep && entries[0]) {
+            this.host.coin = this.spawnObject('hm-coin', entries[0]);
+        }
+        this.ensureCoinListed();
+        entries.slice(1).forEach((entry) => {
+            const created = this.spawnObject('hm-coin', entry || {});
+            if (created && this.objects.indexOf(created) < 0) {
+                this.objects.push(created);
+            }
+        });
+    }
+
+    ensureCoin1Listed() {
+        const coin = this.host && this.host.coin1;
+        if (!coin) {
+            return;
+        }
+        if (this.objects.indexOf(coin) < 0) {
+            this.objects.push(coin);
+        }
+    }
+
+    restoreCoin1s(entries) {
+        if (!this.host) {
+            return;
+        }
+        if (!Array.isArray(entries)) {
+            this.ensureCoin1Listed();
+            return;
+        }
+        const keep = this.host.coin1;
+        if (keep && !entries.length) {
+            this.releaseObject(keep);
+            this.dropFrom(this.objects, keep);
+            return;
+        }
+        if (keep && entries[0]) {
+            keep.applySerialized(entries[0]);
+        } else if (!keep && entries[0]) {
+            this.host.coin1 = this.spawnObject('hm-coin1', entries[0]);
+        }
+        this.ensureCoin1Listed();
+        entries.slice(1).forEach((entry) => {
+            const created = this.spawnObject('hm-coin1', entry || {});
+            if (created && this.objects.indexOf(created) < 0) {
+                this.objects.push(created);
+            }
+        });
+    }
+
+    ensureCoin3Listed() {
+        const coin = this.host && this.host.coin3;
+        if (!coin) {
+            return;
+        }
+        if (this.objects.indexOf(coin) < 0) {
+            this.objects.push(coin);
+        }
+    }
+
+    restoreCoin3s(entries) {
+        if (!this.host) {
+            return;
+        }
+        if (!Array.isArray(entries)) {
+            this.ensureCoin3Listed();
+            return;
+        }
+        const keep = this.host.coin3;
+        if (keep && !entries.length) {
+            this.releaseObject(keep);
+            this.dropFrom(this.objects, keep);
+            return;
+        }
+        if (keep && entries[0]) {
+            keep.applySerialized(entries[0]);
+        } else if (!keep && entries[0]) {
+            this.host.coin3 = this.spawnObject('hm-coin3', entries[0]);
+        }
+        this.ensureCoin3Listed();
+        entries.slice(1).forEach((entry) => {
+            const created = this.spawnObject('hm-coin3', entry || {});
+            if (created && this.objects.indexOf(created) < 0) {
+                this.objects.push(created);
+            }
+        });
+    }
+
     serializeCompositePreset() {
         const stone = this.host && this.host.stone;
         const scissor = this.host && this.host.scissor;
@@ -2079,6 +2268,9 @@ class CompositeUIEditorToolsScene extends Phaser.Scene {
         const amounts = (this.objects || []).filter((item) => item && item.kind === 'amount-indicator' && typeof item.serialize === 'function');
         const verticalAmounts = (this.objects || []).filter((item) => item && item.kind === 'vertical-amount-indicator' && typeof item.serialize === 'function');
         const tableAmounts = (this.objects || []).filter((item) => item && item.kind === 'vertical-table-amount-indicator' && typeof item.serialize === 'function');
+        const coins = (this.objects || []).filter((item) => item && item.kind === 'hm-coin' && typeof item.serialize === 'function');
+        const coins1 = (this.objects || []).filter((item) => item && item.kind === 'hm-coin1' && typeof item.serialize === 'function');
+        const coins3 = (this.objects || []).filter((item) => item && item.kind === 'hm-coin3' && typeof item.serialize === 'function');
         return {
             kind: UI_EDITOR_PRESET_KIND,
             version: 6,
@@ -2093,6 +2285,9 @@ class CompositeUIEditorToolsScene extends Phaser.Scene {
             amounts: amounts.map((item) => item.serialize()),
             verticalAmounts: verticalAmounts.map((item) => item.serialize()),
             tableAmounts: tableAmounts.map((item) => item.serialize()),
+            coins: coins.map((item) => item.serialize()),
+            coins1: coins1.map((item) => item.serialize()),
+            coins3: coins3.map((item) => item.serialize()),
             pointers: (this.pointers || []).map((item) => item.serialize()),
             rounds: (this.rounds || []).map((item) => item.serialize()),
             circles: (this.circles || []).map((item) => item.serialize()),
@@ -2220,6 +2415,9 @@ class CompositeUIEditorToolsScene extends Phaser.Scene {
         this.restoreAmounts(data && data.amounts);
         this.restoreVerticalAmounts(data && data.verticalAmounts);
         this.restoreTableAmounts(data && data.tableAmounts);
+        this.restoreCoins(data && data.coins);
+        this.restoreCoin1s(data && data.coins1);
+        this.restoreCoin3s(data && data.coins3);
         if (this.objects.indexOf(this.selectedObject) < 0) {
             this.selectedObject = (this.host && this.host.stone) || this.objects[0] || null;
         }
@@ -2278,4 +2476,8 @@ class CompositeUIEditorToolsScene extends Phaser.Scene {
         bindPress(this, btn, { onClick: callback, particles: true });
         return btn;
     }
+}
+
+function editorCoinKind(kind) {
+    return kind === 'hm-coin' || kind === 'hm-coin1' || kind === 'hm-coin3';
 }

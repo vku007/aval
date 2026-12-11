@@ -23,22 +23,22 @@ const HOT_CIRCLE_WIND_SPEED = 10;
 const HOT_CIRCLE_TEX_KEY = 'hot-circle-panel';
 
 const HOT_CIRCLE_PARAM_SPECS = {
-    diffusion: { min: 0, max: 20, step: 0.5 },
-    cooling: { min: 0, max: 4, step: 0.08 },
-    thickness: { min: 1, max: 24, step: 0.5 },
-    radius: { min: 4, max: 60, step: 1 },
-    energy: { min: 0.2, max: 3, step: 0.1 },
-    followSpeed: { min: 0.4, max: 12, step: 0.4 },
-    tiltX: { min: 0, max: 80, step: 5 },
-    tiltY: { min: 0, max: 80, step: 5 },
-    tiltZ: { min: 0, max: 180, step: 5 },
-    noiseAmt: { min: 0, max: 1.5, step: 0.1 },
-    noiseGrain: { min: 0.5, max: 12, step: 0.5 },
-    noiseFlicker: { min: 0, max: 8, step: 0.2 },
-    windForce: { min: 0, max: 80, step: 1 },
-    windDir: { min: 0, max: 360, step: 15 },
-    windGust: { min: 0, max: 4, step: 0.1 },
-    windSpeed: { min: -80, max: 80, step: 2 }
+    diffusion: { min: 0, max: 40, step: 0.5 },
+    cooling: { min: 0, max: 8, step: 0.08 },
+    thickness: { min: 1, max: 48, step: 0.5 },
+    radius: { min: 4, max: 120, step: 1 },
+    energy: { min: 0.02, max: 6, step: 0.02 },
+    followSpeed: { min: 0.1, max: 24, step: 0.4 },
+    tiltX: { min: 0, max: 160, step: 5 },
+    tiltY: { min: 0, max: 160, step: 5 },
+    tiltZ: { min: 0, max: 360, step: 5 },
+    noiseAmt: { min: 0, max: 3, step: 0.1 },
+    noiseGrain: { min: 0.5, max: 24, step: 0.5 },
+    noiseFlicker: { min: 0, max: 16, step: 0.2 },
+    windForce: { min: 0, max: 160, step: 1 },
+    windDir: { min: 0, max: 720, step: 15 },
+    windGust: { min: 0, max: 8, step: 0.1 },
+    windSpeed: { min: -160, max: 160, step: 2 }
 };
 
 function defaultHotCircleParams() {
@@ -66,6 +66,9 @@ function clampHotCircleParam(name, value) {
     const spec = HOT_CIRCLE_PARAM_SPECS[name];
     if (!spec) {
         return value;
+    }
+    if (isEditorHotKey(name)) {
+        return clampEditorHot(spec, value);
     }
     if (name === 'windDir') {
         const stepped = Math.round(value / spec.step) * spec.step;
@@ -418,7 +421,7 @@ function attachHotCircle(scene, x, y, width, height) {
             if (!spec) {
                 return state.params[name];
             }
-            return state.setParam(name, state.params[name] + dir * spec.step);
+            return state.setParam(name, stepEditorValue(name, spec, state.params[name], dir));
         },
         update: (_, delta) => {
             state.t += Math.min(delta / 1000, 0.05);

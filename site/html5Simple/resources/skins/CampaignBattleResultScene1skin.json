@@ -1,0 +1,2063 @@
+{
+  "kind": "skin",
+  "version": 1,
+  "frame": {
+    "mode": "scene"
+  },
+  "heatMap": {
+    "diffusion": 9,
+    "cooling": 3.04,
+    "viewX": 0,
+    "viewY": 0,
+    "viewZ": 0
+  },
+  "nodes": [
+    {
+      "factory": "composite",
+      "type": "stone",
+      "data": {
+        "name": "Stone",
+        "center": {
+          "col": 54.5,
+          "row": 178
+        },
+        "spawn": {
+          "col": 36,
+          "row": 0
+        },
+        "parts": [
+          {
+            "kind": "hot-ball",
+            "object": {
+              "name": "Hot Ball 1",
+              "isVisible": true,
+              "params": {
+                "radius": 3.4,
+                "energy": 1.5,
+                "angleSpeed": 1.6,
+                "orbitRadius": 40,
+                "tiltX": 40,
+                "tiltY": 0,
+                "tiltZ": 0,
+                "phase": 0
+              },
+              "orbitOn": true,
+              "orbitCenter": {
+                "col": 0,
+                "row": 0
+              },
+              "orbitTarget": {
+                "col": 0,
+                "row": 0
+              },
+              "angle": 0,
+              "wanderPhase": 0
+            }
+          }
+        ],
+        "spawnSpeed": 1.2,
+        "ballInit": {
+          "radius": 3.4,
+          "energy": 1.5,
+          "angleSpeed": 1.6,
+          "phase": 0,
+          "orbitRadius": 40,
+          "tiltX": 40,
+          "tiltY": 0,
+          "tiltZ": 0
+        }
+      }
+    },
+    {
+      "factory": "composite",
+      "type": "scissor",
+      "data": {
+        "name": "Scissor",
+        "center": {
+          "col": 64.5,
+          "row": 140
+        },
+        "spawn": {
+          "col": -30,
+          "row": 82
+        },
+        "parts": [
+          {
+            "kind": "shard",
+            "object": {
+              "name": "Shard 1",
+              "isVisible": true,
+              "cycling": true,
+              "params": {
+                "speed": 1.2,
+                "delay": 0.5,
+                "gap": 0.4
+              },
+              "from": {
+                "width": 56,
+                "height": 8,
+                "angle": 0,
+                "skew": -60,
+                "heat": 0.5,
+                "glisten": 0,
+                "shapeHeat": 0.1
+              },
+              "to": {
+                "width": 70,
+                "height": 4,
+                "angle": 0,
+                "skew": 60,
+                "heat": 1.8,
+                "glisten": 100,
+                "shapeHeat": 0.2
+              },
+              "center": {
+                "col": 0,
+                "row": 0
+              },
+              "target": {
+                "col": 0,
+                "row": 0
+              }
+            }
+          }
+        ],
+        "shardInit": {
+          "cycling": true,
+          "speed": 1.2,
+          "delay": 0.5,
+          "gap": 0.4,
+          "from": {
+            "width": 56,
+            "height": 8,
+            "angle": 0,
+            "skew": -60,
+            "heat": 0.45,
+            "shapeHeat": 0.1,
+            "glisten": 0
+          },
+          "to": {
+            "width": 70,
+            "height": 4,
+            "angle": 0,
+            "skew": 60,
+            "heat": 1.8,
+            "shapeHeat": 0.2,
+            "glisten": 100
+          }
+        },
+        "angleStep": 45,
+        "dramaHeat": 3,
+        "dramaGravity": 60,
+        "dramaTime": 1.5,
+        "dramaSpinX": 40,
+        "dramaSpinY": -20,
+        "dramaSpinZ": 70,
+        "dramaFade": 0.45
+      }
+    },
+    {
+      "factory": "composite",
+      "type": "diskStack",
+      "data": {
+        "name": "New Paper",
+        "center": {
+          "col": 64.5,
+          "row": 72
+        },
+        "spawn": {
+          "col": 0,
+          "row": 128
+        },
+        "parts": [
+          {
+            "kind": "new-sheet",
+            "object": {
+              "name": "New Sheet 1",
+              "isVisible": true,
+              "loopSpeed": 50,
+              "loopAngle": 0,
+              "radFrom": 20,
+              "radTo": 30,
+              "heatFrom": 0.08,
+              "heatTo": 0.02,
+              "speed": 40,
+              "angle": 0,
+              "tiltX": 75,
+              "tiltY": 0,
+              "tiltZ": 0,
+              "armX": 0,
+              "armY": 0,
+              "ballCount": 2,
+              "ballSpeed": 100,
+              "ballPhase": 0,
+              "ballSpin": 0,
+              "ballRadius": 32,
+              "ballSize": 2.6,
+              "ballHeat": 0.5,
+              "depth": 0,
+              "center": {
+                "col": 0,
+                "row": 0
+              }
+            }
+          }
+        ],
+        "distance": 6,
+        "heatGain": 25,
+        "diskGain": 5,
+        "radiusGain": 5,
+        "dramaHeatSpeed": 1060,
+        "dramaBurstSpeed": 900,
+        "dramaFallSpeed": 100,
+        "dramaJump": 23,
+        "dramaDrop": 35,
+        "ballSpin": 0,
+        "sheetInit": {
+          "isVisible": true,
+          "loopSpeed": 50,
+          "radFrom": 20,
+          "radTo": 30,
+          "heatFrom": 0.08,
+          "heatTo": 0.02,
+          "tiltX": 75,
+          "tiltY": 0,
+          "tiltZ": 0,
+          "ballCount": 2,
+          "ballPhase": 0,
+          "ballSpeed": 100,
+          "ballRadius": 32,
+          "ballSize": 2.6,
+          "ballHeat": 0.5
+        }
+      }
+    },
+    {
+      "factory": "item",
+      "type": "core",
+      "data": {
+        "name": "Core",
+        "isVisible": true,
+        "center": {
+          "col": 64.5,
+          "row": 134.4
+        },
+        "target": {
+          "col": 64.5,
+          "row": 134.4
+        },
+        "round": {
+          "name": "Core Round",
+          "isVisible": true,
+          "cycling": false,
+          "params": {
+            "speed": 1.2,
+            "delay": 0.5,
+            "gap": 0.4
+          },
+          "from": {
+            "radius": 44,
+            "heat": 0.45
+          },
+          "to": {
+            "radius": 48,
+            "heat": 1.8
+          },
+          "center": {
+            "col": 64.5,
+            "row": 134.4
+          },
+          "target": {
+            "col": 64.5,
+            "row": 134.4
+          }
+        },
+        "circle": {
+          "name": "Core Circle",
+          "isVisible": true,
+          "cycling": true,
+          "glistenOn": true,
+          "params": {
+            "speed": 1.2,
+            "delay": 0.5,
+            "gap": 0.4,
+            "glistenSpeed": 0.6,
+            "glistenDelay": 0.4,
+            "glistenPower": 0.1
+          },
+          "from": {
+            "outer": 48,
+            "inner": 44,
+            "heat": 0
+          },
+          "to": {
+            "outer": 48,
+            "inner": 48,
+            "heat": 0.6
+          },
+          "center": {
+            "col": 64.5,
+            "row": 134.4
+          },
+          "target": {
+            "col": 64.5,
+            "row": 134.4
+          },
+          "glisten": 0,
+          "glistenPhase": "gap",
+          "glistenWait": 0
+        },
+        "ball": {
+          "name": "Core Ball",
+          "isVisible": true,
+          "params": {
+            "radius": 4,
+            "energy": 3,
+            "angleSpeed": 8,
+            "orbitRadius": 3,
+            "tiltX": 30,
+            "tiltY": 0,
+            "tiltZ": 0,
+            "phase": 135
+          },
+          "orbitOn": true,
+          "orbitCenter": {
+            "col": 64.5,
+            "row": 134.4
+          },
+          "orbitTarget": {
+            "col": 64.5,
+            "row": 134.4
+          },
+          "angle": 2.356194490192345,
+          "wanderPhase": 0
+        },
+        "balls": [
+          {
+            "name": "Core Ball",
+            "isVisible": true,
+            "params": {
+              "radius": 4,
+              "energy": 3,
+              "angleSpeed": 8,
+              "orbitRadius": 3,
+              "tiltX": 30,
+              "tiltY": 0,
+              "tiltZ": 0,
+              "phase": 135
+            },
+            "orbitOn": true,
+            "orbitCenter": {
+              "col": 64.5,
+              "row": 134.4
+            },
+            "orbitTarget": {
+              "col": 64.5,
+              "row": 134.4
+            },
+            "angle": 2.356194490192345,
+            "wanderPhase": 0
+          }
+        ]
+      }
+    },
+    {
+      "factory": "composite",
+      "type": "prime",
+      "data": {
+        "name": "Prime",
+        "isVisible": true,
+        "center": {
+          "col": 100.62,
+          "row": 61.6
+        },
+        "target": {
+          "col": 100.62,
+          "row": 61.6
+        },
+        "round": {
+          "name": "Prime Round",
+          "isVisible": true,
+          "cycling": true,
+          "params": {
+            "speed": 0.8,
+            "delay": 2,
+            "gap": 2
+          },
+          "from": {
+            "radius": 44,
+            "heat": 0
+          },
+          "to": {
+            "radius": 48,
+            "heat": 0
+          },
+          "center": {
+            "col": 100.62,
+            "row": 61.6
+          },
+          "target": {
+            "col": 100.62,
+            "row": 61.6
+          }
+        },
+        "circle": {
+          "name": "Prime Circle",
+          "isVisible": true,
+          "cycling": true,
+          "glistenOn": true,
+          "params": {
+            "speed": 1.2,
+            "delay": 0.5,
+            "gap": 0.4,
+            "glistenSpeed": 0.6,
+            "glistenDelay": 0.4,
+            "glistenPower": 0.1
+          },
+          "from": {
+            "outer": 48,
+            "inner": 44,
+            "heat": 0
+          },
+          "to": {
+            "outer": 48,
+            "inner": 48,
+            "heat": 0.6
+          },
+          "center": {
+            "col": 100.62,
+            "row": 61.6
+          },
+          "target": {
+            "col": 100.62,
+            "row": 61.6
+          },
+          "glisten": 80.19799999997889,
+          "glistenPhase": "run",
+          "glistenWait": 0
+        },
+        "item": {
+          "name": "Prime Item",
+          "isVisible": true,
+          "cycling": true,
+          "params": {
+            "speed": 1.2,
+            "delay": 0.5,
+            "gap": 0.4
+          },
+          "from": {
+            "radius": 4,
+            "heat": 0.8
+          },
+          "to": {
+            "radius": 20,
+            "heat": 0.8
+          },
+          "center": {
+            "col": 100.62,
+            "row": 61.6
+          },
+          "target": {
+            "col": 100.62,
+            "row": 61.6
+          }
+        },
+        "itemSpec": null
+      }
+    },
+    {
+      "factory": "composite",
+      "type": "stonePrime",
+      "data": {
+        "name": "Stone Prime",
+        "center": {
+          "col": 28,
+          "row": 48
+        },
+        "spawn": {
+          "col": 36,
+          "row": 0
+        },
+        "parts": [
+          {
+            "kind": "circle",
+            "object": {
+              "name": "Stone Prime Circle",
+              "isVisible": true,
+              "cycling": true,
+              "glistenOn": true,
+              "params": {
+                "speed": 1.2,
+                "delay": 0.5,
+                "gap": 0.4,
+                "glistenSpeed": 0.6,
+                "glistenDelay": 0.4,
+                "glistenPower": 0.1
+              },
+              "from": {
+                "outer": 48,
+                "inner": 44,
+                "heat": 0
+              },
+              "to": {
+                "outer": 48,
+                "inner": 48,
+                "heat": 0.6
+              },
+              "center": {
+                "col": 0,
+                "row": 0
+              },
+              "target": {
+                "col": 0,
+                "row": 0
+              },
+              "glisten": 80.19799999997889,
+              "glistenPhase": "run",
+              "glistenWait": 0
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Stone Prime Round",
+              "isVisible": true,
+              "cycling": true,
+              "params": {
+                "speed": 0.8,
+                "delay": 2,
+                "gap": 2
+              },
+              "from": {
+                "radius": 44,
+                "heat": 0
+              },
+              "to": {
+                "radius": 48,
+                "heat": 0
+              },
+              "center": {
+                "col": 0,
+                "row": 0
+              },
+              "target": {
+                "col": 0,
+                "row": 0
+              }
+            }
+          },
+          {
+            "kind": "hot-ball",
+            "object": {
+              "name": "Hot Ball 3",
+              "isVisible": true,
+              "params": {
+                "radius": 2.8,
+                "energy": 1.5,
+                "angleSpeed": 1.6,
+                "orbitRadius": 32,
+                "tiltX": 40,
+                "tiltY": 0,
+                "tiltZ": 0,
+                "phase": 0
+              },
+              "orbitOn": true,
+              "orbitCenter": {
+                "col": 0,
+                "row": 0
+              },
+              "orbitTarget": {
+                "col": 0,
+                "row": 0
+              },
+              "angle": 0,
+              "wanderPhase": 0
+            }
+          }
+        ],
+        "spawnSpeed": 1.2,
+        "ballInit": {
+          "radius": 3.4,
+          "energy": 1.5,
+          "angleSpeed": 1.6,
+          "phase": 0,
+          "orbitRadius": 40,
+          "tiltX": 40,
+          "tiltY": 0,
+          "tiltZ": 0
+        }
+      }
+    },
+    {
+      "factory": "composite",
+      "type": "scissorsPrime",
+      "data": {
+        "name": "Scissors Prime",
+        "center": {
+          "col": 102,
+          "row": 210
+        },
+        "spawn": {
+          "col": -30,
+          "row": 82
+        },
+        "parts": [
+          {
+            "kind": "circle",
+            "object": {
+              "name": "Scissors Prime Circle",
+              "isVisible": true,
+              "cycling": true,
+              "glistenOn": true,
+              "params": {
+                "speed": 1.2,
+                "delay": 0.5,
+                "gap": 0.4,
+                "glistenSpeed": 0.6,
+                "glistenDelay": 0.4,
+                "glistenPower": 0.1
+              },
+              "from": {
+                "outer": 48,
+                "inner": 44,
+                "heat": 0
+              },
+              "to": {
+                "outer": 48,
+                "inner": 48,
+                "heat": 0.6
+              },
+              "center": {
+                "col": 0,
+                "row": 0
+              },
+              "target": {
+                "col": 0,
+                "row": 0
+              },
+              "glisten": 80.19799999997889,
+              "glistenPhase": "run",
+              "glistenWait": 0
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Scissors Prime Round",
+              "isVisible": true,
+              "cycling": true,
+              "params": {
+                "speed": 0.8,
+                "delay": 2,
+                "gap": 2
+              },
+              "from": {
+                "radius": 44,
+                "heat": 0
+              },
+              "to": {
+                "radius": 48,
+                "heat": 0
+              },
+              "center": {
+                "col": 0,
+                "row": 0
+              },
+              "target": {
+                "col": 0,
+                "row": 0
+              }
+            }
+          },
+          {
+            "kind": "shard",
+            "object": {
+              "name": "Shard 2",
+              "isVisible": true,
+              "cycling": true,
+              "params": {
+                "speed": 1.2,
+                "delay": 0.5,
+                "gap": 0.4
+              },
+              "from": {
+                "width": 44,
+                "height": 6,
+                "angle": 0,
+                "skew": -60,
+                "heat": 0.5,
+                "glisten": 0,
+                "shapeHeat": 0.1
+              },
+              "to": {
+                "width": 56,
+                "height": 4,
+                "angle": 0,
+                "skew": 60,
+                "heat": 1.8,
+                "glisten": 100,
+                "shapeHeat": 0.2
+              },
+              "center": {
+                "col": 0,
+                "row": 0
+              },
+              "target": {
+                "col": 0,
+                "row": 0
+              }
+            }
+          }
+        ],
+        "shardInit": {
+          "cycling": true,
+          "speed": 1.2,
+          "delay": 0.5,
+          "gap": 0.4,
+          "from": {
+            "width": 56,
+            "height": 8,
+            "angle": 0,
+            "skew": -60,
+            "heat": 0.45,
+            "shapeHeat": 0.1,
+            "glisten": 0
+          },
+          "to": {
+            "width": 70,
+            "height": 4,
+            "angle": 0,
+            "skew": 60,
+            "heat": 1.8,
+            "shapeHeat": 0.2,
+            "glisten": 100
+          }
+        },
+        "angleStep": 45,
+        "dramaHeat": 3,
+        "dramaGravity": 60,
+        "dramaTime": 1.5,
+        "dramaSpinX": 40,
+        "dramaSpinY": -20,
+        "dramaSpinZ": 70,
+        "dramaFade": 0.45
+      }
+    },
+    {
+      "factory": "composite",
+      "type": "paperPrime",
+      "data": {
+        "name": "Paper Prime",
+        "center": {
+          "col": 36,
+          "row": 250
+        },
+        "spawn": {
+          "col": 0,
+          "row": 128
+        },
+        "parts": [
+          {
+            "kind": "circle",
+            "object": {
+              "name": "Paper Prime Circle",
+              "isVisible": true,
+              "cycling": true,
+              "glistenOn": true,
+              "params": {
+                "speed": 1.2,
+                "delay": 0.5,
+                "gap": 0.4,
+                "glistenSpeed": 0.6,
+                "glistenDelay": 0.4,
+                "glistenPower": 0.1
+              },
+              "from": {
+                "outer": 48,
+                "inner": 44,
+                "heat": 0
+              },
+              "to": {
+                "outer": 48,
+                "inner": 48,
+                "heat": 0.6
+              },
+              "center": {
+                "col": 0,
+                "row": 0
+              },
+              "target": {
+                "col": 0,
+                "row": 0
+              },
+              "glisten": 80.19799999997889,
+              "glistenPhase": "run",
+              "glistenWait": 0
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Paper Prime Round",
+              "isVisible": true,
+              "cycling": true,
+              "params": {
+                "speed": 0.8,
+                "delay": 2,
+                "gap": 2
+              },
+              "from": {
+                "radius": 44,
+                "heat": 0
+              },
+              "to": {
+                "radius": 48,
+                "heat": 0
+              },
+              "center": {
+                "col": 0,
+                "row": 0
+              },
+              "target": {
+                "col": 0,
+                "row": 0
+              }
+            }
+          },
+          {
+            "kind": "new-sheet",
+            "object": {
+              "name": "New Sheet 2",
+              "isVisible": true,
+              "loopSpeed": 50,
+              "loopAngle": 0,
+              "radFrom": 16,
+              "radTo": 24,
+              "heatFrom": 0.08,
+              "heatTo": 0.02,
+              "speed": 40,
+              "angle": 0,
+              "tiltX": 75,
+              "tiltY": 0,
+              "tiltZ": 0,
+              "armX": 0,
+              "armY": 0,
+              "ballCount": 2,
+              "ballSpeed": 100,
+              "ballPhase": 0,
+              "ballSpin": 0,
+              "ballRadius": 26,
+              "ballSize": 2,
+              "ballHeat": 0.5,
+              "depth": 0,
+              "center": {
+                "col": 0,
+                "row": 0
+              }
+            }
+          }
+        ],
+        "distance": 6,
+        "heatGain": 25,
+        "diskGain": 5,
+        "radiusGain": 5,
+        "dramaHeatSpeed": 1060,
+        "dramaBurstSpeed": 900,
+        "dramaFallSpeed": 100,
+        "dramaJump": 23,
+        "dramaDrop": 35,
+        "ballSpin": 0,
+        "sheetInit": {
+          "isVisible": true,
+          "loopSpeed": 50,
+          "radFrom": 20,
+          "radTo": 30,
+          "heatFrom": 0.08,
+          "heatTo": 0.02,
+          "tiltX": 75,
+          "tiltY": 0,
+          "tiltZ": 0,
+          "ballCount": 2,
+          "ballPhase": 0,
+          "ballSpeed": 100,
+          "ballRadius": 32,
+          "ballSize": 2.6,
+          "ballHeat": 0.5
+        }
+      }
+    },
+    {
+      "factory": "composite",
+      "type": "amountIndicator",
+      "data": {
+        "name": "Amount",
+        "center": {
+          "col": 65,
+          "row": 36
+        },
+        "spawn": {
+          "col": 0,
+          "row": 0
+        },
+        "parts": [
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 1",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 4,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 4,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": -48,
+                "row": 0
+              },
+              "target": {
+                "col": -48,
+                "row": 0
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 2",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 4,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 4,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": -34.285714285714285,
+                "row": 0
+              },
+              "target": {
+                "col": -34.285714285714285,
+                "row": 0
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 3",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 4,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 4,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": -20.57142857142857,
+                "row": 0
+              },
+              "target": {
+                "col": -20.57142857142857,
+                "row": 0
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 4",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 4,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 4,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": -6.857142857142861,
+                "row": 0
+              },
+              "target": {
+                "col": -6.857142857142861,
+                "row": 0
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 5",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 4,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 4,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": 6.857142857142861,
+                "row": 0
+              },
+              "target": {
+                "col": 6.857142857142861,
+                "row": 0
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 6",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 4,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 4,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": 20.57142857142857,
+                "row": 0
+              },
+              "target": {
+                "col": 20.57142857142857,
+                "row": 0
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 7",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 4,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 4,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": 34.28571428571428,
+                "row": 0
+              },
+              "target": {
+                "col": 34.28571428571428,
+                "row": 0
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 8",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 4,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 4,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": 48,
+                "row": 0
+              },
+              "target": {
+                "col": 48,
+                "row": 0
+              }
+            }
+          }
+        ],
+        "width": 100,
+        "height": 16,
+        "maxAmount": 8,
+        "stored": 5,
+        "selected": 2,
+        "duration": 0.4,
+        "shape": "rectangle"
+      }
+    },
+    {
+      "factory": "composite",
+      "type": "verticalAmountIndicator",
+      "data": {
+        "name": "Amount V",
+        "center": {
+          "col": 22,
+          "row": 160
+        },
+        "spawn": {
+          "col": 0,
+          "row": 0
+        },
+        "parts": [
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 1",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 16,
+                "height": 4,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 16,
+                "height": 4,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": 0,
+                "row": -48
+              },
+              "target": {
+                "col": 0,
+                "row": -48
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 2",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 16,
+                "height": 4,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 16,
+                "height": 4,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": 0,
+                "row": -34.28571428571428
+              },
+              "target": {
+                "col": 0,
+                "row": -34.28571428571428
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 3",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 16,
+                "height": 4,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 16,
+                "height": 4,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": 0,
+                "row": -20.571428571428584
+              },
+              "target": {
+                "col": 0,
+                "row": -20.571428571428584
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 4",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 16,
+                "height": 4,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 16,
+                "height": 4,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": 0,
+                "row": -6.857142857142861
+              },
+              "target": {
+                "col": 0,
+                "row": -6.857142857142861
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 5",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 16,
+                "height": 4,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 16,
+                "height": 4,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": 0,
+                "row": 6.857142857142861
+              },
+              "target": {
+                "col": 0,
+                "row": 6.857142857142861
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 6",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 16,
+                "height": 4,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 16,
+                "height": 4,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": 0,
+                "row": 20.571428571428555
+              },
+              "target": {
+                "col": 0,
+                "row": 20.571428571428555
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 7",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 16,
+                "height": 4,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 16,
+                "height": 4,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": 0,
+                "row": 34.28571428571428
+              },
+              "target": {
+                "col": 0,
+                "row": 34.28571428571428
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 8",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 16,
+                "height": 4,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 16,
+                "height": 4,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": 0,
+                "row": 48
+              },
+              "target": {
+                "col": 0,
+                "row": 48
+              }
+            }
+          }
+        ],
+        "width": 16,
+        "height": 100,
+        "maxAmount": 8,
+        "stored": 5,
+        "selected": 2,
+        "duration": 0.4,
+        "shape": "rectangle",
+        "direction": "asc"
+      }
+    },
+    {
+      "factory": "composite",
+      "type": "verticalTableAmountIndicator",
+      "data": {
+        "name": "Amount Table",
+        "center": {
+          "col": 108,
+          "row": 148
+        },
+        "spawn": {
+          "col": 0,
+          "row": 0
+        },
+        "parts": [
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 1",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 17,
+                "height": 12.5,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 17,
+                "height": 12.5,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": -13.5,
+                "row": -33.75
+              },
+              "target": {
+                "col": -13.5,
+                "row": -33.75
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 2",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 17,
+                "height": 12.5,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 17,
+                "height": 12.5,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": -13.5,
+                "row": -11.25
+              },
+              "target": {
+                "col": -13.5,
+                "row": -11.25
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 3",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 17,
+                "height": 12.5,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 17,
+                "height": 12.5,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": -13.5,
+                "row": 11.25
+              },
+              "target": {
+                "col": -13.5,
+                "row": 11.25
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 4",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 17,
+                "height": 12.5,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 17,
+                "height": 12.5,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": -13.5,
+                "row": 33.75
+              },
+              "target": {
+                "col": -13.5,
+                "row": 33.75
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 5",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 17,
+                "height": 12.5,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 17,
+                "height": 12.5,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": 13.5,
+                "row": -33.75
+              },
+              "target": {
+                "col": 13.5,
+                "row": -33.75
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 6",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 17,
+                "height": 12.5,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 17,
+                "height": 12.5,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": 13.5,
+                "row": -11.25
+              },
+              "target": {
+                "col": 13.5,
+                "row": -11.25
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 7",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 17,
+                "height": 12.5,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 17,
+                "height": 12.5,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": 13.5,
+                "row": 11.25
+              },
+              "target": {
+                "col": 13.5,
+                "row": 11.25
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Amount 8",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "width": 17,
+                "height": 12.5,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "to": {
+                "width": 17,
+                "height": 12.5,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1
+              },
+              "center": {
+                "col": 13.5,
+                "row": 33.75
+              },
+              "target": {
+                "col": 13.5,
+                "row": 33.75
+              }
+            }
+          }
+        ],
+        "width": 44,
+        "height": 80,
+        "maxAmount": 8,
+        "stored": 5,
+        "selected": 2,
+        "duration": 0.4,
+        "shape": "rectangle",
+        "direction": "asc",
+        "columns": 2
+      }
+    },
+    {
+      "factory": "composite",
+      "type": "coin",
+      "data": {
+        "name": "Coin",
+        "isVisible": true,
+        "center": {
+          "col": 90,
+          "row": 96
+        },
+        "target": {
+          "col": 90,
+          "row": 96
+        },
+        "circle": {
+          "name": "Coin Circle",
+          "isVisible": true,
+          "cycling": false,
+          "glistenOn": true,
+          "params": {
+            "speed": 1.2,
+            "delay": 0.5,
+            "gap": 0.4,
+            "glistenSpeed": 1.8,
+            "glistenDelay": 2.8,
+            "glistenPower": 0.1
+          },
+          "from": {
+            "outer": 48,
+            "inner": 44,
+            "heat": 0.12
+          },
+          "to": {
+            "outer": 48,
+            "inner": 44,
+            "heat": 0.12
+          },
+          "center": {
+            "col": 90,
+            "row": 96
+          },
+          "target": {
+            "col": 90,
+            "row": 96
+          },
+          "glisten": 0,
+          "glistenPhase": "gap",
+          "glistenWait": 1.3410601111059766
+        },
+        "item": {
+          "name": "Coin Round",
+          "isVisible": true,
+          "cycling": false,
+          "glistenOn": true,
+          "direction": 255,
+          "params": {
+            "speed": 1.2,
+            "delay": 0.5,
+            "gap": 0.4,
+            "glistenSpeed": 1.8,
+            "glistenDelay": 2.8,
+            "glistenPower": 0.4
+          },
+          "from": {
+            "radius": 44,
+            "heat": 0.04
+          },
+          "to": {
+            "radius": 44,
+            "heat": 0.04
+          },
+          "center": {
+            "col": 90,
+            "row": 96
+          },
+          "target": {
+            "col": 90,
+            "row": 96
+          },
+          "glisten": 0,
+          "glistenPhase": "gap",
+          "glistenWait": 1.3720244444392433
+        },
+        "itemSpec": null
+      }
+    },
+    {
+      "factory": "composite",
+      "type": "coin1",
+      "data": {
+        "name": "Coin 1",
+        "isVisible": true,
+        "center": {
+          "col": 50,
+          "row": 40
+        },
+        "target": {
+          "col": 50,
+          "row": 40
+        },
+        "circle": {
+          "name": "Coin 1 Circle",
+          "isVisible": true,
+          "cycling": false,
+          "glistenOn": true,
+          "params": {
+            "speed": 1.2,
+            "delay": 0.5,
+            "gap": 0.4,
+            "glistenSpeed": 2.4,
+            "glistenDelay": 3.3,
+            "glistenPower": 1.1
+          },
+          "from": {
+            "outer": 48,
+            "inner": 44,
+            "heat": 0.6
+          },
+          "to": {
+            "outer": 48,
+            "inner": 44,
+            "heat": 0.6
+          },
+          "center": {
+            "col": 50,
+            "row": 40
+          },
+          "target": {
+            "col": 50,
+            "row": 40
+          },
+          "glisten": 0,
+          "glistenPhase": "gap",
+          "glistenWait": 1.2303644529869773
+        },
+        "item": {
+          "name": "Coin 1 Round",
+          "isVisible": true,
+          "cycling": false,
+          "glistenOn": true,
+          "direction": 60,
+          "params": {
+            "speed": 2,
+            "delay": 0.5,
+            "gap": 0.4,
+            "glistenSpeed": 2.4,
+            "glistenDelay": 3.4,
+            "glistenPower": 1.5
+          },
+          "from": {
+            "radius": 48,
+            "heat": 0.4
+          },
+          "to": {
+            "radius": 44,
+            "heat": 0.45
+          },
+          "center": {
+            "col": 50,
+            "row": 40
+          },
+          "target": {
+            "col": 50,
+            "row": 40
+          },
+          "glisten": 0,
+          "glistenPhase": "gap",
+          "glistenWait": 2.577050303024906
+        },
+        "itemSpec": null
+      }
+    },
+    {
+      "factory": "composite",
+      "type": "coin3",
+      "data": {
+        "name": "Coin 3",
+        "isVisible": true,
+        "center": {
+          "col": 130,
+          "row": 60
+        },
+        "target": {
+          "col": 130,
+          "row": 60
+        },
+        "circle": {
+          "name": "Coin 3 Circle",
+          "isVisible": true,
+          "cycling": false,
+          "glistenOn": true,
+          "params": {
+            "speed": 1.2,
+            "delay": 0.5,
+            "gap": 0.4,
+            "glistenSpeed": 2.2,
+            "glistenDelay": 3,
+            "glistenPower": 0.1
+          },
+          "from": {
+            "outer": 48,
+            "inner": 44,
+            "heat": 0.4
+          },
+          "to": {
+            "outer": 48,
+            "inner": 44,
+            "heat": 0.4
+          },
+          "center": {
+            "col": 130,
+            "row": 60
+          },
+          "target": {
+            "col": 130,
+            "row": 60
+          },
+          "glisten": 51.80244222336395,
+          "glistenPhase": "run",
+          "glistenWait": 0
+        },
+        "item": {
+          "name": "Coin 3 Round",
+          "isVisible": true,
+          "cycling": false,
+          "glistenOn": true,
+          "direction": 225,
+          "params": {
+            "speed": 1.2,
+            "delay": 0.5,
+            "gap": 0.4,
+            "glistenSpeed": 2.2,
+            "glistenDelay": 3,
+            "glistenPower": 1
+          },
+          "from": {
+            "radius": 44,
+            "heat": 0.25
+          },
+          "to": {
+            "radius": 44,
+            "heat": 0.25
+          },
+          "center": {
+            "col": 130,
+            "row": 60
+          },
+          "target": {
+            "col": 130,
+            "row": 60
+          },
+          "glisten": 0,
+          "glistenPhase": "gap",
+          "glistenWait": 1.2571148484795798
+        },
+        "itemSpec": null
+      }
+    }
+  ]
+}

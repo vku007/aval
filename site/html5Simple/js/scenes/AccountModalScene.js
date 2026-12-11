@@ -2,10 +2,28 @@
  * AccountModalScene
  * One card for sign-in (choice, log in, create account) and for log-out.
  * Email, password, and display name are HTML inputs over the card.
+ * Log in and log out mount their window skins on the card, as saved.
+ * Choice and create stay the plain card.
  */
 class AccountModalScene extends Phaser.Scene {
     constructor() {
         super({ key: 'AccountModalScene' });
+        SkinHolder.attach(this, { name: 'AccountModalScene', version: 1, skinned: false });
+        [
+            ['login', 'AccountModalSceneLogin'],
+            ['logout', 'AccountModalSceneLogout']
+        ].forEach(([key, name]) => {
+            this.windowSkins[key] = new SkinHolder(this, {
+                name: name,
+                version: 1,
+                kind: 'window',
+                fitRods: false
+            });
+        });
+    }
+
+    preload() {
+        this.eachAccountWindow((holder) => holder.preload(this));
     }
 
     init(data) {
@@ -18,6 +36,8 @@ class AccountModalScene extends Phaser.Scene {
         this._opened = false;
         this.authFields = null;
         this.keptEmail = '';
+        this.cardSkinned = false;
+        this.accountSkin = null;
     }
 
     create(data) {
@@ -26,6 +46,7 @@ class AccountModalScene extends Phaser.Scene {
         }
         this.onSuccess = (data && data.onSuccess) || this.onSuccess;
         this.step = this.mode === 'logout' ? 'logout' : 'choice';
+        this.eachAccountWindow((holder) => holder.read(this));
 
         const width = this.cameras.main.width;
         const height = this.cameras.main.height;
@@ -61,6 +82,8 @@ class AccountModalScene extends Phaser.Scene {
 
     drawStep(step, options) {
         const opts = options || {};
+        this.releaseAccountWindows();
+        this.cardSkinned = false;
         if (this.authFields) {
             this.authFields.destroy();
             this.authFields = null;
@@ -82,6 +105,12 @@ class AccountModalScene extends Phaser.Scene {
         if (this._opened && this.authFields) this.authFields.show();
     }
 
+    update(time, delta) {
+        this.eachAccountWindow((holder) => {
+            if (holder.mounted) holder.update(time, delta);
+        });
+    }
+
     cardMetrics() {
         const modalWidth = Math.min(350, this.viewW - 24);
         return {
@@ -93,19 +122,23 @@ class AccountModalScene extends Phaser.Scene {
     }
 
     addTitle(top, text) {
-        this.card.add(this.add.text(0, top + 32, text, {
+        const title = this.add.text(0, top + 32, text, {
             font: `${UI.heading}px monospace`,
             fill: '#111111'
-        }).setOrigin(0.5));
+        }).setOrigin(0.5);
+        this.styleCardText(title);
+        this.card.add(title);
     }
 
     addSubtitle(top, text, fieldW) {
-        this.card.add(this.add.text(0, top + 56, text, {
+        const subtitle = this.add.text(0, top + 56, text, {
             font: `${UI.small}px monospace`,
             fill: '#666666',
             wordWrap: { width: fieldW },
             align: 'center'
-        }).setOrigin(0.5));
+        }).setOrigin(0.5);
+        this.styleCardText(subtitle);
+        this.card.add(subtitle);
     }
 
     drawChoice() {
@@ -147,7 +180,8 @@ class AccountModalScene extends Phaser.Scene {
         const top = -modalHeight / 2;
         const btnW = Math.floor((m.fieldW - 12) / 2);
 
-        this.card.add(drawRoundedCard(this, 0, 0, m.modalWidth, modalHeight, 18));
+        this.paintAccountWindow('login', m.modalWidth, modalHeight);
+        this.addCardFace(m.modalWidth, modalHeight);
         this.addTitle(top, 'Log in');
         this.addSubtitle(top, 'Open an account you already have.', m.fieldW);
         this.addErrorText(top + 96 + m.fieldH * 2 + 36, m.fieldW);
@@ -256,14 +290,17 @@ class AccountModalScene extends Phaser.Scene {
         const top = -modalHeight / 2;
         const btnW = Math.floor((m.fieldW - 12) / 2);
 
-        this.card.add(drawRoundedCard(this, 0, 0, m.modalWidth, modalHeight, 18));
+        this.paintAccountWindow('logout', m.modalWidth, modalHeight);
+        this.addCardFace(m.modalWidth, modalHeight);
         this.addTitle(top, 'Log out');
-        this.card.add(this.add.text(0, top + 56, body, {
+        const bodyText = this.add.text(0, top + 56, body, {
             font: `${UI.body}px monospace`,
             fill: '#111111',
             wordWrap: { width: m.fieldW },
             align: 'center'
-        }).setOrigin(0.5, 0));
+        }).setOrigin(0.5, 0);
+        this.styleCardText(bodyText);
+        this.card.add(bodyText);
 
         const btnY = top + modalHeight - 28 - m.btnH / 2;
         this.card.add(this.createButton(-btnW / 2 - 6, btnY, btnW, m.btnH, 'STAY', () => this.close()));
@@ -273,9 +310,12 @@ class AccountModalScene extends Phaser.Scene {
     addErrorText(y, fieldW) {
         this.errorText = this.add.text(0, y, '', {
             font: `${UI.small}px monospace`,
-            fill: '#cc0000',
+            fill: this.cardSkinned ? '#ff8080' : '#cc0000',
             wordWrap: { width: fieldW }
         }).setOrigin(0.5, 0);
+        if (this.cardSkinned && typeof this.errorText.setStroke === 'function') {
+            this.errorText.setStroke('#000000', 3);
+        }
         this.card.add(this.errorText);
     }
 
@@ -462,13 +502,25 @@ class AccountModalScene extends Phaser.Scene {
 
     createButton(x, y, width, height, label, callback, isPrimary) {
         const button = this.add.container(x, y);
-        const bg = this.add.rectangle(0, 0, width, height, isPrimary ? 0x000000 : 0xffffff);
-        bg.setStrokeStyle(2, 0x000000);
         const text = this.add.text(0, 0, label, {
             font: `${UI.body}px monospace`,
             fill: isPrimary ? '#ffffff' : '#000000'
         }).setOrigin(0.5);
-        button.add([bg, text]);
+        let bg;
+        if (this.cardSkinned) {
+            bg = this.add.graphics();
+            bg.lineStyle(2, 0xffffff, 1);
+            bg.strokeRect(-width / 2, -height / 2, width, height);
+            button.add([bg, text]);
+            button.buttonBg = bg;
+            button.buttonText = text;
+            button.buttonWidth = width;
+            button.buttonHeight = height;
+        } else {
+            bg = this.add.rectangle(0, 0, width, height, isPrimary ? 0x000000 : 0xffffff);
+            bg.setStrokeStyle(2, 0x000000);
+            button.add([bg, text]);
+        }
         const hitArea = new Phaser.Geom.Rectangle(-width / 2, -height / 2, width, height);
         button.setInteractive(hitArea, Phaser.Geom.Rectangle.Contains, { useHandCursor: true });
         bindPress(this, button, {
@@ -477,6 +529,10 @@ class AccountModalScene extends Phaser.Scene {
         });
         button.bg = bg;
         button.text = text;
+        if (this.cardSkinned && typeof styleUiSkinMenuButton === 'function') {
+            styleUiSkinMenuButton(this, button, true);
+            this.placeAccountHighlight(label, button);
+        }
         return button;
     }
 
@@ -493,6 +549,87 @@ class AccountModalScene extends Phaser.Scene {
             this.authFields.destroy();
             this.authFields = null;
         }
+        this.releaseAccountWindows();
         fxResumeOtherScenes(this);
+    }
+
+    eachAccountWindow(fn) {
+        const windows = this.windowSkins || {};
+        Object.keys(windows).forEach((key) => {
+            if (windows[key]) fn(windows[key], key);
+        });
+    }
+
+    releaseAccountWindows() {
+        this.eachAccountWindow((holder) => holder.release());
+        this.accountSkin = null;
+    }
+
+    paintAccountWindow(key, modalWidth, modalHeight) {
+        this.cardSkinned = false;
+        const holder = this.windowSkins && this.windowSkins[key];
+        if (!holder || !holder.doc || !this.card) return;
+        const x = this.viewW / 2 - modalWidth / 2;
+        const y = this.viewH / 2 - modalHeight / 2;
+        const mounted = holder.mount(this, { x: x, y: y, width: modalWidth, height: modalHeight });
+        const field = mounted && mounted.heatMap && mounted.heatMap.field;
+        if (!mounted || !field || field.destroyed) return;
+        mounted.rect = { x: x, y: y, w: modalWidth, h: modalHeight };
+        if (field.view) {
+            this.card.addAt(field.view, 0);
+            field.view.setPosition(0, 0);
+        }
+        this.accountSkin = mounted;
+        this.cardSkinned = true;
+    }
+
+    addCardFace(modalWidth, modalHeight) {
+        if (!this.cardSkinned) {
+            this.card.add(drawRoundedCard(this, 0, 0, modalWidth, modalHeight, 18));
+            return;
+        }
+        const frame = this.add.graphics();
+        frame.lineStyle(2, 0xffffff, 1);
+        frame.strokeRect(-modalWidth / 2 + 1, -modalHeight / 2 + 1, modalWidth - 2, modalHeight - 2);
+        this.card.add(frame);
+    }
+
+    styleCardText(text) {
+        if (this.cardSkinned && typeof styleUiSkinText === 'function') {
+            styleUiSkinText(text, true);
+        }
+    }
+
+    placeAccountHighlight(name, btn) {
+        const host = this.accountSkin;
+        const heatMap = host && host.heatMap;
+        const field = heatMap && heatMap.field;
+        if (!heatMap || !field || field.destroyed || typeof UiBackHighlighter !== 'function') return;
+        const bounds = heatMap.bounds;
+        const worldX = this.viewW / 2 + btn.x;
+        const worldY = this.viewH / 2 + btn.y;
+        const cell = {
+            col: ((worldX - bounds.x) / Math.max(bounds.width, 1)) * (field.cols - 1),
+            row: ((worldY - bounds.y) / Math.max(bounds.height, 1)) * (field.rows - 1)
+        };
+        const span = (px, total) => (px / Math.max(total, 1)) * Math.max(1, field.cols - 1);
+        const even = (value) => {
+            const size = Math.max(4, Math.round(value));
+            return size - (size % 2);
+        };
+        const fromW = even(span(btn.buttonWidth, bounds.width));
+        const fromH = even((btn.buttonHeight / Math.max(bounds.height, 1)) * Math.max(1, field.rows - 1));
+        const highlight = new UiBackHighlighter(heatMap, {
+            name: name,
+            cycling: false,
+            center: cell,
+            target: { col: cell.col, row: cell.row },
+            params: { speed: 6, delay: 0.5, gap: 0.4 },
+            from: { width: fromW, height: fromH, angle: 0, heat: 0.1 },
+            to: { width: Math.min(240, fromW + 2), height: Math.min(240, fromH + 4), angle: 0, heat: 0.9 }
+        });
+        if (typeof highlight.armHover === 'function') highlight.armHover();
+        btn.on('pointerover', () => highlight.setHovered(true));
+        btn.on('pointerout', () => highlight.setHovered(false));
     }
 }

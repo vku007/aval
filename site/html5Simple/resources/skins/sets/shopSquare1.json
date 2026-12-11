@@ -1,0 +1,229 @@
+{
+  "kind": "skin",
+  "version": 1,
+  "frame": {
+    "mode": "window",
+    "cols": 123,
+    "rows": 107
+  },
+  "heatMap": {
+    "diffusion": 9,
+    "cooling": 2.56,
+    "viewX": 30,
+    "viewY": 35,
+    "viewZ": 0
+  },
+  "nodes": [
+    {
+      "factory": "item",
+      "type": "hot-rod",
+      "data": {
+        "name": "Select Rod 2",
+        "isVisible": true,
+        "params": {
+          "thickness": 10,
+          "energy": 0.18,
+          "followSpeed": 2,
+          "angle": 0,
+          "delay": 5,
+          "gap": 5,
+          "noiseAmt": 0,
+          "noiseGrain": 4,
+          "noiseFlicker": 1.6
+        },
+        "startAngle": 0,
+        "endAngle": 90,
+        "start": {
+          "col": 64.5,
+          "row": 140.00044444444447
+        },
+        "end": {
+          "col": 64.5,
+          "row": 140.00044444444447
+        },
+        "center": {
+          "col": 64.5,
+          "row": 140.00044444444447
+        },
+        "target": {
+          "col": 64.5,
+          "row": 140.00044444444447
+        }
+      },
+      "shift": {
+        "start": {
+          "x": -73,
+          "y": -150
+        },
+        "end": {
+          "x": -73,
+          "y": -150
+        }
+      }
+    },
+    {
+      "factory": "item",
+      "type": "back-highlight",
+      "data": {
+        "name": "Highlight",
+        "isVisible": true,
+        "cycling": true,
+        "params": {
+          "speed": 1.2,
+          "delay": 0.5,
+          "gap": 0.4
+        },
+        "from": {
+          "width": 146,
+          "height": 18,
+          "angle": 0,
+          "skew": 0,
+          "heat": 0.02
+        },
+        "to": {
+          "width": 146,
+          "height": 18,
+          "angle": 0,
+          "skew": 0,
+          "heat": 0.2
+        },
+        "center": {
+          "col": 60.99999999999928,
+          "row": -6.779999999999291
+        },
+        "target": {
+          "col": 61,
+          "row": -6.779999999999991
+        }
+      }
+    },
+    {
+      "factory": "item",
+      "type": "back-highlight",
+      "data": {
+        "name": "Highlight copy 2",
+        "isVisible": true,
+        "cycling": true,
+        "params": {
+          "speed": 1.2,
+          "delay": 0.5,
+          "gap": 0.4
+        },
+        "from": {
+          "width": 20,
+          "height": 134,
+          "angle": 0,
+          "skew": 0,
+          "heat": 0.02
+        },
+        "to": {
+          "width": 20,
+          "height": 136,
+          "angle": 0,
+          "skew": 0,
+          "heat": 0.2
+        },
+        "center": {
+          "col": -12.650000000000736,
+          "row": 48.7299999999993
+        },
+        "target": {
+          "col": -12.649999999999977,
+          "row": 48.73000000000002
+        }
+      },
+      "shift": {
+        "start": {
+          "x": 5,
+          "y": 5
+        },
+        "end": {
+          "x": 5,
+          "y": 5
+        }
+      }
+    },
+    {
+      "factory": "item",
+      "type": "back-highlight",
+      "data": {
+        "name": "Highlight copy 2 copy",
+        "isVisible": true,
+        "cycling": true,
+        "params": {
+          "speed": 1.2,
+          "delay": 0.5,
+          "gap": 0.4
+        },
+        "from": {
+          "width": 20,
+          "height": 134,
+          "angle": 0,
+          "skew": 0,
+          "heat": 0.02
+        },
+        "to": {
+          "width": 20,
+          "height": 136,
+          "angle": 0,
+          "skew": 0,
+          "heat": 0.2
+        },
+        "center": {
+          "col": 134.6499999999986,
+          "row": 48.73000000000002
+        },
+        "target": {
+          "col": 134.65,
+          "row": 48.73000000000002
+        }
+      }
+    },
+    {
+      "factory": "item",
+      "type": "back-highlight",
+      "data": {
+        "name": "Highlight copy",
+        "isVisible": true,
+        "cycling": true,
+        "params": {
+          "speed": 1.2,
+          "delay": 0.5,
+          "gap": 0.4
+        },
+        "from": {
+          "width": 146,
+          "height": 18,
+          "angle": 0,
+          "skew": 0,
+          "heat": 0.02
+        },
+        "to": {
+          "width": 146,
+          "height": 18,
+          "angle": 0,
+          "skew": 0,
+          "heat": 0.2
+        },
+        "center": {
+          "col": 61,
+          "row": 112.77999999999861
+        },
+        "target": {
+          "col": 61,
+          "row": 112.78000000000002
+        }
+      },
+      "shift": {
+        "start": {
+          "x": 5,
+          "y": 5
+        },
+        "end": {
+          "x": 5,
+          "y": 5
+        }
+      }
+    }
+  ]
+}

@@ -5,6 +5,7 @@
 class BackHighlightScene extends Phaser.Scene {
     constructor() {
         super({ key: 'BackHighlightScene' });
+        SkinHolder.attach(this, { name: 'BackHighlightScene', version: 1, skinned: false });
         console.log('[BackHighlightScene] Constructor called');
     }
 
@@ -103,7 +104,7 @@ class BackHighlightScene extends Phaser.Scene {
             { key: 'width', label: 'WIDTH', decimals: 0 },
             { key: 'height', label: 'HEIGHT', decimals: 0 },
             { key: 'angle', label: 'ANGLE', decimals: 0 },
-            { key: 'heat', label: 'HEAT', decimals: 1 }
+            { key: 'heat', label: 'HEAT', decimals: 2 }
         ];
         const fieldRows = [
             { key: 'cycling', label: 'CYCLING', type: 'bool' },

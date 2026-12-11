@@ -5,6 +5,7 @@
 class HotMapBallScene extends Phaser.Scene {
     constructor() {
         super({ key: 'HotMapBallScene' });
+        SkinHolder.attach(this, { name: 'HotMapBallScene', version: 1, skinned: false });
         console.log('[HotMapBallScene] Constructor called');
     }
 
@@ -89,7 +90,7 @@ class HotMapBallScene extends Phaser.Scene {
             { key: 'diffusion', label: 'DIFFUSE', decimals: 1 },
             { key: 'cooling', label: 'COOL', decimals: 2 },
             { key: 'radius', label: 'DOT SIZE', decimals: 1 },
-            { key: 'energy', label: 'DOT HEAT', decimals: 1 }
+            { key: 'energy', label: 'DOT HEAT', decimals: 2 }
         ];
         const rowH = 40;
         const rowTop = y + 26;

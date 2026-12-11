@@ -31,7 +31,7 @@ describe('ChapterPanel', () => {
     render(<ChapterPanel settings={bundled()} onAction={onAction} />);
     expect(screen.getByText('chapter-i')).toBeTruthy();
     expect(screen.queryByLabelText('Id')).toBeNull();
-    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Chapter I');
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Chapter I .4');
 
     const next = bundled().rulesetVersion + 1;
     fireEvent.click(screen.getByRole('button', { name: 'Bump' }));
@@ -90,6 +90,39 @@ describe('RulesPanel', () => {
     expect(screen.getByLabelText('Stone')).toBeTruthy();
   });
 
+  it('commits a new stone turn cap', () => {
+    const onAction = vi.fn();
+    render(<RulesPanel settings={bundled()} onAction={onAction} />);
+    const field = screen.getByLabelText('Max stone per turn');
+    fireEvent.input(field, { target: { value: '2' } });
+    fireEvent.blur(field);
+    expect(onAction).toHaveBeenCalledWith({ type: 'setRules', patch: { maxStonePerTurn: 2 } });
+    expect(apply(bundled(), onAction.mock.calls[0][0]).rules.maxStonePerTurn).toBe(2);
+  });
+
+  it('commits every inventory cap when Stones changes', () => {
+    const onAction = vi.fn();
+    render(<RulesPanel settings={bundled()} onAction={onAction} />);
+    const field = screen.getByLabelText('Stones');
+    fireEvent.input(field, { target: { value: '10' } });
+    fireEvent.blur(field);
+    expect(onAction).toHaveBeenCalledWith({
+      type: 'setRules',
+      patch: {
+        inventoryCaps: {
+          stones: 10,
+          scissors: 24,
+          papers: 24,
+          NA_effect_stone: 8,
+          NA_effect_scissors: 8,
+          NA_effect_papers: 8,
+          NT_effect: 6
+        }
+      }
+    });
+    expect(apply(bundled(), onAction.mock.calls[0][0]).rules.inventoryCaps?.stones).toBe(10);
+  });
+
   it('labels dig turns and income units as fixed by code', () => {
     render(<RulesPanel settings={bundled()} onAction={vi.fn()} />);
     const fixed = screen.getByRole('region', { name: 'Fixed by code' });
@@ -110,15 +143,34 @@ describe('InventoryPanel', () => {
     expect(within(screen.getByRole('group', { name: 'Normal' })).getByText(usageLine(usage.normal.defaultCount))).toBeTruthy();
     expect(within(screen.getByRole('group', { name: 'Hard' })).getByText(usageLine(usage.hard.defaultCount))).toBeTruthy();
     expect(usage).toEqual({
-      easy: { defaultCount: 16, customCells: [] },
-      normal: { defaultCount: 1, customCells: [] },
-      hard: { defaultCount: 1, customCells: [] }
+      easy: { defaultCount: 0, customCells: [] },
+      normal: {
+        defaultCount: 4,
+        customCells: [
+          { q: 1, r: -1 },
+          { q: 1, r: 0 },
+          { q: 0, r: 1 },
+          { q: -1, r: 1 },
+          { q: -1, r: 0 }
+        ]
+      },
+      hard: { defaultCount: 0, customCells: [] }
     });
 
     const edited = apply(settings, { type: 'setKit', cells: [{ q: 0, r: -1 }], kit: { scissors: 7 } });
     rerender(<InventoryPanel settings={edited} onAction={onAction} onSelect={onSelect} />);
-    expect(kitUsage(edited).normal).toEqual({ defaultCount: 0, customCells: [{ q: 0, r: -1 }] });
-    expect(screen.getByText('used by 0 tiles by default')).toBeTruthy();
+    expect(kitUsage(edited).normal).toEqual({
+      defaultCount: 3,
+      customCells: [
+        { q: 0, r: -1 },
+        { q: 1, r: -1 },
+        { q: 1, r: 0 },
+        { q: 0, r: 1 },
+        { q: -1, r: 1 },
+        { q: -1, r: 0 }
+      ]
+    });
+    expect(screen.getByText('used by 3 tiles by default')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'gate (0,-1)' }));
     expect(onSelect).toHaveBeenCalledWith({ q: 0, r: -1 });

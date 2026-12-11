@@ -139,6 +139,13 @@ describe('result bar', () => {
         expect(source).toContain('class PaperResultBar');
         expect(source).toContain('class PaperPrimeResultBar');
         expect(source).toContain('class CoreResultBar');
+        expect(source).toContain('class CopperCoinResultBar');
+        expect(source).toContain('class SilverCoinResultBar');
+        expect(source).toContain("createComposite('coin1'");
+        expect(source).toContain('class GoldCoinResultBar');
+        expect(source).toContain("createComposite('coin3'");
+        expect(source).toContain('resultPictureKeepBrightness');
+        expect(source).toContain("createComposite('coin'");
         expect(source).toContain('new UiCore');
         expect(source).toContain('hmSeatCoreBalls');
         expect(source).toContain('this.stone.balls().length < 4');

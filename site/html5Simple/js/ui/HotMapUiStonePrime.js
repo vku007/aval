@@ -210,6 +210,8 @@ function stonePrimeRoute(key) {
 }
 
 heatRegisterComposite('stonePrime', {
+    label: 'Stone Prime',
+    tabs: () => HotMapUiStonePrime.PROP_TABS,
     create(heatMap, overrides) {
         return new HotMapUiStonePrime(heatMap, overrides);
     }

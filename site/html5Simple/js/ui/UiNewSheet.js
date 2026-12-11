@@ -6,25 +6,25 @@
  * The pivot starts at the disk center. Tap the field to move it.
  */
 const UI_NEW_SHEET_SPECS = {
-    loopSpeed: { min: 0, max: 360, step: 5 },
-    radFrom: { min: 4, max: 120, step: 1 },
-    radTo: { min: 4, max: 120, step: 1 },
-    heatFrom: { min: 0, max: 3, step: 0.02 },
-    heatTo: { min: 0, max: 3, step: 0.02 },
-    speed: { min: -360, max: 360, step: 5 },
-    angle: { min: -180, max: 180, step: 5 },
-    tiltX: { min: -180, max: 180, step: 5 },
-    tiltY: { min: -180, max: 180, step: 5 },
-    tiltZ: { min: -180, max: 180, step: 5 },
-    depth: { min: -120, max: 120, step: 2 },
-    pivotX: { min: -160, max: 160, step: 1 },
-    pivotY: { min: -160, max: 160, step: 1 },
-    ballCount: { min: 1, max: 12, step: 1 },
-    ballSpeed: { min: -360, max: 360, step: 5 },
-    ballPhase: { min: -180, max: 180, step: 5 },
-    ballRadius: { min: 0, max: 140, step: 1 },
-    ballSize: { min: 1, max: 10, step: 0.2 },
-    ballHeat: { min: 0, max: 3, step: 0.02 }
+    loopSpeed: { min: 0, max: 720, step: 5 },
+    radFrom: { min: 4, max: 240, step: 1 },
+    radTo: { min: 4, max: 240, step: 1 },
+    heatFrom: { min: 0.02, max: 6, step: 0.02 },
+    heatTo: { min: 0.02, max: 6, step: 0.02 },
+    speed: { min: -720, max: 720, step: 5 },
+    angle: { min: -360, max: 360, step: 5 },
+    tiltX: { min: -360, max: 360, step: 5 },
+    tiltY: { min: -360, max: 360, step: 5 },
+    tiltZ: { min: -360, max: 360, step: 5 },
+    depth: { min: -240, max: 240, step: 2 },
+    pivotX: { min: -320, max: 320, step: 1 },
+    pivotY: { min: -320, max: 320, step: 1 },
+    ballCount: { min: 1, max: 24, step: 1 },
+    ballSpeed: { min: -720, max: 720, step: 5 },
+    ballPhase: { min: -360, max: 360, step: 5 },
+    ballRadius: { min: 0, max: 280, step: 1 },
+    ballSize: { min: 1, max: 20, step: 0.2 },
+    ballHeat: { min: 0.02, max: 6, step: 0.02 }
 };
 
 function newSheetDecimals(step) {
@@ -131,6 +131,9 @@ function clampNewSheetSpec(name, value) {
     const spec = UI_NEW_SHEET_SPECS[name];
     if (!spec) {
         return value;
+    }
+    if (isEditorHotKey(name)) {
+        return clampEditorHot(spec, value);
     }
     const stepped = Math.round(value / spec.step) * spec.step;
     const clamped = Math.max(spec.min, Math.min(spec.max, stepped));
@@ -605,7 +608,7 @@ class UiNewSheet extends HeatItem {
         }
         if (key === 'pivotX' || key === 'pivotY') {
             const spec = UI_NEW_SHEET_SPECS[key];
-            const next = clampNewSheetSpec(key, this.params[key] + dir * spec.step);
+            const next = clampNewSheetSpec(key, stepEditorValue(key, spec, this.params[key], dir));
             const pivot = {
                 x: key === 'pivotX' ? next : this.params.pivotX,
                 y: key === 'pivotY' ? next : this.params.pivotY
@@ -618,7 +621,7 @@ class UiNewSheet extends HeatItem {
         if (!spec) {
             return this.params[key];
         }
-        return this.setParam(key, clampNewSheetSpec(key, this.params[key] + dir * spec.step));
+        return this.setParam(key, clampNewSheetSpec(key, stepEditorValue(key, spec, this.params[key], dir)));
     }
 
     setParam(key, value) {

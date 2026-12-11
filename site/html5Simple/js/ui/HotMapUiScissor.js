@@ -38,8 +38,8 @@ class HotMapUiScissor extends HotMapUiComposite {
                 { key: 'fromHeight', label: 'HEIGHT', decimals: 0 },
                 { key: 'fromAngle', label: 'ANGLE', decimals: 0 },
                 { key: 'fromSkew', label: 'SKEW', decimals: 0 },
-                { key: 'fromShapeHeat', label: 'SHAPE', decimals: 1 },
-                { key: 'fromHeat', label: 'HEAT', decimals: 1 },
+                { key: 'fromShapeHeat', label: 'SHAPE', decimals: 2 },
+                { key: 'fromHeat', label: 'HEAT', decimals: 2 },
                 { key: 'fromGlisten', label: 'GLISTEN', decimals: 0 }
             ]
         },
@@ -51,8 +51,8 @@ class HotMapUiScissor extends HotMapUiComposite {
                 { key: 'toHeight', label: 'HEIGHT', decimals: 0 },
                 { key: 'toAngle', label: 'ANGLE', decimals: 0 },
                 { key: 'toSkew', label: 'SKEW', decimals: 0 },
-                { key: 'toShapeHeat', label: 'SHAPE', decimals: 1 },
-                { key: 'toHeat', label: 'HEAT', decimals: 1 },
+                { key: 'toShapeHeat', label: 'SHAPE', decimals: 2 },
+                { key: 'toHeat', label: 'HEAT', decimals: 2 },
                 { key: 'toGlisten', label: 'GLISTEN', decimals: 0 }
             ]
         }
@@ -148,7 +148,7 @@ class HotMapUiScissor extends HotMapUiComposite {
         this.shardInit[name] = clampBackHighlightSpec(
             BACK_HIGHLIGHT_FIELD_SPECS,
             name,
-            this.shardInit[name] + dir * spec.step
+            stepEditorValue(name, spec, this.shardInit[name], dir)
         );
         this.items.forEach((item) => this.writeField(item, name, this.shardInit[name]));
         return this.shardInit[name];
@@ -165,7 +165,7 @@ class HotMapUiScissor extends HotMapUiComposite {
         pose[prop] = clampBackHighlightSpec(
             BACK_HIGHLIGHT_POSE_SPECS,
             prop,
-            (pose[prop] || 0) + dir * spec.step
+            stepEditorValue(prop, spec, pose[prop] || 0, dir)
         );
         const label = prop.charAt(0).toUpperCase() + prop.slice(1);
         this.items.forEach((item) => this.writeField(item, group + label, pose[prop]));
@@ -261,7 +261,7 @@ class HotMapUiScissor extends HotMapUiComposite {
 
     nudgeDrama(key, dir) {
         const spec = HOT_MAP_SCISSOR_DRAMA_KEYS[key];
-        const next = this[key] + dir * spec.step;
+        const next = stepEditorValue(key, spec, this[key], dir);
         this[key] = clampHotMapScissorDrama(key, next);
         return this[key];
     }
@@ -362,7 +362,7 @@ HotMapUiScissor.REMOVE_TABS = [
     {
         id: 'remove',
         rows: [
-            { key: 'dramaHeat', label: 'HEAT', decimals: 1 },
+            { key: 'dramaHeat', label: 'HEAT', decimals: 2 },
             { key: 'dramaGravity', label: 'GRAV', decimals: 0 },
             { key: 'dramaTime', label: 'TIME', decimals: 2 },
             { key: 'dramaSpinX', label: 'SPIN X', decimals: 0 },
@@ -387,17 +387,17 @@ HotMapUiScissor.ADD_TABS = [
     }
 ];
 
-const HOT_MAP_SCISSOR_ANGLE_STEP = { min: 0, max: 180, step: 5 };
+const HOT_MAP_SCISSOR_ANGLE_STEP = { min: 0, max: 360, step: 5 };
 const HOT_MAP_SCISSOR_FLIGHT_SPIN = 360;
 
 const HOT_MAP_SCISSOR_DRAMA_KEYS = {
-    dramaHeat: { min: 0, max: 8, step: 0.1 },
-    dramaGravity: { min: 0, max: 800, step: 10 },
-    dramaTime: { min: 0.1, max: 4, step: 0.05 },
-    dramaSpinX: { min: -720, max: 720, step: 10 },
-    dramaSpinY: { min: -720, max: 720, step: 10 },
-    dramaSpinZ: { min: -720, max: 720, step: 10 },
-    dramaFade: { min: 0, max: 4, step: 0.05 }
+    dramaHeat: { min: 0.02, max: 16, step: 0.02 },
+    dramaGravity: { min: 0, max: 1600, step: 10 },
+    dramaTime: { min: 0.1, max: 8, step: 0.05 },
+    dramaSpinX: { min: -1440, max: 1440, step: 10 },
+    dramaSpinY: { min: -1440, max: 1440, step: 10 },
+    dramaSpinZ: { min: -1440, max: 1440, step: 10 },
+    dramaFade: { min: 0, max: 8, step: 0.05 }
 };
 
 const HOT_MAP_SCISSOR_SHARD_FIELD_KEYS = {
@@ -425,6 +425,9 @@ const HOT_MAP_SCISSOR_SHARD_POSE_KEYS = {
 
 function clampHotMapScissorDrama(key, value) {
     const spec = HOT_MAP_SCISSOR_DRAMA_KEYS[key];
+    if (isEditorHotKey(key)) {
+        return clampEditorHot(spec, value);
+    }
     const stepped = Math.round(value / spec.step) * spec.step;
     const clamped = Math.max(spec.min, Math.min(spec.max, stepped));
     const decimals = spec.step < 0.1 ? 2 : spec.step < 1 ? 1 : 0;
@@ -461,7 +464,7 @@ const HOT_MAP_SCISSOR_PRESET = {
             height: 8,
             angle: 0,
             skew: -60,
-            heat: 0.45,
+            heat: 0.5,
             shapeHeat: 0.1,
             glisten: 0
         },
@@ -494,6 +497,8 @@ function defaultHotMapScissorShardInit() {
 }
 
 heatRegisterComposite('scissor', {
+    label: 'Scissor',
+    tabs: () => HotMapUiScissor.PROP_TABS,
     create(heatMap, overrides) {
         return new HotMapUiScissor(heatMap, overrides);
     }

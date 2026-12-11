@@ -480,11 +480,50 @@ describe('HmVerticalTableAmountIndicator', () => {
         expect(fittedGap).toBeCloseTo(2, 5);
         expect(fitted.items[0].emitter.current.width).toBeCloseTo(21, 5);
 
+        const opened = makeTable(ctx, {
+            columns: 2,
+            rows: 2,
+            fitGap: 2,
+            fitColumns: 4,
+            fitRows: 6,
+            width: 44
+        });
+        const openedGap = opened.items[2].emitter.center.col
+            - opened.items[0].emitter.center.col
+            - opened.items[0].emitter.current.width;
+        const openedRowGap = opened.items[1].emitter.center.row
+            - opened.items[0].emitter.center.row
+            - opened.items[0].emitter.current.height;
+        expect(openedGap).toBeCloseTo(4.66, 5);
+        expect(opened.items[0].emitter.current.width).toBeCloseTo(19.67, 5);
+        expect(openedRowGap).toBeCloseTo(7.32, 5);
+
         const editor = makeTable(ctx, { columns: 2, width: 44 });
         const editorGap = editor.items[4].emitter.center.col
             - editor.items[0].emitter.center.col
             - editor.items[0].emitter.current.width;
         expect(editorGap).toBeCloseTo(10, 5);
         expect(editor.items[0].emitter.current.width).toBeCloseTo(17, 5);
+    });
+
+    it('uses a 5-cell bar for two inventory rows and a 3-cell bar for three', () => {
+        const ctx = loadHeat();
+        const band = { columns: 1, fitGap: 2, fitRows: 6, height: 15.03 };
+        const three = makeTable(ctx, Object.assign({ rows: 3 }, band));
+        const threeGap = three.items[1].emitter.center.row
+            - three.items[0].emitter.center.row
+            - three.items[0].emitter.current.height;
+        expect(three.items[0].emitter.current.height).toBeCloseTo(3, 5);
+        expect(threeGap).toBeCloseTo(3.015, 5);
+
+        const two = makeTable(ctx, Object.assign({ rows: 2 }, band));
+        const twoGap = two.items[1].emitter.center.row
+            - two.items[0].emitter.center.row
+            - two.items[0].emitter.current.height;
+        expect(two.items[0].emitter.current.height).toBeCloseTo(5, 5);
+        expect(twoGap).toBeCloseTo(5.03, 5);
+
+        const plain = makeTable(ctx, { columns: 1, rows: 2, height: 15.03 });
+        expect(plain.items[0].emitter.current.height).toBeCloseTo(4, 5);
     });
 });

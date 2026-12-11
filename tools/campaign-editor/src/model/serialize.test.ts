@@ -36,11 +36,8 @@ describe('serializeChapter', () => {
     expect(Object.keys(body.rules.marketplace)).toEqual([
       'stones',
       'papers',
-      'scissors',
       'NA_effect_stone',
-      'NA_effect_scissors',
-      'NA_effect_papers',
-      'NT_effect'
+      'NA_effect_papers'
     ]);
     const gate = parsedTile(text, 0, -1);
     const citadel = parsedTile(text, 0, -2);
@@ -51,12 +48,12 @@ describe('serializeChapter', () => {
 
   it('omits a default reward and kit, and still writes a custom kit equal to the difficulty kit', () => {
     const settings = readOk(chapterRaw);
-    const easy = parsedTile(serializeChapter(settings), 1, -1);
-    expect(easy.reward).toBeUndefined();
-    expect(easy.defenderKit).toBeUndefined();
-    expect(easy.owner).toBeUndefined();
-    expect(easy.objective).toBeUndefined();
-    expect(easy.npcAlgorithmId).toBeUndefined();
+    const east = parsedTile(serializeChapter(settings), 1, -1);
+    expect(east.reward).toBeDefined();
+    expect(east.defenderKit).toEqual({ stones: 12, papers: 4 });
+    expect(east.owner).toBeUndefined();
+    expect(east.objective).toBeUndefined();
+    expect(east.npcAlgorithmId).toBeUndefined();
 
     const gate = tileAt(settings, 0, -1);
     delete gate.reward;
@@ -166,6 +163,10 @@ describe('serializeChapter', () => {
     delete settings.rules.attackFee;
     settings.rules.battleEntry = 'wager';
     settings.rules.battleKit = { stones: 1, scissors: 0 };
+    delete settings.rules.maxStonePerTurn;
+    delete settings.rules.maxScissorsPerTurn;
+    delete settings.rules.maxPaperPerTurn;
+    delete settings.rules.inventoryCaps;
     const rules = JSON.parse(serializeChapter(settings)).rules;
     expect(Object.keys(rules)).toEqual([
       'digCost',
@@ -176,10 +177,27 @@ describe('serializeChapter', () => {
       'marketplace',
       'scoreWeights',
       'economyConsumesActionPoint',
-      'actionPointsPerTurn'
+      'actionPointsPerTurn',
+      'maxStonePerTurn',
+      'maxScissorsPerTurn',
+      'maxPaperPerTurn',
+      'inventoryCaps'
     ]);
     expect(rules.attackFee).toBeUndefined();
     expect(rules.battleKit).toEqual({ stones: 1 });
+    expect(rules.maxStonePerTurn).toBe(9);
+    expect(rules.maxScissorsPerTurn).toBe(4);
+    expect(rules.maxPaperPerTurn).toBe(7);
+    expect(Object.keys(rules.inventoryCaps)).toEqual([...ITEM_KEYS]);
+    expect(rules.inventoryCaps).toEqual({
+      stones: 24,
+      scissors: 24,
+      papers: 24,
+      NA_effect_stone: 8,
+      NA_effect_scissors: 8,
+      NA_effect_papers: 8,
+      NT_effect: 6
+    });
     settings.tileCount = 3;
     expect(JSON.parse(serializeChapter(settings)).tileCount).toBe(19);
   });

@@ -36,26 +36,30 @@ describe('HexMap', () => {
     expect(container.querySelectorAll('[data-cell]')).toHaveLength(19);
 
     const citadel = container.querySelector('[data-cell="0,-2"]');
-    expect(citadel?.getAttribute('aria-label')).toBe('(0,-2) citadel, hard, papers 2/4');
+    expect(citadel?.getAttribute('aria-label')).toBe('(0,-2) citadel, normal, papers 2/4');
     expect(citadel?.textContent).toContain('★');
     expect(citadel?.textContent).toContain('Pa 2/4');
-    expect(citadel?.querySelector('.hex-shape')?.classList.contains('hex-fill-hard')).toBe(true);
+    expect(citadel?.querySelector('.hex-shape')?.classList.contains('hex-fill-normal')).toBe(true);
     expect(citadel?.querySelector('.hex-hatch')).not.toBeNull();
 
     const gate = container.querySelector('[data-cell="0,-1"]');
-    expect(gate?.getAttribute('aria-label')).toBe('(0,-1) gate, normal, papers 1/3');
-    expect(gate?.textContent).toContain('Pa 1/3');
+    expect(gate?.getAttribute('aria-label')).toBe('(0,-1) gate, normal, copper 1/3');
+    expect(gate?.textContent).toContain('C 1/3');
     expect(gate?.querySelector('.hex-markers')?.textContent).toBe('r');
-    expect(gate?.querySelector('.hex-hatch')).toBeNull();
+    expect(gate?.querySelector('.hex-hatch')).not.toBeNull();
 
     const stash = container.querySelector('[data-cell="0,1"]');
-    expect(stash?.querySelector('.hex-markers')?.textContent).toBe('s');
+    expect(stash?.querySelector('.hex-markers')?.textContent).toBe('s r k');
 
     const camp = container.querySelector('[data-cell="0,0"]');
-    expect(camp?.getAttribute('aria-label')).toBe('(0,0) camp, player, copper 1/3');
-    expect(camp?.textContent).toContain('C 1/3');
-    expect(camp?.querySelector('.hex-shape')?.classList.contains('hex-fill-player')).toBe(true);
+    expect(camp?.getAttribute('aria-label')).toBe('(0,0) camp, unavailable');
+    expect(camp?.textContent).not.toContain('C 1/3');
+    expect(camp?.querySelector('.hex-shape')?.classList.contains('hex-fill-unavailable')).toBe(true);
     expect(camp?.querySelector('.hex-markers')).toBeNull();
+
+    const start = container.querySelector('[data-cell="0,2"]');
+    expect(start?.getAttribute('aria-label')).toBe('(0,2) Start, player, copper 1/3');
+    expect(start?.querySelector('.hex-shape')?.classList.contains('hex-fill-player')).toBe(true);
   });
 
   it('draws an unavailable tile as a wall with no mine glyph', () => {
@@ -63,6 +67,7 @@ describe('HexMap', () => {
     const gate = settings.tiles.find(tile => tile.q === 0 && tile.r === -1);
     if (!gate) throw new Error('expected the gate');
     gate.unavailable = true;
+    gate.revealed = true;
     gate.difficulty = null;
     gate.mines = 0;
     gate.maxMines = 0;
@@ -134,15 +139,15 @@ describe('HexMap', () => {
 
   it('recolors the start view and highlights the cells a hover would reveal', () => {
     const { container } = renderMap({ overlay: 'start', hoverReveal: true });
-    expect(container.querySelector('[data-cell="0,0"] .hex-shape')?.classList.contains('hex-fill-player')).toBe(true);
-    expect(container.querySelector('[data-cell="0,-1"] .hex-shape')?.classList.contains('hex-fill-seen')).toBe(true);
+    expect(container.querySelector('[data-cell="0,2"] .hex-shape')?.classList.contains('hex-fill-player')).toBe(true);
+    expect(container.querySelector('[data-cell="0,-1"] .hex-shape')?.classList.contains('hex-fill-hidden')).toBe(true);
     expect(container.querySelector('[data-cell="0,-2"] .hex-shape')?.classList.contains('hex-fill-hidden')).toBe(true);
 
     fireEvent.pointerEnter(container.querySelector('[data-cell="0,-1"]')!);
     expect(container.querySelector('[data-cell="1,-2"] .hex-reveal-ring')).not.toBeNull();
     expect(container.querySelector('[data-cell="0,-2"] .hex-reveal-ring')).not.toBeNull();
     expect(container.querySelector('[data-cell="-1,-1"] .hex-reveal-ring')).not.toBeNull();
-    expect(container.querySelector('[data-cell="0,-1"] .hex-reveal-ring')).toBeNull();
+    expect(container.querySelector('[data-cell="0,-1"] .hex-reveal-ring')).not.toBeNull();
 
     fireEvent.pointerLeave(container.querySelector('[data-cell="0,-1"]')!);
     expect(container.querySelector('.hex-reveal-ring')).toBeNull();

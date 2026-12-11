@@ -11,10 +11,10 @@ const HEAT_DOT_ENERGY = 1.5;
 const HEAT_TEX_KEY = 'heatmap-panel';
 
 const HEAT_PARAM_SPECS = {
-    diffusion: { min: 0, max: 20, step: 0.5 },
-    cooling: { min: 0, max: 4, step: 0.08 },
-    radius: { min: 1, max: 10, step: 0.2 },
-    energy: { min: 0.2, max: 3, step: 0.1 }
+    diffusion: { min: 0, max: 40, step: 0.5 },
+    cooling: { min: 0, max: 8, step: 0.08 },
+    radius: { min: 1, max: 20, step: 0.2 },
+    energy: { min: 0.02, max: 6, step: 0.02 }
 };
 
 function defaultHeatParams() {
@@ -26,10 +26,39 @@ function defaultHeatParams() {
     };
 }
 
+function isEditorHotKey(name) {
+    return name === 'heat' || name === 'shapeHeat' || name === 'energy'
+        || name === 'heatFrom' || name === 'heatTo' || name === 'ballHeat'
+        || name === 'dramaHeat';
+}
+
+// Saved heats stay put, including 0. The stepper uses stepEditorValue so a
+// nudge cannot land below the spec minimum.
+function clampEditorHot(spec, value) {
+    const numeric = Number(value);
+    if (!(numeric >= spec.min)) {
+        return Number(Math.max(0, numeric).toFixed(2));
+    }
+    return Number(Math.min(spec.max, numeric).toFixed(2));
+}
+
+function stepEditorValue(name, spec, value, dir) {
+    if (!isEditorHotKey(name)) {
+        return value + dir * spec.step;
+    }
+    if (value < spec.min && dir < 0) {
+        return value;
+    }
+    return Math.max(spec.min, Math.min(spec.max, value + dir * spec.step));
+}
+
 function clampHeatParam(name, value) {
     const spec = HEAT_PARAM_SPECS[name];
     if (!spec) {
         return value;
+    }
+    if (isEditorHotKey(name)) {
+        return clampEditorHot(spec, value);
     }
     const stepped = Math.round(value / spec.step) * spec.step;
     const clamped = Math.max(spec.min, Math.min(spec.max, stepped));
@@ -183,7 +212,7 @@ function attachHeatMap(scene, x, y, width, height) {
             if (!spec) {
                 return state.params[name];
             }
-            return state.setParam(name, state.params[name] + dir * spec.step);
+            return state.setParam(name, stepEditorValue(name, spec, state.params[name], dir));
         },
         update: (_, delta) => {
             stepHeat(state.src, state.dst, cols, rows, delta, state.params);

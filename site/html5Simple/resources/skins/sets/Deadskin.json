@@ -1,0 +1,528 @@
+{
+  "kind": "skin",
+  "version": 1,
+  "frame": {
+    "mode": "scene"
+  },
+  "heatMap": {
+    "diffusion": 9,
+    "cooling": 0.88,
+    "viewX": 30,
+    "viewY": 35,
+    "viewZ": 0
+  },
+  "nodes": [
+    {
+      "factory": "composite",
+      "type": "cross",
+      "data": {
+        "name": "Cross",
+        "center": {
+          "col": 34,
+          "row": 76.55688888888892
+        },
+        "spawn": {
+          "col": -195,
+          "row": -421.5
+        },
+        "parts": [
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Highlight 1",
+              "isVisible": false,
+              "cycling": true,
+              "params": {
+                "speed": 1.2,
+                "delay": 0.4,
+                "gap": 0.3
+              },
+              "from": {
+                "width": 72,
+                "height": 10,
+                "angle": 0,
+                "skew": 0,
+                "heat": 0.6
+              },
+              "to": {
+                "width": 110,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1.6
+              },
+              "center": {
+                "col": 0,
+                "row": 0
+              },
+              "target": {
+                "col": 0,
+                "row": 0
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Highlight 2",
+              "isVisible": false,
+              "cycling": true,
+              "params": {
+                "speed": 1.2,
+                "delay": 0.4,
+                "gap": 0.3
+              },
+              "from": {
+                "width": 72,
+                "height": 10,
+                "angle": 90,
+                "skew": 0,
+                "heat": 0.6
+              },
+              "to": {
+                "width": 110,
+                "height": 16,
+                "angle": 90,
+                "skew": 0,
+                "heat": 1.6
+              },
+              "center": {
+                "col": 0,
+                "row": 0
+              },
+              "target": {
+                "col": 0,
+                "row": 0
+              }
+            }
+          },
+          {
+            "kind": "shard",
+            "object": {
+              "name": "Shard 1",
+              "isVisible": true,
+              "cycling": true,
+              "params": {
+                "speed": 1.2,
+                "delay": 0.4,
+                "gap": 0.3
+              },
+              "from": {
+                "width": 36,
+                "height": 8,
+                "angle": 45,
+                "skew": -40,
+                "heat": 0.4,
+                "glisten": 0,
+                "shapeHeat": 0.1
+              },
+              "to": {
+                "width": 38,
+                "height": 6,
+                "angle": 45,
+                "skew": 40,
+                "heat": 1.6,
+                "glisten": 100,
+                "shapeHeat": 0.2
+              },
+              "center": {
+                "col": 0,
+                "row": 0
+              },
+              "target": {
+                "col": 0,
+                "row": 0
+              }
+            }
+          },
+          {
+            "kind": "shard",
+            "object": {
+              "name": "Shard 2",
+              "isVisible": true,
+              "cycling": true,
+              "params": {
+                "speed": 1.2,
+                "delay": 0.4,
+                "gap": 0.3
+              },
+              "from": {
+                "width": 36,
+                "height": 8,
+                "angle": 135,
+                "skew": -40,
+                "heat": 0.4,
+                "glisten": 0,
+                "shapeHeat": 0.1
+              },
+              "to": {
+                "width": 38,
+                "height": 6,
+                "angle": 135,
+                "skew": 40,
+                "heat": 1.6,
+                "glisten": 100,
+                "shapeHeat": 0.2
+              },
+              "center": {
+                "col": 0,
+                "row": 0
+              },
+              "target": {
+                "col": 0,
+                "row": 0
+              }
+            }
+          }
+        ],
+        "highlightInit": {
+          "visible": false,
+          "cycling": true,
+          "speed": 1.2,
+          "delay": 0.4,
+          "gap": 0.3,
+          "from": {
+            "width": 72,
+            "height": 10,
+            "angle": 0,
+            "skew": 0,
+            "heat": 0.6
+          },
+          "to": {
+            "width": 110,
+            "height": 16,
+            "angle": 0,
+            "skew": 0,
+            "heat": 1.6
+          }
+        },
+        "shardInit": {
+          "visible": true,
+          "cycling": true,
+          "speed": 1.2,
+          "delay": 0.4,
+          "gap": 0.3,
+          "from": {
+            "width": 36,
+            "height": 8,
+            "angle": 0,
+            "skew": -40,
+            "heat": 0.4,
+            "shapeHeat": 0.1,
+            "glisten": 0
+          },
+          "to": {
+            "width": 38,
+            "height": 6,
+            "angle": 0,
+            "skew": 40,
+            "heat": 1.6,
+            "shapeHeat": 0.2,
+            "glisten": 100
+          }
+        },
+        "highlightTurn": 90,
+        "shardTurn": 90,
+        "shardOffset": 45
+      }
+    },
+    {
+      "factory": "composite",
+      "type": "cross",
+      "data": {
+        "name": "Cross copy",
+        "center": {
+          "col": 93,
+          "row": 76.55688888888892
+        },
+        "spawn": {
+          "col": -195,
+          "row": -421.5
+        },
+        "parts": [
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Highlight 1",
+              "isVisible": false,
+              "cycling": true,
+              "params": {
+                "speed": 1.2,
+                "delay": 0.4,
+                "gap": 0.3
+              },
+              "from": {
+                "width": 72,
+                "height": 10,
+                "angle": 0,
+                "skew": 0,
+                "heat": 0.6
+              },
+              "to": {
+                "width": 110,
+                "height": 16,
+                "angle": 0,
+                "skew": 0,
+                "heat": 1.6
+              },
+              "center": {
+                "col": 0,
+                "row": 0
+              },
+              "target": {
+                "col": 0,
+                "row": 0
+              }
+            }
+          },
+          {
+            "kind": "back-highlight",
+            "object": {
+              "name": "Highlight 2",
+              "isVisible": false,
+              "cycling": true,
+              "params": {
+                "speed": 1.2,
+                "delay": 0.4,
+                "gap": 0.3
+              },
+              "from": {
+                "width": 72,
+                "height": 10,
+                "angle": 90,
+                "skew": 0,
+                "heat": 0.6
+              },
+              "to": {
+                "width": 110,
+                "height": 16,
+                "angle": 90,
+                "skew": 0,
+                "heat": 1.6
+              },
+              "center": {
+                "col": 0,
+                "row": 0
+              },
+              "target": {
+                "col": 0,
+                "row": 0
+              }
+            }
+          },
+          {
+            "kind": "shard",
+            "object": {
+              "name": "Shard 1",
+              "isVisible": true,
+              "cycling": true,
+              "params": {
+                "speed": 1.2,
+                "delay": 0.4,
+                "gap": 0.3
+              },
+              "from": {
+                "width": 36,
+                "height": 8,
+                "angle": 45,
+                "skew": -40,
+                "heat": 0.4,
+                "glisten": 0,
+                "shapeHeat": 0.1
+              },
+              "to": {
+                "width": 38,
+                "height": 6,
+                "angle": 45,
+                "skew": 40,
+                "heat": 1.6,
+                "glisten": 100,
+                "shapeHeat": 0.2
+              },
+              "center": {
+                "col": 0,
+                "row": 0
+              },
+              "target": {
+                "col": 0,
+                "row": 0
+              }
+            }
+          },
+          {
+            "kind": "shard",
+            "object": {
+              "name": "Shard 2",
+              "isVisible": true,
+              "cycling": true,
+              "params": {
+                "speed": 1.2,
+                "delay": 0.4,
+                "gap": 0.3
+              },
+              "from": {
+                "width": 36,
+                "height": 8,
+                "angle": 135,
+                "skew": -40,
+                "heat": 0.4,
+                "glisten": 0,
+                "shapeHeat": 0.1
+              },
+              "to": {
+                "width": 38,
+                "height": 6,
+                "angle": 135,
+                "skew": 40,
+                "heat": 1.6,
+                "glisten": 100,
+                "shapeHeat": 0.2
+              },
+              "center": {
+                "col": 0,
+                "row": 0
+              },
+              "target": {
+                "col": 0,
+                "row": 0
+              }
+            }
+          }
+        ],
+        "highlightInit": {
+          "visible": false,
+          "cycling": true,
+          "speed": 1.2,
+          "delay": 0.4,
+          "gap": 0.3,
+          "from": {
+            "width": 72,
+            "height": 10,
+            "angle": 0,
+            "skew": 0,
+            "heat": 0.6
+          },
+          "to": {
+            "width": 110,
+            "height": 16,
+            "angle": 0,
+            "skew": 0,
+            "heat": 1.6
+          }
+        },
+        "shardInit": {
+          "visible": true,
+          "cycling": true,
+          "speed": 1.2,
+          "delay": 0.4,
+          "gap": 0.3,
+          "from": {
+            "width": 36,
+            "height": 8,
+            "angle": 0,
+            "skew": -40,
+            "heat": 0.4,
+            "shapeHeat": 0.1,
+            "glisten": 0
+          },
+          "to": {
+            "width": 38,
+            "height": 6,
+            "angle": 0,
+            "skew": 40,
+            "heat": 1.6,
+            "shapeHeat": 0.2,
+            "glisten": 100
+          }
+        },
+        "highlightTurn": 90,
+        "shardTurn": 90,
+        "shardOffset": 45
+      },
+      "shift": {
+        "start": {
+          "x": 5,
+          "y": 5
+        },
+        "end": {
+          "x": 5,
+          "y": 5
+        },
+        "time": 1,
+        "loop": true
+      }
+    },
+    {
+      "factory": "item",
+      "type": "round",
+      "data": {
+        "name": "Round",
+        "isVisible": true,
+        "cycling": true,
+        "params": {
+          "speed": 1.2,
+          "delay": 0.5,
+          "gap": 0.4
+        },
+        "from": {
+          "radius": 18,
+          "heat": 0.21
+        },
+        "to": {
+          "radius": 218,
+          "heat": 0.1
+        },
+        "center": {
+          "col": 64.9999999999986,
+          "row": 353.3706133333305
+        },
+        "target": {
+          "col": 65,
+          "row": 353.3706133333332
+        }
+      }
+    },
+    {
+      "factory": "item",
+      "type": "round",
+      "data": {
+        "name": "Round copy",
+        "isVisible": true,
+        "cycling": true,
+        "params": {
+          "speed": 0.4,
+          "delay": 0.5,
+          "gap": 0.4
+        },
+        "from": {
+          "radius": 18,
+          "heat": 0.03
+        },
+        "to": {
+          "radius": 182,
+          "heat": 0.06
+        },
+        "center": {
+          "col": -80.81999999999964,
+          "row": -28.44968888888748
+        },
+        "target": {
+          "col": -80.82,
+          "row": -28.449688888888918
+        }
+      },
+      "shift": {
+        "start": {
+          "x": 5,
+          "y": 5
+        },
+        "end": {
+          "x": 5,
+          "y": 5
+        },
+        "time": 1,
+        "loop": true
+      }
+    }
+  ]
+}

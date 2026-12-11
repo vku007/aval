@@ -16,21 +16,21 @@ const SHEET_CELL_PX = 3;
 const SHEET_TEX_KEY = 'sheet-panel';
 
 const SHEET_FIELD_SPECS = {
-    diffusion: { min: 0, max: 20, step: 0.5 },
-    cooling: { min: 0, max: 4, step: 0.08 },
-    speed: { min: 0.2, max: 8, step: 0.2 },
-    delay: { min: 0, max: 4, step: 0.1 },
-    gap: { min: 0, max: 4, step: 0.1 },
-    glistenSpeed: { min: 0.2, max: 8, step: 0.2 },
-    glistenDelay: { min: 0, max: 4, step: 0.1 },
-    glistenPower: { min: 0, max: 3, step: 0.1 }
+    diffusion: { min: 0, max: 40, step: 0.5 },
+    cooling: { min: 0, max: 8, step: 0.08 },
+    speed: { min: 0.1, max: 16, step: 0.2 },
+    delay: { min: 0, max: 20, step: 0.1 },
+    gap: { min: 0, max: 20, step: 0.1 },
+    glistenSpeed: { min: 0.1, max: 16, step: 0.2 },
+    glistenDelay: { min: 0, max: 20, step: 0.1 },
+    glistenPower: { min: 0, max: 6, step: 0.1 }
 };
 
 const SHEET_BALL_SPECS = {
-    radius: { min: 1, max: 10, step: 0.2 },
-    energy: { min: 0.2, max: 3, step: 0.1 },
-    ballSpeed: { min: 0, max: 2, step: 0.05 },
-    ballDelta: { min: 0, max: 40, step: 1 }
+    radius: { min: 1, max: 20, step: 0.2 },
+    energy: { min: 0.02, max: 6, step: 0.02 },
+    ballSpeed: { min: 0, max: 4, step: 0.05 },
+    ballDelta: { min: 0, max: 80, step: 1 }
 };
 
 function defaultSheetField() {
@@ -51,8 +51,8 @@ function defaultSheetField() {
 }
 
 const SHEET_POSE_SPECS = Object.assign({
-    bend: { min: 0, max: 80, step: 2 },
-    cosine: { min: -360, max: 360, step: 15 }
+    bend: { min: 0, max: 160, step: 2 },
+    cosine: { min: -720, max: 720, step: 15 }
 }, BACK_HIGHLIGHT_POSE_SPECS);
 delete SHEET_POSE_SPECS.angle;
 
@@ -503,7 +503,7 @@ function attachSheet(scene, x, y, width, height) {
             if (!spec || !bucket) {
                 return 0;
             }
-            return state.setParam(group, name, bucket[name] + dir * spec.step);
+            return state.setParam(group, name, stepEditorValue(name, spec, bucket[name], dir));
         },
         update: (_, delta) => {
             const dt = Math.min(delta / 1000, 0.05);
@@ -685,13 +685,13 @@ function createSheetEmitterState(field, options) {
             const posePair = SHEET_EMITTER_POSE_KEYS[name];
             if (posePair) {
                 const spec = SHEET_POSE_SPECS[posePair[1]];
-                return emitter.setParam(name, emitter[posePair[0]][posePair[1]] + dir * spec.step);
+                return emitter.setParam(name, stepEditorValue(posePair[1], spec, emitter[posePair[0]][posePair[1]], dir));
             }
             const spec = SHEET_BALL_SPECS[name] || (params[name] != null ? SHEET_FIELD_SPECS[name] : null);
             if (!spec) {
                 return params[name];
             }
-            return emitter.setParam(name, params[name] + dir * spec.step);
+            return emitter.setParam(name, stepEditorValue(name, spec, params[name], dir));
         },
         setCenter: (point) => {
             const next = clampHotRodPoint(emitter, point);

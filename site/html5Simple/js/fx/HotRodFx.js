@@ -14,26 +14,26 @@ const HOT_ROD_FLICKER = 1.6;
 const HOT_ROD_ANGLE_DEG = 0;
 const HOT_ROD_DELAY = 0.4;
 const HOT_ROD_GAP = 0;
-const HOT_ROD_PATH_PCT_MIN = -200;
-const HOT_ROD_PATH_PCT_MAX = 200;
-const HOT_ROD_PATH_PCT_STEP = 5;
+const HOT_ROD_PATH_PCT_MIN = -400;
+const HOT_ROD_PATH_PCT_MAX = 400;
+const HOT_ROD_PATH_PCT_STEP = 1;
 const HOT_ROD_TEX_KEY = 'hot-rod-panel';
 
 const HOT_ROD_EMITTER_SPECS = {
-    thickness: { min: 1, max: 24, step: 0.5 },
-    energy: { min: 0.2, max: 3, step: 0.1 },
-    followSpeed: { min: 0.4, max: 12, step: 0.4 },
-    angle: { min: 0, max: 180, step: 5 },
-    delay: { min: 0, max: 4, step: 0.1 },
-    gap: { min: 0, max: 4, step: 0.1 },
-    noiseAmt: { min: 0, max: 1.5, step: 0.1 },
-    noiseGrain: { min: 0.5, max: 12, step: 0.5 },
-    noiseFlicker: { min: 0, max: 8, step: 0.2 }
+    thickness: { min: 1, max: 48, step: 0.5 },
+    energy: { min: 0.02, max: 6, step: 0.02 },
+    followSpeed: { min: 0.1, max: 24, step: 0.4 },
+    angle: { min: 0, max: 360, step: 5 },
+    delay: { min: 0, max: 20, step: 0.1 },
+    gap: { min: 0, max: 20, step: 0.1 },
+    noiseAmt: { min: 0, max: 3, step: 0.1 },
+    noiseGrain: { min: 0.5, max: 24, step: 0.5 },
+    noiseFlicker: { min: 0, max: 16, step: 0.2 }
 };
 
 const HOT_ROD_PARAM_SPECS = Object.assign({
-    diffusion: { min: 0, max: 20, step: 0.5 },
-    cooling: { min: 0, max: 4, step: 0.08 }
+    diffusion: { min: 0, max: 40, step: 0.5 },
+    cooling: { min: 0, max: 8, step: 0.08 }
 }, HOT_ROD_EMITTER_SPECS);
 
 function defaultHotRodEmitterParams(overrides) {
@@ -61,6 +61,9 @@ function clampHotRodParam(name, value) {
     const spec = HOT_ROD_PARAM_SPECS[name];
     if (!spec) {
         return value;
+    }
+    if (isEditorHotKey(name)) {
+        return clampEditorHot(spec, value);
     }
     const stepped = Math.round(value / spec.step) * spec.step;
     const clamped = Math.max(spec.min, Math.min(spec.max, stepped));
@@ -484,13 +487,13 @@ function createHotRodEmitterState(field, options) {
         nudgeParam: (name, dir) => {
             if (name === 'startAngle' || name === 'endAngle') {
                 const spec = HOT_ROD_PARAM_SPECS.angle;
-                return rod.setParam(name, rod[name] + dir * spec.step);
+                return rod.setParam(name, stepEditorValue(name, spec, rod[name], dir));
             }
             const spec = HOT_ROD_EMITTER_SPECS[name];
             if (!spec) {
                 return params[name];
             }
-            return rod.setParam(name, params[name] + dir * spec.step);
+            return rod.setParam(name, stepEditorValue(name, spec, params[name], dir));
         },
         setPathPoint: (key, point) => {
             const next = clampHotRodPoint(rod, point);
@@ -593,7 +596,7 @@ function attachHotRod(scene, x, y, width, height) {
             if (!spec) {
                 return state.params[name];
             }
-            return state.setParam(name, state.params[name] + dir * spec.step);
+            return state.setParam(name, stepEditorValue(name, spec, state.params[name], dir));
         },
         update: (_, delta) => {
             state.t += Math.min(delta / 1000, 0.05);

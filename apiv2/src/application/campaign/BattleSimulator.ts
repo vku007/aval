@@ -14,6 +14,9 @@ export interface SimulationInput {
   rounds: TileRounds;
   levelName: TileDifficulty;
   npcAlgorithmId: string;
+  maxStonePerTurn: number;
+  maxScissorsPerTurn: number;
+  maxPaperPerTurn: number;
   runs: number;
 }
 
@@ -118,7 +121,10 @@ function playSeed(
     humanItems,
     npcItems,
     npcCurrencies: {},
-    npcAlgorithmId: input.npcAlgorithmId
+    npcAlgorithmId: input.npcAlgorithmId,
+    maxStonePerTurn: input.maxStonePerTurn,
+    maxScissorsPerTurn: input.maxScissorsPerTurn,
+    maxPaperPerTurn: input.maxPaperPerTurn
   }, attackId, SIM_NOW);
   playAutobattle(game, AUTOBATTLE_THROW_CAP, silent);
   const facts = factsFromGame(game, attackId);

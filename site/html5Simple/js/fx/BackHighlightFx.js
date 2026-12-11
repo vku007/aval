@@ -12,21 +12,21 @@ const BACK_HIGHLIGHT_TEX_KEY = 'back-highlight-panel';
 const BACK_HIGHLIGHT_EDGE = 2;
 
 const BACK_HIGHLIGHT_FIELD_SPECS = {
-    diffusion: { min: 0, max: 20, step: 0.5 },
-    cooling: { min: 0, max: 4, step: 0.08 },
-    speed: { min: 0.2, max: 8, step: 0.2 },
-    delay: { min: 0, max: 4, step: 0.1 },
-    gap: { min: 0, max: 4, step: 0.1 }
+    diffusion: { min: 0, max: 40, step: 0.5 },
+    cooling: { min: 0, max: 8, step: 0.08 },
+    speed: { min: 0.1, max: 16, step: 0.2 },
+    delay: { min: 0, max: 20, step: 0.1 },
+    gap: { min: 0, max: 20, step: 0.1 }
 };
 
 const BACK_HIGHLIGHT_POSE_SPECS = {
-    width: { min: 4, max: 240, step: 2 },
-    height: { min: 4, max: 180, step: 2 },
-    angle: { min: -180, max: 180, step: 5 },
-    skew: { min: -70, max: 70, step: 5 },
-    heat: { min: 0, max: 3, step: 0.1 },
-    shapeHeat: { min: 0, max: 3, step: 0.1 },
-    glisten: { min: 0, max: 100, step: 5 }
+    width: { min: 4, max: 480, step: 2 },
+    height: { min: 4, max: 360, step: 2 },
+    angle: { min: -360, max: 360, step: 5 },
+    skew: { min: -140, max: 140, step: 5 },
+    heat: { min: 0.02, max: 6, step: 0.02 },
+    shapeHeat: { min: 0.02, max: 6, step: 0.02 },
+    glisten: { min: 0, max: 200, step: 5 }
 };
 
 function defaultBackHighlightField() {
@@ -50,6 +50,9 @@ function clampBackHighlightSpec(specs, name, value) {
     const spec = specs[name];
     if (!spec) {
         return value;
+    }
+    if (isEditorHotKey(name)) {
+        return clampEditorHot(spec, value);
     }
     const stepped = Math.round(value / spec.step) * spec.step;
     const clamped = Math.max(spec.min, Math.min(spec.max, stepped));
@@ -377,7 +380,7 @@ function attachBackHighlight(scene, x, y, width, height) {
             if (!spec || !bucket) {
                 return 0;
             }
-            return state.setParam(group, name, bucket[name] + dir * spec.step);
+            return state.setParam(group, name, stepEditorValue(name, spec, bucket[name], dir));
         },
         update: (_, delta) => {
             const dt = Math.min(delta / 1000, 0.05);
@@ -517,13 +520,13 @@ function createBackHighlightEmitterState(field, options) {
             const poseKey = BACK_HIGHLIGHT_POSE_KEYS[name];
             if (poseKey) {
                 const spec = BACK_HIGHLIGHT_POSE_SPECS[poseKey.prop];
-                return emitter.setParam(name, emitter[poseKey.group][poseKey.prop] + dir * spec.step);
+                return emitter.setParam(name, stepEditorValue(poseKey.prop, spec, emitter[poseKey.group][poseKey.prop], dir));
             }
             const spec = BACK_HIGHLIGHT_FIELD_SPECS[name];
             if (!spec) {
                 return params[name];
             }
-            return emitter.setParam(name, params[name] + dir * spec.step);
+            return emitter.setParam(name, stepEditorValue(name, spec, params[name], dir));
         },
         setCenter: (point) => {
             const next = clampHotRodPoint(emitter, point);

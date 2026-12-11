@@ -68,6 +68,13 @@ const HEAT_SCRIPTS = [
     'js/ui/HmHorisontalAmountIndicator.js',
     'js/ui/HmVerticalAmountIndicator.js',
     'js/ui/HmVerticalTableAmountIndicator.js',
+    'js/ui/GlistenRound.js',
+    'js/ui/HmCoin.js',
+    'js/ui/HmCoin1.js',
+    'js/ui/HmCoin3.js',
+    'js/ui/SkinDocument.js',
+    'js/ui/SkinHolder.js',
+    'js/ui/UiSkin.js',
     'js/ui/UiStageButton.js',
     'js/ui/HmSkinnedButton.js',
     'js/ui/HmSkinnedCoreButton.js',
@@ -151,6 +158,31 @@ const EXPORTED = [
     'HmHorisontalAmountIndicator',
     'HmVerticalAmountIndicator',
     'HmVerticalTableAmountIndicator',
+    'GlistenRound',
+    'HmCoin',
+    'HmCoin1',
+    'HmCoin3',
+    'skinFrameGeometry',
+    'skinFieldGeometry',
+    'skinFrameToField',
+    'skinFieldToFrame',
+    'skinShiftDocument',
+    'skinCopyShift',
+    'skinCopyNodeShift',
+    'skinShiftBlock',
+    'skinAttachShift',
+    'skinNudgeShift',
+    'skinAdvanceShifts',
+    'skinParseDocument',
+    'skinEmptyDocument',
+    'skinElementTypes',
+    'skinCompositeTypes',
+    'skinPaletteEntry',
+    'skinUniqueName',
+    'skinProjectWindows',
+    'applySkinNodes',
+    'mountSkin',
+    'SkinHolder',
     'amountIndicatorMeasure',
     'amountIndicatorRole',
     'amountIndicatorHeat',
@@ -163,6 +195,10 @@ const EXPORTED = [
     'ResultBar',
     'RoundsResultBar',
     'StonesResultBar',
+    'CopperCoinResultBar',
+    'SilverCoinResultBar',
+    'GoldCoinResultBar',
+    'resultPictureKeepBrightness',
     'StonePrimeResultBar',
     'ScissorsResultBar',
     'ScissorsPrimeResultBar',
@@ -191,6 +227,15 @@ const EXPORTED = [
 const PRIME_PRESET_FILE = JSON.parse(
     fs.readFileSync(path.join(SITE_ROOT, 'resources/prime-1.json'), 'utf8')
 );
+const COIN_PRESET_FILE = JSON.parse(
+    fs.readFileSync(path.join(SITE_ROOT, 'resources/coin2.json'), 'utf8')
+);
+const COIN1_PRESET_FILE = JSON.parse(
+    fs.readFileSync(path.join(SITE_ROOT, 'resources/coin1.json'), 'utf8')
+);
+const COIN3_PRESET_FILE = JSON.parse(
+    fs.readFileSync(path.join(SITE_ROOT, 'resources/coin3.json'), 'utf8')
+);
 
 function createSceneStub() {
     const zone = {
@@ -203,10 +248,22 @@ function createSceneStub() {
         cache: {
             json: {
                 exists(key) {
-                    return key === 'primePreset';
+                    return key === 'primePreset' || key === 'coinPreset' || key === 'coin1Preset' || key === 'coin3Preset';
                 },
                 get(key) {
-                    return key === 'primePreset' ? PRIME_PRESET_FILE : null;
+                    if (key === 'primePreset') {
+                        return PRIME_PRESET_FILE;
+                    }
+                    if (key === 'coinPreset') {
+                        return COIN_PRESET_FILE;
+                    }
+                    if (key === 'coin1Preset') {
+                        return COIN1_PRESET_FILE;
+                    }
+                    if (key === 'coin3Preset') {
+                        return COIN3_PRESET_FILE;
+                    }
+                    return null;
                 }
             }
         },
@@ -313,7 +370,19 @@ export function loadHeat() {
     sandbox.window = sandbox;
     const context = vm.createContext(sandbox);
     const source = HEAT_SCRIPTS.map((file) => {
-        return fs.readFileSync(path.join(SITE_ROOT, file), 'utf8');
+        const text = fs.readFileSync(path.join(SITE_ROOT, file), 'utf8');
+        // UiSkin declares fitUiSkinRodPath. Keep that name out of this script
+        // scope so the holder test can delete and replace the global.
+        if (file === 'js/ui/UiSkin.js') {
+            return [
+                '(function () {',
+                text,
+                'globalThis.mountGameSelectSkin = mountGameSelectSkin;',
+                'globalThis.mountOutcomeSkin = mountOutcomeSkin;',
+                '})()'
+            ].join('\n');
+        }
+        return text;
     }).join('\n;\n');
     const footer = EXPORTED.map((name) => `globalThis.${name} = ${name};`).join('\n');
     vm.runInContext(`${source}\n;\n${footer}`, context, { filename: 'heat-scripts.js' });
@@ -414,7 +483,7 @@ export function idleCases() {
         },
         shard: (ctx, heatMap) => {
             new ctx.UiShard(heatMap, {
-                from: { width: 56, height: 8, skew: -60, shapeHeat: 0.2, glisten: 0, heat: 0.45 },
+                from: { width: 56, height: 8, skew: -60, shapeHeat: 0.2, glisten: 0, heat: 0.5 },
                 to: { width: 70, height: 10, skew: -30, shapeHeat: 0.6, glisten: 80, heat: 1.2 }
             });
         },

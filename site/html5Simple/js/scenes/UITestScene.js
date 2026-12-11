@@ -5,6 +5,7 @@
 class UITestScene extends Phaser.Scene {
     constructor() {
         super({ key: 'UITestScene' });
+        SkinHolder.attach(this, { name: 'UITestScene', version: 1, skinned: false });
         console.log('[UITestScene] Constructor called');
     }
 

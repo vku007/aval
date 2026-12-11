@@ -14,6 +14,12 @@ describe('field roots', () => {
         expect(ball).toBeInstanceOf(ctx.HeatItem);
         expect(ball.parent).toBeNull();
         expect(heatMap.field.roots).toEqual([ball, rod, rect, shard, sheet, disk]);
+        expect(Number.isFinite(shard.params.fromShapeHeat)).toBe(true);
+        expect(Number.isFinite(shard.params.fromGlisten)).toBe(true);
+        expect(Number.isFinite(shard.params.toShapeHeat)).toBe(true);
+        expect(Number.isFinite(shard.params.toGlisten)).toBe(true);
+        expect(shard.nudgeParam('fromShapeHeat', 1)).toBeCloseTo(0.02, 8);
+        expect(shard.nudgeParam('fromGlisten', 1)).toBe(5);
         [ball, rod, rect, shard, sheet, disk].forEach((item) => {
             expect(item.attached).toBe(true);
             expect(item.field).toBe(heatMap.field);

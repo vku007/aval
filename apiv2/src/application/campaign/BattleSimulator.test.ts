@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import chapterI from '../../domain/campaign/chapter-i.json';
 import { NPC_ALGORITHM_V1 } from '../../domain/campaign/Garrison.js';
+import { turnCapsOf } from '../../domain/campaign/Tile.js';
 import type { ItemStack } from '../../domain/campaign/CampaignInventory.js';
 import { simulateBattles, type SimulationInput } from './BattleSimulator.js';
 
 const startingItems = chapterI.startingInventory.items as ItemStack;
 const normalKit = chapterI.defenderKits.normal as ItemStack;
-const hardKit = chapterI.defenderKits.hard as ItemStack;
 
 function gate(runs: number): SimulationInput {
   return {
@@ -15,6 +15,7 @@ function gate(runs: number): SimulationInput {
     rounds: 'BO5',
     levelName: 'normal',
     npcAlgorithmId: NPC_ALGORITHM_V1,
+    ...turnCapsOf(null),
     runs
   };
 }
@@ -33,10 +34,11 @@ describe('simulateBattles', () => {
     const started = Date.now();
     const result = simulateBattles({
       humanItems: startingItems,
-      npcItems: hardKit,
-      rounds: 'BO7',
-      levelName: 'hard',
+      npcItems: normalKit,
+      rounds: 'BO5',
+      levelName: 'normal',
       npcAlgorithmId: NPC_ALGORITHM_V1,
+      ...turnCapsOf(null),
       runs: 200
     });
     expect(Date.now() - started).toBeLessThan(10_000);
@@ -50,6 +52,7 @@ describe('simulateBattles', () => {
       rounds: 'BO5',
       levelName: 'easy',
       npcAlgorithmId: NPC_ALGORITHM_V1,
+      ...turnCapsOf(null),
       runs: 5
     });
     expect(result.wins).toBe(5);

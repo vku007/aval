@@ -1,33 +1,48 @@
 /**
  * GameSelectScene
- * Choose classic (simple) or extended game before creating a match
+ * Choose a game. When the menu skin is on, this scene uses that same
+ * heat field with its own rods, coins, and shards.
  */
 class GameSelectScene extends Phaser.Scene {
     constructor() {
         super({ key: 'GameSelectScene' });
+        SkinHolder.attach(this, { name: 'GameSelectScene', version: 1, skinned: false });
         console.log('[GameSelectScene] Constructor called');
     }
 
+    init() {
+        this.isSkinned = isUiSkinOn();
+    }
+
+    preload() {
+        this.skinHolder.preload(this);
+    }
+
     create() {
+        this.events.once('shutdown', () => {
+            if (this.skinHolder) this.skinHolder.release();
+        });
+        this.skinHolder.read(this);
         console.log('[GameSelectScene] create() started');
         fxEnter(this);
         const width = this.cameras.main.width;
         const height = this.cameras.main.height;
+        this.menuButtons = [];
         const user = this.registry.get('currentUser');
         const displayName = user?.name || 'Not Logged In';
 
-        this.add.text(UI.pad, UI.pad, `Player: ${displayName}`, {
+        this.playerText = this.add.text(UI.pad, UI.pad, `Player: ${displayName}`, {
             font: `${UI.body}px monospace`,
             fill: '#000000',
             wordWrap: { width: width - UI.pad * 2 }
         }).setOrigin(0, 0);
 
-        this.add.text(width / 2, 56, 'Warm Adventure', {
+        this.titleText = this.add.text(width / 2, 56, 'Warm Adventure', {
             font: `${UI.title}px monospace`,
             fill: '#000000'
         }).setOrigin(0.5);
 
-        this.add.text(width / 2, 88, 'Choose a game', {
+        this.subtitleText = this.add.text(width / 2, 88, 'Choose a game', {
             font: `${UI.body}px monospace`,
             fill: '#666666'
         }).setOrigin(0.5);
@@ -81,7 +96,89 @@ class GameSelectScene extends Phaser.Scene {
                     particles: true
                 }
             );
+            this.menuButtons.push(made);
             y += btn.height + gap;
+        });
+        this.setSelectSkin(this.isSkinned);
+    }
+
+    update(time, delta) {
+        if (this.isSkinned && this.skinHolder) {
+            this.skinHolder.update(time, delta);
+        }
+    }
+
+    setSelectSkin(on) {
+        this.isSkinned = !!on;
+        const holder = this.skinHolder;
+        if (this.isSkinned) {
+            if (!this.selectSkinLive()) {
+                if (holder.mounted) holder.release();
+                const mounted = holder.mount(this, {
+                    x: 0,
+                    y: 0,
+                    width: this.cameras.main.width,
+                    height: this.cameras.main.height
+                });
+                if (mounted && !Array.isArray(mounted.highlighters)) mounted.highlighters = [];
+            } else {
+                holder.setVisible(true);
+            }
+            if (holder.mounted) this.linkSelectHighlights();
+        } else if (holder.mounted) {
+            holder.setVisible(false);
+        }
+        this.styleSelectText(this.playerText, this.isSkinned, '#000000');
+        this.styleSelectText(this.titleText, this.isSkinned, '#000000');
+        this.styleSelectText(this.subtitleText, this.isSkinned, '#666666');
+        (this.menuButtons || []).forEach((btn) => {
+            styleUiSkinMenuButton(this, btn, this.isSkinned);
+        });
+    }
+
+    styleSelectText(text, on, offColor) {
+        if (!text) {
+            return;
+        }
+        if (!on) {
+            text.setColor(offColor);
+            if (typeof text.setStroke === 'function') {
+                text.setStroke('#000000', 0);
+            }
+            return;
+        }
+        styleUiSkinText(text, true);
+    }
+
+    selectSkinLive() {
+        const mounted = this.skinHolder && this.skinHolder.mounted;
+        const heatMap = mounted && mounted.heatMap;
+        const field = heatMap && heatMap.field;
+        return !!(heatMap && field && !field.destroyed && heatMap.scene === this);
+    }
+
+    linkSelectHighlights() {
+        const host = this.skinHolder && this.skinHolder.mounted;
+        if (!host || !host.heatMap) {
+            return;
+        }
+        if (!Array.isArray(host.highlighters)) host.highlighters = [];
+        (this.menuButtons || []).forEach((btn) => {
+            let highlight = btn.menuHighlight;
+            if (!highlight || !heatMapOwns(host.heatMap, highlight)) {
+                highlight = createGameSelectHighlight(host.heatMap, btn);
+                host.highlighters.push(highlight);
+            }
+            if (btn.menuHighlight === highlight) {
+                return;
+            }
+            highlight.armHover();
+            btn.menuHighlight = highlight;
+            btn.on('pointerover', () => highlight.setHovered(true));
+            btn.on('pointerout', () => highlight.setHovered(false));
+            if (typeof pointerInsideMenuButton === 'function' && pointerInsideMenuButton(this, btn)) {
+                highlight.setHovered(true);
+            }
         });
     }
 
@@ -120,7 +217,11 @@ class GameSelectScene extends Phaser.Scene {
         }).setOrigin(0.5);
 
         btn.add([bg, text]);
+        btn.menuLabel = label;
+        btn.buttonBg = bg;
         btn.buttonText = text;
+        btn.buttonWidth = btnWidth;
+        btn.buttonHeight = btnHeight;
 
         const hitArea = new Phaser.Geom.Rectangle(-btnWidth / 2, -btnHeight / 2, btnWidth, btnHeight);
         btn.setInteractive(hitArea, Phaser.Geom.Rectangle.Contains, { useHandCursor: true });
@@ -137,4 +238,23 @@ class GameSelectScene extends Phaser.Scene {
         }
         return btn;
     }
+}
+
+function createGameSelectHighlight(heatMap, btn) {
+    const field = heatMap.field;
+    const bounds = heatMap.bounds;
+    const cell = {
+        col: ((btn.x - bounds.x) / Math.max(bounds.width, 1)) * (field.cols - 1),
+        row: ((btn.y - bounds.y) / Math.max(bounds.height, 1)) * (field.rows - 1)
+    };
+    const primary = btn.buttonHeight >= UI.menuPrimaryH;
+    return new UiBackHighlighter(heatMap, {
+        name: btn.menuLabel || 'Select',
+        cycling: false,
+        center: cell,
+        target: { col: cell.col, row: cell.row },
+        params: { speed: 6, delay: 0.5, gap: 0.4 },
+        from: { width: 106, height: primary ? 22 : 18, angle: 0, heat: 0.1 },
+        to: { width: 108, height: primary ? 26 : 22, angle: 0, heat: 0.9 }
+    });
 }

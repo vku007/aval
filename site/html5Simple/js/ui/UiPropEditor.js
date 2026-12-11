@@ -309,4 +309,33 @@ class UiPropEditor {
         bindPress(scene, btn, { onClick: callback });
         return btn;
     }
+
+    destroy() {
+        const kill = (node) => {
+            if (!node) {
+                return;
+            }
+            const kids = node.list ? node.list.slice() : [];
+            kids.forEach(kill);
+            if (node.scene && typeof node.destroy === 'function') {
+                node.destroy();
+            }
+        };
+        Object.keys(this.tabBtns).forEach((id) => kill(this.tabBtns[id]));
+        Object.keys(this.tabBodies).forEach((id) => kill(this.tabBodies[id]));
+        this.tabBtns = {};
+        this.tabBodies = {};
+        this.propValues = {};
+        this.active = false;
+        const list = this.scene && this.scene.input && this.scene.input._list;
+        if (!list) {
+            return;
+        }
+        for (let index = list.length - 1; index >= 0; index -= 1) {
+            const obj = list[index];
+            if (!obj || !obj.scene || !obj.input) {
+                list.splice(index, 1);
+            }
+        }
+    }
 }

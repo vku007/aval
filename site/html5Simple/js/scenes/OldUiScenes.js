@@ -5,6 +5,7 @@
 class OldUiScenes extends Phaser.Scene {
     constructor() {
         super({ key: 'OldUiScenes' });
+        SkinHolder.attach(this, { name: 'OldUiScenes', version: 1, skinned: false });
         console.log('[OldUiScenes] Constructor called');
     }
 

@@ -8,11 +8,11 @@
  * does not stamp and does not advance.
  */
 const POINTER_FIELD_SPECS = {
-    speed: { min: 0.2, max: 8, step: 0.2 },
-    delay: { min: 0, max: 4, step: 0.1 },
-    gap: { min: 0, max: 4, step: 0.1 },
-    glistenSpeed: { min: 0.2, max: 8, step: 0.2 },
-    glistenDelay: { min: 0, max: 4, step: 0.1 }
+    speed: { min: 0.1, max: 16, step: 0.2 },
+    delay: { min: 0, max: 20, step: 0.1 },
+    gap: { min: 0, max: 20, step: 0.1 },
+    glistenSpeed: { min: 0.1, max: 16, step: 0.2 },
+    glistenDelay: { min: 0, max: 20, step: 0.1 }
 };
 
 const POINTER_POSE_PROPS = ['width', 'height', 'angle', 'skew', 'shapeHeat', 'heat'];
@@ -246,13 +246,13 @@ function createPointerEmitterState(field, options) {
             const poseKey = POINTER_POSE_KEYS[name];
             if (poseKey) {
                 const spec = BACK_HIGHLIGHT_POSE_SPECS[poseKey.prop];
-                return emitter.setParam(name, emitter[poseKey.group][poseKey.prop] + dir * spec.step);
+                return emitter.setParam(name, stepEditorValue(poseKey.prop, spec, emitter[poseKey.group][poseKey.prop], dir));
             }
             const spec = POINTER_FIELD_SPECS[name];
             if (!spec) {
                 return params[name];
             }
-            return emitter.setParam(name, params[name] + dir * spec.step);
+            return emitter.setParam(name, stepEditorValue(name, spec, params[name], dir));
         },
         setCenter: (point) => {
             const next = clampHotRodPoint(emitter, point);

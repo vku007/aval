@@ -211,8 +211,8 @@ describe('advanced game results', () => {
         expect(results).toContain('endRightValue: summary.enemyScore');
         expect(results).toContain('bar.update(time, delta)');
         expect(html).toContain('js/ui/ResultBar.js');
-        expect(results).toContain('mountUiSkin');
-        expect(results).toContain('highlighters: false');
+        expect(results).toContain('this.skinHolder.mount');
+        expect(results).not.toContain('mountUiSkin');
         expect(results).not.toContain('armMenuHighlights');
         expect(results).toContain('linkOkHighlight');
         expect(results).toContain('linkResultBarHighlight');

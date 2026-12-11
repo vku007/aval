@@ -62,6 +62,8 @@ class HmVerticalAmountIndicator extends HmHorisontalAmountIndicator {
 }
 
 heatRegisterComposite('verticalAmountIndicator', {
+    label: 'Amount V',
+    tabs: () => HmVerticalAmountIndicator.PROP_TABS,
     create(heatMap, overrides) {
         return new HmVerticalAmountIndicator(heatMap, overrides);
     }

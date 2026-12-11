@@ -285,7 +285,7 @@ End Turn is legal with the point spent or unspent. It is not legal during a batt
 Order inside End Turn:
 
 1. Reject if the instance is finished or a battle is open.
-2. For each tile the player owns, add income to the campaign inventory.
+2. For each tile the player owns, add income to the campaign inventory. Item income stops at that stack's cap. Copper income is all kept. The income log names what was dropped.
 3. Clear `dugThisTurn`, `searchedThisTurn`, and `increasedThisTurn` on every tile.
 4. Set `actionPoints` to the maximum.
 5. Increment `turnNumber` by 1.
@@ -303,6 +303,8 @@ Same shape as `GamePlayerInventory` items and currencies:
 The brief's prime stones are `NA_effect_*`. Cores are `NT_effect`.
 
 Counts are non-negative integers. A debit that would go below zero rejects the whole action. Nothing is partially spent.
+
+Each item stack has a cap on `rules.inventoryCaps`. The defaults are 24 stones, 24 scissors, 24 papers, 8 stone NA, 8 scissors NA, 8 paper NA, and 6 NT. Coins have no cap. A missing object or key uses that stack's default, including a run saved before the field. Stock already above its cap stays until it is spent. New items stop at the cap. Income, a search, and a victory reward keep what fits and drop the rest. A buy is refused when the named count does not fit (`Not enough room for <item>`), and a dig of stones, scissors, or papers is refused when the yield does not fit (`Inventory full`). A copper dig is not refused for this. Leftovers and a refund put back items that just left, so they can pass the cap. A later edit of the definition does not change the caps on a run already started.
 
 The campaign inventory has no `userId` and no `playerId`. It belongs to the instance, and the instance belongs to the player document.
 
@@ -439,6 +441,7 @@ Shared checks, all on the server: instance `started`, no open battle, coordinate
 - Not `dugThisTurn`.
 - `mines >= 1`.
 - Can pay the dig cost.
+- A dig of stones, scissors, or papers fits in the purse. When the yield is above the room, the dig is refused and nothing is spent (`Inventory full`).
 - Debit the cost, credit the yield, set `dugThisTurn`.
 
 Dig does not change `mines` or `maxMines`.
@@ -448,7 +451,7 @@ Dig does not change `mines` or `maxMines`.
 - Not `searchedThisTurn`.
 - At least one stash with `found: false`. If none, reject before charging. The view's `searchAvailable` is false in that case, so a correct client will not send it.
 - Can pay the search cost.
-- Debit the cost. Mark the first unfound stash in list order as found. Credit that stash. Set `searchedThisTurn`.
+- Debit the cost. Mark the first unfound stash in list order as found. Credit that stash. Items stop at the cap. Coins are all kept. Set `searchedThisTurn`.
 
 The player learns the contents from the inventory change and the action result, not from the tile view beforehand.
 
@@ -514,7 +517,7 @@ A finished instance is immutable.
 
 ## Chapter I ruleset version 2
 
-Definition id `chapter-i`. Title `Chapter I`. `rulesetVersion` 2. Every neutral garrison uses `npc-v1` and starts from the easy, normal, or hard kit. A tile may name its own `defenderKit`, which replaces the difficulty kit whole; this chapter uses none. A tile spec may set `npcAlgorithmId` to `npc-greed-v1` instead. `economyConsumesActionPoint` false. `actionPointsPerTurn` 1. Mine income is per tile, in the map table.
+Definition id `chapter-i`. Title `Chapter I`. `rulesetVersion` 2. Every neutral garrison uses `npc-v1` and starts from the easy, normal, or hard kit. A tile may name its own `defenderKit`, which replaces the difficulty kit whole; this chapter uses none. A tile spec may set `npcAlgorithmId` to `npc-greed-v1` instead. `economyConsumesActionPoint` false. `actionPointsPerTurn` 1. Throw caps are `maxStonePerTurn` 9, `maxScissorsPerTurn` 4, and `maxPaperPerTurn` 7. A stored run that omits them plays at those same numbers. Purse caps are `inventoryCaps`: 24 stones, 24 scissors, 24 papers, 8 of each NA effect, and 6 NT. A stored run that omits them plays at those same numbers. Mine income is per tile, in the map table.
 
 Goal text, safe to show the client: "Take the citadel. Each victory is 125. Two turns per victory stay free. Further turns cost 50. Silver and copper you keep are added. Eight victories in sixteen turns score 1000."
 
@@ -557,7 +560,7 @@ One lost best-of-5 costs about 6 stones, 4 scissors, and 6 papers. Three digs on
 
 The player buys campaign items for copper. There is no selling. Silver and gold are not for sale. Bought goods land in the campaign inventory. The price list is part of the definition and is included on the instance view.
 
-A purchase does not spend an action point and does not advance the turn. It is rejected while a battle is open, on a finished run, or when the copper cannot cover the whole order. `amount` is a positive integer. One order is one item key. Paying for part of an order does not happen.
+A purchase does not spend an action point and does not advance the turn. It is rejected while a battle is open, on a finished run, when the copper cannot cover the whole order, or when the purse cannot hold the whole order (`Not enough room for <item>`). `amount` is a positive integer. One order is one item key. Paying for part of an order does not happen.
 
 Prices sit above digging. A stone mine returns 2 stones for 4 copper, which is 2 copper a stone. The market charges more, so a mine you own is the better refill and the market is how you cover a gap.
 
@@ -658,7 +661,7 @@ Player commands, each one transaction on the user document. The client sends `If
 | Autobattle | `{ type: autobattle }` | The open match is simulated. Response includes `battleOutcome` and the campaign view after resolution. |
 | Cancel attack | `{ type: cancel_attack }` | The open match has no throw. The game is `broken`, the items, the 10 copper, and the action point return, and `activeBattle` is cleared. A wager chapter returns the kit. |
 | Dig | `{ type: dig, q, r }` | Updated campaign. That tile's `dugThisTurn` is true. |
-| Search | `{ type: search, q, r }` | Updated campaign, plus `found` for this response only. |
+| Search | `{ type: search, q, r }` | Updated campaign, plus `found` for this response only. `lost` is present when items did not fit. |
 | Increase mines | `{ type: increase_mines, q, r }` | Updated campaign. `mines` and `income.perTurn` rise. `increasedThisTurn` is true. |
 | Buy | `{ type: buy, item, amount }` | Updated campaign. `item` is a priced key. |
 | Leave | `{ type: leave }` | Status `finished`, reason `abandoned` |
@@ -676,7 +679,7 @@ Rejected commands use the existing RFC 7807 error style. The instance is not wri
 | File id is not `chapter-i`, the file fails a chapter check, or the parsed file is over 65536 bytes | Validation, no writes |
 | Any command on a finished instance | Conflict |
 | Stale ETag | Precondition failed |
-| Bad coordinates, missing fields, not a hex neighbor, own tile, disabled tile, unowned dig, kit shortfall, cost shortfall, no action point, second dig this turn, mines already max, no stash, buy amount below 1 | Validation, no writes |
+| Bad coordinates, missing fields, not a hex neighbor, own tile, disabled tile, unowned dig, kit shortfall, cost shortfall, no action point, second dig this turn, mines already max, no stash, buy amount below 1, buy past the purse cap, dig yield past the purse cap | Validation, no writes |
 | Map command, Buy, or Leave during `activeBattle` | Conflict, include `gameId` |
 | Autobattle or Cancel attack with no open battle, or after a throw has already been played | Conflict |
 | Marketplace or any unknown `type` | Validation. `sell` is unknown. A `buy` of silver, gold, or an unpriced key is validation. |
@@ -693,6 +696,7 @@ The body is one object:
 | `gameId` | Attack, when the match was created. |
 | `battleOutcome` | Autobattle, after resolution. |
 | `found` | Search, this response only. `{ items, currencies }` with only the keys the stash granted. Later reads do not repeat it. |
+| `lost` | Search, this response only, when an item did not fit the purse. `{ items }`. A victory `battleOutcome` uses the same shape for a reward that did not fit. The `reward` on that outcome is what landed. |
 
 `campaign.rules` is copied from the instance's `rulesetVersion`, so the client does not hardcode Chapter I:
 
@@ -706,6 +710,10 @@ The body is one object:
 | `battleKit` | Absent. A wager chapter sends the kit instead of `attackFee`. |
 | `marketplace` | The copper price of each item |
 | `scoreWeights` | `{ perVictory: 125, turnsPerVictory: 2, perExtraTurn: 50, perSilver: 25, perCopper: 1 }` |
+| `maxStonePerTurn` | 9. Largest Stone throw. A stored run that omits it still publishes 9. |
+| `maxScissorsPerTurn` | 4. Largest Scissors throw. A stored run that omits it still publishes 4. |
+| `maxPaperPerTurn` | 7. Largest Paper throw. A stored run that omits it still publishes 7. |
+| `inventoryCaps` | Stones 24, scissors 24, papers 24, each NA effect 8, NT 6. A stored run that omits a key still publishes that default. |
 
 `rules` is stored on the instance at start, from that `rulesetVersion`. A later edit to the definition does not change a run already going. The result screen uses the stored `rules.scoreWeights` and the stored `campaign.score`. On ruleset 2, victories add, turns past `victories × turnsPerVictory` subtract, and silver and copper add. A ruleset 1 run still subtracts `perTurn` and adds `base`. `campaign.score` is the outcome `{ total, turns, victories, silver, copper }`. It is absent until victory. It is not the weights.
 

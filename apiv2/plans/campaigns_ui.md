@@ -1,6 +1,6 @@
 # Campaigns UI — implementation plan
 
-Status: plan only. Not implemented.
+Status: the client described here is in the game. The map layout is [campaign_map_hud.md](./campaign_map_hud.md). Command rules in this file still apply. Where the two disagree about what the map draws, the HUD plan wins.
 
 Rules live in [campaigns.md](./campaigns.md). The HTTP contract lives in [campaigns_api.md](./campaigns_api.md). This file is the build order for the html5 client. When this plan disagrees with the design, the design wins and this plan is updated.
 
@@ -140,14 +140,9 @@ The scene loops the array. A second definition later is another block on this sc
 
 ## Map
 
-Phone frame, top to bottom:
+The map layout is the band frame in [campaign_map_hud.md](./campaign_map_hud.md): title, turn and inventory pictures, the hex field, the tile dock, a hint line, a message line, and the session band. Shop, log, leave, the score, and the fee card are panels on this screen. The command rules below still apply.
 
-1. Title (`campaign.title`), **Turn** `campaign.turns`, and the attack word. `turns` starts at 1. The attack word is **Attack ready** when `actionPoints >= 1`, and **Attack spent** when it is 0. `turnNumber` is not shown.
-2. Inventory strip: the three currencies, the three gestures, the three NA counts, Core. Zeros stay visible.
-3. The hex field.
-4. One bottom sheet. Shop, log, and the cell sheet replace one another. An outcome or search notice draws above the sheet the new view calls for, and dismissing it reveals that sheet.
-
-Chrome buttons while `status` is `started` and `activeBattle` is null: **END TURN**, **SHOP**, **LOG**, **LEAVE**, **BACK**. A finished run keeps **LOG** and **BACK**. SHOP on a finished run is the price list with no BUY. LEAVE asks first: **Leave this chapter? It will not be scored.**
+`turns` starts at 1, and `turnNumber` is not shown. A finished run keeps history and back. The market on a finished run is the price list with no buy. Leave asks first: **Leave this chapter? It will not be scored.**
 
 `blockedReasons` sit under the attack word, one line each, and only while `battle_in_progress` is absent. An open battle has already paid the 10 copper fee, so `cannot_afford_battle` is often present at the same time. That line would claim the player still has to pay. The battle sheet is the whole explanation until the battle is gone.
 
@@ -206,7 +201,7 @@ END TURN is legal with the point spent or unspent. The label is **End turn**, wi
 
 ### Shop
 
-One row per key in `rules.marketplace`, in this order: stones, papers, scissors, the three NA keys, `NT_effect`. The price is the number on that key, copper each. Amount starts at 1. **BUY** sends `{ type: 'buy', item, amount }` where `item` is the key and the copper line is `price × amount`. No silver row, no gold row, no sell. BUY is disabled when the wallet cannot cover the line, while a battle is open, and when the run is finished.
+One row per key in `rules.marketplace`, in this order: stones, papers, scissors, the three NA keys, `NT_effect`. **+** and **−** write the order, one at a time, starting at 0. **OK** sends `buy_cart`. **CANCEL** sends nothing. The row shows the unit price as the numeral and the overlapped coins. The chosen goods and the total sit under the list. No **Buy**. No silver row, no gold row, no sell. **+** stops when the wallet cannot cover the next unit, the stack has no room, a battle is open, or the run is finished.
 
 ### Log
 
@@ -258,7 +253,7 @@ BACK on the play scene is the surrender. A loss on this path is that forfeit, a 
 
 ## Score
 
-When `campaign.score` is present, the score sheet is the bottom sheet and the action buttons stay hidden. It shows after **OK** on the result scene. Lines, top to bottom, amounts from `score`, weights from `rules.scoreWeights`:
+When `campaign.score` is present, the score sheet is the bottom sheet and the action buttons stay hidden. It shows after **OK** on the result scene. The sheet is a heat-field card. **OK** closes it. There is no close glyph. **OK** has a back highlight on the card. Lines, top to bottom, amounts from `score`, weights from `rules.scoreWeights`:
 
 | Line | Arithmetic |
 |---|---|

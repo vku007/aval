@@ -1,4 +1,5 @@
 import type { SimulationInput, SimulationResult } from '@apiv2/application/campaign/BattleSimulator.js';
+import { turnCapsOf } from '@apiv2/domain/campaign/Tile.js';
 import { act, cleanup, fireEvent, render } from '@testing-library/preact';
 import { useState } from 'preact/hooks';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +13,7 @@ function input(runs: number): SimulationInput {
     rounds: 'BO5',
     levelName: 'easy',
     npcAlgorithmId: 'npc-v1',
+    ...turnCapsOf(null),
     runs
   };
 }

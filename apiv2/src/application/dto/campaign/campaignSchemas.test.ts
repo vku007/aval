@@ -9,7 +9,7 @@ describe('StartCampaignSchema', () => {
       definitionId: 'chapter-i'
     });
     const parsed = parseCampaignBody(StartCampaignSchema, { settings: chapterI });
-    expect(parsed).toMatchObject({ settings: { id: 'chapter-i', title: 'Chapter I' } });
+    expect(parsed).toMatchObject({ settings: { id: 'chapter-i', title: 'Chapter I .4' } });
     expect(() => parseCampaignBody(StartCampaignSchema, { definitionId: 'chapter-i', settings: chapterI }))
       .toThrow(ValidationError);
     expect(() => parseCampaignBody(StartCampaignSchema, {})).toThrow(ValidationError);

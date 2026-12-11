@@ -38,7 +38,7 @@ describe('App', () => {
     expect(button('Export').disabled).toBe(false);
     expect(button('Undo').disabled).toBe(true);
     expect(button('Redo').disabled).toBe(true);
-    expect(screen.getByText('0 errors 4 warnings')).toBeTruthy();
+    expect(screen.getByText('0 errors 7 warnings')).toBeTruthy();
 
     fireEvent.click(button('Export'));
     expect(download).toHaveBeenCalledTimes(1);
@@ -52,7 +52,7 @@ describe('App', () => {
     chooseFile(new File([JSON.stringify(settings)], 'zero.json', { type: 'application/json' }));
 
     expect(await screen.findByText('zero.json')).toBeTruthy();
-    expect(screen.getByText('1 error 4 warnings')).toBeTruthy();
+    expect(screen.getByText('1 error 7 warnings')).toBeTruthy();
     expect(button('Export').disabled).toBe(true);
     expect(button('Save to repo').disabled).toBe(true);
 
@@ -64,7 +64,7 @@ describe('App', () => {
   it('selects the tile for a problem and leaves the other tiles unselected', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('tab', { name: 'Problems' }));
-    const camp = screen.getByRole('button', { name: '(0,0) Digging this copper tile nets no copper' });
+    const camp = screen.getByRole('button', { name: '(0,2) Digging this copper tile nets no copper' });
     const south = screen.getByRole('button', { name: '(-1,1) Digging this copper tile nets no copper' });
 
     fireEvent.click(camp);
@@ -84,7 +84,7 @@ describe('App', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Could not open file' });
     expect(dialog.textContent).toContain('JSON');
     expect(screen.getByText('bundled')).toBeTruthy();
-    expect(screen.getByText('0 errors 4 warnings')).toBeTruthy();
+    expect(screen.getByText('0 errors 7 warnings')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -113,7 +113,7 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: 'Resume draft' })).toBeNull();
     expect(loadDraft()).toBeNull();
     expect(screen.getByText('bundled')).toBeTruthy();
-    expect(screen.getByText('0 errors 4 warnings')).toBeTruthy();
+    expect(screen.getByText('0 errors 7 warnings')).toBeTruthy();
   });
 
   it('resumes a draft against its saved baseline', () => {
@@ -131,7 +131,7 @@ describe('App', () => {
 
     expect(screen.getByText('notes.json')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Resume draft' })).toBeNull();
-    expect(screen.getByText('0 errors 5 warnings')).toBeTruthy();
+    expect(screen.getByText('0 errors 8 warnings')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Problems' }));
     fireEvent.click(screen.getByRole('button', { name: /Best score keeps the highest total/ }));
@@ -150,30 +150,30 @@ describe('App', () => {
 
   it('selects on click, toggles on shift-click, and clears on Escape', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: '(0,-1) gate, normal, papers 1/3' }));
+    fireEvent.click(screen.getByRole('button', { name: '(0,-1) gate, normal, copper 1/3' }));
     expect(screen.getByText('(0,-1)')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Apply this kit to selection' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: '(1,-1) (1,-1), easy, papers 1/2' }), { shiftKey: true });
-    fireEvent.click(screen.getByRole('button', { name: '(0,0) camp, player, copper 1/3' }), { shiftKey: true });
-    expect(screen.getByText('(0,-1), (1,-1), (0,0)')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '(1,-1) (1,-1), normal, papers 1/2' }), { shiftKey: true });
+    fireEvent.click(screen.getByRole('button', { name: '(0,2) Start, player, copper 1/3' }), { shiftKey: true });
+    expect(screen.getByText('(0,-1), (1,-1), (0,2)')).toBeTruthy();
 
     const markers = (cell: string) => document.querySelector(`[data-cell="${cell}"] .hex-markers`)?.textContent ?? '';
     fireEvent.click(screen.getByRole('button', { name: 'Apply this kit to selection' }));
     expect(markers('0,-1')).toBe('r k');
-    expect(markers('1,-1')).toBe('k');
-    expect(markers('0,0')).toBe('');
+    expect(markers('1,-1')).toBe('r k');
+    expect(markers('0,2')).toBe('');
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset kits to Default' }));
-    expect(markers('1,-1')).toBe('');
+    expect(markers('1,-1')).toBe('r');
     expect(markers('0,-1')).toBe('r');
 
     fireEvent.click(button('Undo'));
-    expect(markers('1,-1')).toBe('k');
-    expect(markers('0,0')).toBe('');
+    expect(markers('1,-1')).toBe('r k');
+    expect(markers('0,2')).toBe('');
 
-    fireEvent.click(screen.getByRole('button', { name: '(0,-1) gate, normal, papers 1/3' }), { shiftKey: true });
-    expect(screen.getByText('(1,-1), (0,0)')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '(0,-1) gate, normal, copper 1/3' }), { shiftKey: true });
+    expect(screen.getByText('(1,-1), (0,2)')).toBeTruthy();
 
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(screen.getByText('Select a tile on the map')).toBeTruthy();
@@ -183,32 +183,32 @@ describe('App', () => {
   it('paints a difficulty drag as one undo and skips the owned camp', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Hard' }));
-    const gate = screen.getByRole('button', { name: '(0,-1) gate, normal, papers 1/3' });
-    const east = screen.getByRole('button', { name: '(1,-1) (1,-1), easy, papers 1/2' });
-    const camp = screen.getByRole('button', { name: '(0,0) camp, player, copper 1/3' });
-    const papers = screen.getByRole('button', { name: '(1,0) (1,0), easy, papers 1/2' });
+    const gate = screen.getByRole('button', { name: '(0,-1) gate, normal, copper 1/3' });
+    const east = screen.getByRole('button', { name: '(1,-1) (1,-1), normal, papers 1/2' });
+    const start = screen.getByRole('button', { name: '(0,2) Start, player, copper 1/3' });
+    const copper = screen.getByRole('button', { name: '(1,0) (1,0), normal, copper 1/2' });
     fireEvent.pointerDown(gate);
     fireEvent.pointerEnter(east);
-    fireEvent.pointerEnter(camp);
-    fireEvent.pointerEnter(papers);
-    fireEvent.pointerUp(papers);
+    fireEvent.pointerEnter(start);
+    fireEvent.pointerEnter(copper);
+    fireEvent.pointerUp(copper);
 
-    expect(screen.getByRole('button', { name: '(0,-1) gate, hard, papers 1/3' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '(0,-1) gate, hard, copper 1/3' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '(1,-1) (1,-1), hard, papers 1/2' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '(1,0) (1,0), hard, papers 1/2' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '(0,0) camp, player, copper 1/3' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '(1,0) (1,0), hard, copper 1/2' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '(0,2) Start, player, copper 1/3' })).toBeTruthy();
     expect(button('Undo').disabled).toBe(false);
 
     fireEvent.click(button('Undo'));
     expect(button('Undo').disabled).toBe(true);
-    expect(screen.getByRole('button', { name: '(0,-1) gate, normal, papers 1/3' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '(1,-1) (1,-1), easy, papers 1/2' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '(1,0) (1,0), easy, papers 1/2' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '(0,-1) gate, normal, copper 1/3' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '(1,-1) (1,-1), normal, papers 1/2' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '(1,0) (1,0), normal, copper 1/2' })).toBeTruthy();
   });
 
   it('recolors the start view and highlights a hover while reveal is on', () => {
     const { container } = render(<App />);
-    fireEvent.pointerEnter(screen.getByRole('button', { name: '(0,-1) gate, normal, papers 1/3' }));
+    fireEvent.pointerEnter(screen.getByRole('button', { name: '(0,-1) gate, normal, copper 1/3' }));
     expect(container.querySelector('[data-cell="0,-2"] .hex-reveal-ring')).not.toBeNull();
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Hover reveal' }));
@@ -216,8 +216,8 @@ describe('App', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: 'Start view' }));
     expect(container.querySelector('[data-cell="0,-2"] .hex-shape')?.classList.contains('hex-fill-hidden')).toBe(true);
-    expect(container.querySelector('[data-cell="0,-1"] .hex-shape')?.classList.contains('hex-fill-seen')).toBe(true);
-    expect(container.querySelector('[data-cell="0,0"] .hex-shape')?.classList.contains('hex-fill-player')).toBe(true);
+    expect(container.querySelector('[data-cell="0,-1"] .hex-shape')?.classList.contains('hex-fill-hidden')).toBe(true);
+    expect(container.querySelector('[data-cell="0,2"] .hex-shape')?.classList.contains('hex-fill-player')).toBe(true);
   });
 
   it('does not replace a pending draft when Bundled reloads the file already on screen', () => {

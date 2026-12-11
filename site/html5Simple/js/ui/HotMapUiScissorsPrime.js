@@ -217,6 +217,8 @@ function scissorsPrimeRoute(key) {
 }
 
 heatRegisterComposite('scissorsPrime', {
+    label: 'Scissors Prime',
+    tabs: () => HotMapUiScissorsPrime.PROP_TABS,
     create(heatMap, overrides) {
         return new HotMapUiScissorsPrime(heatMap, overrides);
     }

@@ -5,6 +5,7 @@
 class MoveHotRodScene extends Phaser.Scene {
     constructor() {
         super({ key: 'MoveHotRodScene' });
+        SkinHolder.attach(this, { name: 'MoveHotRodScene', version: 1, skinned: false });
         console.log('[MoveHotRodScene] Constructor called');
     }
 
@@ -98,7 +99,7 @@ class MoveHotRodScene extends Phaser.Scene {
         const heatRows = [
             { key: 'diffusion', label: 'DIFFUSE', decimals: 1 },
             { key: 'cooling', label: 'COOL', decimals: 2 },
-            { key: 'energy', label: 'LINE HEAT', decimals: 1 }
+            { key: 'energy', label: 'LINE HEAT', decimals: 2 }
         ];
         const geoRows = [
             { key: 'thickness', label: 'THICKNESS', decimals: 1 },

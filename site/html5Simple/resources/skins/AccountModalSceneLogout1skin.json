@@ -1,0 +1,871 @@
+{
+  "kind": "skin",
+  "version": 1,
+  "frame": {
+    "mode": "window",
+    "cols": 113,
+    "rows": 73
+  },
+  "heatMap": {
+    "diffusion": 9,
+    "cooling": 3.04,
+    "viewX": 30,
+    "viewY": 35,
+    "viewZ": 0
+  },
+  "nodes": [
+    {
+      "factory": "composite",
+      "type": "verticalTableAmountIndicator",
+      "data": {
+        "name": "Amount Table",
+        "center": {
+          "col": 56.5,
+          "row": 36.5
+        },
+        "spawn": {
+          "col": -169.5,
+          "row": -109.5
+        },
+        "parts": [
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 1",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2,
+                "heat": 1
+              },
+              "center": {
+                "col": 189,
+                "row": 146
+              },
+              "target": {
+                "col": 189,
+                "row": 146
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 2",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2,
+                "heat": 1
+              },
+              "center": {
+                "col": 199.57142857142856,
+                "row": 146
+              },
+              "target": {
+                "col": 199.57142857142856,
+                "row": 146
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 3",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2,
+                "heat": 1
+              },
+              "center": {
+                "col": 210.14285714285714,
+                "row": 146
+              },
+              "target": {
+                "col": 210.14285714285714,
+                "row": 146
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 4",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2,
+                "heat": 1
+              },
+              "center": {
+                "col": 220.71428571428572,
+                "row": 146
+              },
+              "target": {
+                "col": 220.71428571428572,
+                "row": 146
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 5",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2,
+                "heat": 1
+              },
+              "center": {
+                "col": 231.28571428571428,
+                "row": 146
+              },
+              "target": {
+                "col": 231.28571428571428,
+                "row": 146
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 6",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2,
+                "heat": 1
+              },
+              "center": {
+                "col": 241.85714285714286,
+                "row": 146
+              },
+              "target": {
+                "col": 241.85714285714286,
+                "row": 146
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 7",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2,
+                "heat": 1
+              },
+              "center": {
+                "col": 252.42857142857144,
+                "row": 146
+              },
+              "target": {
+                "col": 252.42857142857144,
+                "row": 146
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 8",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2,
+                "heat": 1
+              },
+              "center": {
+                "col": 263,
+                "row": 146
+              },
+              "target": {
+                "col": 263,
+                "row": 146
+              }
+            }
+          }
+        ],
+        "width": 78,
+        "height": 72,
+        "maxAmount": 8,
+        "stored": 5,
+        "selected": 0,
+        "duration": 0.4,
+        "shape": "round",
+        "direction": "asc",
+        "columns": 8,
+        "rows": 1
+      },
+      "shift": {
+        "start": {
+          "x": 38,
+          "y": 0
+        },
+        "end": {
+          "x": -20,
+          "y": 0
+        },
+        "time": 11.2,
+        "loop": true
+      }
+    },
+    {
+      "factory": "composite",
+      "type": "verticalTableAmountIndicator",
+      "data": {
+        "name": "Amount Table copy",
+        "center": {
+          "col": 56.5,
+          "row": 36.5
+        },
+        "spawn": {
+          "col": -169.5,
+          "row": -109.5
+        },
+        "parts": [
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 1",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "center": {
+                "col": 175.25,
+                "row": 125.5
+              },
+              "target": {
+                "col": 175.25,
+                "row": 125.5
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 2",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "center": {
+                "col": 175.25,
+                "row": 166.5
+              },
+              "target": {
+                "col": 175.25,
+                "row": 166.5
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 3",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "center": {
+                "col": 189.75,
+                "row": 125.5
+              },
+              "target": {
+                "col": 189.75,
+                "row": 125.5
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 4",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "center": {
+                "col": 189.75,
+                "row": 166.5
+              },
+              "target": {
+                "col": 189.75,
+                "row": 166.5
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 5",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "center": {
+                "col": 204.25,
+                "row": 125.5
+              },
+              "target": {
+                "col": 204.25,
+                "row": 125.5
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 6",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "center": {
+                "col": 204.25,
+                "row": 166.5
+              },
+              "target": {
+                "col": 204.25,
+                "row": 166.5
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 7",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "center": {
+                "col": 218.75,
+                "row": 125.5
+              },
+              "target": {
+                "col": 218.75,
+                "row": 125.5
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 8",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "center": {
+                "col": 218.75,
+                "row": 166.5
+              },
+              "target": {
+                "col": 218.75,
+                "row": 166.5
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 9",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "center": {
+                "col": 233.25,
+                "row": 125.5
+              },
+              "target": {
+                "col": 233.25,
+                "row": 125.5
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 10",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "center": {
+                "col": 233.25,
+                "row": 166.5
+              },
+              "target": {
+                "col": 233.25,
+                "row": 166.5
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 11",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "center": {
+                "col": 247.75,
+                "row": 125.5
+              },
+              "target": {
+                "col": 247.75,
+                "row": 125.5
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 12",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "center": {
+                "col": 247.75,
+                "row": 166.5
+              },
+              "target": {
+                "col": 247.75,
+                "row": 166.5
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 13",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "center": {
+                "col": 262.25,
+                "row": 125.5
+              },
+              "target": {
+                "col": 262.25,
+                "row": 125.5
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 14",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "center": {
+                "col": 262.25,
+                "row": 166.5
+              },
+              "target": {
+                "col": 262.25,
+                "row": 166.5
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 15",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "center": {
+                "col": 276.75,
+                "row": 125.5
+              },
+              "target": {
+                "col": 276.75,
+                "row": 125.5
+              }
+            }
+          },
+          {
+            "kind": "round",
+            "object": {
+              "name": "Amount 16",
+              "isVisible": true,
+              "cycling": false,
+              "params": {
+                "speed": 1,
+                "delay": 0,
+                "gap": 0
+              },
+              "from": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "to": {
+                "radius": 2.25,
+                "heat": 1
+              },
+              "center": {
+                "col": 276.75,
+                "row": 166.5
+              },
+              "target": {
+                "col": 276.75,
+                "row": 166.5
+              }
+            }
+          }
+        ],
+        "width": 106,
+        "height": 72,
+        "maxAmount": 16,
+        "stored": 7,
+        "selected": 0,
+        "duration": 0.4,
+        "shape": "round",
+        "direction": "asc",
+        "columns": 8,
+        "rows": 2
+      },
+      "shift": {
+        "start": {
+          "x": -60,
+          "y": 5
+        },
+        "end": {
+          "x": 38,
+          "y": 5
+        },
+        "time": 15.1,
+        "loop": true
+      }
+    },
+    {
+      "factory": "item",
+      "type": "round",
+      "data": {
+        "name": "Round",
+        "isVisible": true,
+        "cycling": true,
+        "params": {
+          "speed": 0.2,
+          "delay": 0.5,
+          "gap": 0.4
+        },
+        "from": {
+          "radius": 18,
+          "heat": 0.02
+        },
+        "to": {
+          "radius": 102,
+          "heat": 0.04
+        },
+        "center": {
+          "col": -20.669999999999998,
+          "row": 36.5
+        },
+        "target": {
+          "col": -20.669999999999998,
+          "row": 36.5
+        }
+      },
+      "shift": {
+        "start": {
+          "x": 0,
+          "y": 0
+        },
+        "end": {
+          "x": 14,
+          "y": 19
+        },
+        "time": 12,
+        "loop": true
+      }
+    },
+    {
+      "factory": "item",
+      "type": "hot-rod",
+      "data": {
+        "name": "Rod",
+        "isVisible": true,
+        "params": {
+          "thickness": 4,
+          "energy": 0.44,
+          "followSpeed": 0.8,
+          "angle": 90,
+          "delay": 0.4,
+          "gap": 0,
+          "noiseAmt": 0,
+          "noiseGrain": 4,
+          "noiseFlicker": 1.6
+        },
+        "startAngle": 90,
+        "endAngle": 90,
+        "start": {
+          "col": 132.67,
+          "row": -45.76
+        },
+        "end": {
+          "col": -20.669999999999998,
+          "row": 36.5
+        },
+        "center": {
+          "col": -19.16929097744793,
+          "row": 35.69493723623884
+        },
+        "target": {
+          "col": -20.669999999999998,
+          "row": 36.5
+        }
+      }
+    }
+  ]
+}

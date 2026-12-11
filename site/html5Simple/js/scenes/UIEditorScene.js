@@ -7,6 +7,7 @@ class UIEditorScene extends Phaser.Scene {
     constructor(config) {
         const key = config && config.key ? config.key : 'UIEditorScene';
         super({ key: key });
+        SkinHolder.attach(this, { name: 'UIEditorScene', version: 1, skinned: false });
         console.log('[' + key + '] Constructor called');
     }
 
@@ -244,6 +245,15 @@ function uiObjectTypeLabel(object) {
     if (kind === 'vertical-table-amount-indicator') {
         return 'Amount Table';
     }
+    if (kind === 'hm-coin') {
+        return 'Coin';
+    }
+    if (kind === 'hm-coin1') {
+        return 'Coin 1';
+    }
+    if (kind === 'hm-coin3') {
+        return 'Coin 3';
+    }
     if (kind === 'new-sheet') {
         return 'New Sheet';
     }
@@ -308,7 +318,7 @@ function shiftUiObjectCopy(kind, data, field) {
         data.target = shiftUiObjectPoint(field, data.target || data.center);
         return;
     }
-    if ((kind === 'hot-map-cross' || kind === 'hot-map-stone-prime' || kind === 'hot-map-scissors-prime' || kind === 'hot-map-paper-prime' || kind === 'amount-indicator' || kind === 'vertical-amount-indicator' || kind === 'vertical-table-amount-indicator') && data.center) {
+    if ((kind === 'hot-map-cross' || kind === 'hot-map-stone-prime' || kind === 'hot-map-scissors-prime' || kind === 'hot-map-paper-prime' || kind === 'amount-indicator' || kind === 'vertical-amount-indicator' || kind === 'vertical-table-amount-indicator' || kind === 'hm-coin' || kind === 'hm-coin1' || kind === 'hm-coin3') && data.center) {
         data.center = shiftUiObjectPoint(field, data.center);
     }
 }

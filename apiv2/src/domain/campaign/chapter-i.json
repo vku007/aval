@@ -1,8 +1,8 @@
 {
   "id": "chapter-i",
-  "title": "Chapter I",
-  "goal": "Take the citadel. Each victory is 125. Two turns per victory stay free. Further turns cost 50. Silver and copper you keep are added. Eight victories in sixteen turns score 1000.",
-  "rulesetVersion": 2,
+  "title": "Chapter I .4",
+  "goal": "Take the citadel. Each victory is 125. Five turns per victory stay free. Further turns cost 5. Silver and copper you keep are added. Eight victories in sixteen x 2,5 turns score 1000.",
+  "rulesetVersion": 4,
   "tileCount": 19,
   "rules": {
     "digCost": 4,
@@ -18,13 +18,25 @@
     },
     "scoreWeights": {
       "perVictory": 125,
-      "turnsPerVictory": 2,
-      "perExtraTurn": 50,
+      "turnsPerVictory": 5,
+      "perExtraTurn": 5,
       "perSilver": 25,
       "perCopper": 1
     },
     "economyConsumesActionPoint": false,
-    "actionPointsPerTurn": 1
+    "actionPointsPerTurn": 1,
+    "maxStonePerTurn": 4,
+    "maxScissorsPerTurn": 4,
+    "maxPaperPerTurn": 4,
+    "inventoryCaps": {
+      "stones": 24,
+      "scissors": 24,
+      "papers": 24,
+      "NA_effect_stone": 8,
+      "NA_effect_scissors": 8,
+      "NA_effect_papers": 8,
+      "NT_effect": 6
+    }
   },
   "startingInventory": {
     "items": {

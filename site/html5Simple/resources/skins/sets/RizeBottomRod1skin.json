@@ -1,0 +1,142 @@
+{
+  "kind": "skin",
+  "version": 1,
+  "frame": {
+    "mode": "window",
+    "cols": 113,
+    "rows": 55
+  },
+  "heatMap": {
+    "diffusion": 9,
+    "cooling": 1.68,
+    "viewX": 30,
+    "viewY": 35,
+    "viewZ": 0
+  },
+  "nodes": [
+    {
+      "factory": "item",
+      "type": "back-highlight",
+      "data": {
+        "name": "Highlight",
+        "isVisible": true,
+        "cycling": true,
+        "params": {
+          "speed": 1.2,
+          "delay": 0.5,
+          "gap": 0.4
+        },
+        "from": {
+          "width": 142,
+          "height": 54,
+          "angle": 0,
+          "skew": 0,
+          "heat": 0.02
+        },
+        "to": {
+          "width": 140,
+          "height": 54,
+          "angle": 0,
+          "skew": 0,
+          "heat": 0.02
+        },
+        "center": {
+          "col": 56.5,
+          "row": 36.5
+        },
+        "target": {
+          "col": 56.5,
+          "row": 36.5
+        }
+      }
+    },
+    {
+      "factory": "item",
+      "type": "hot-rod",
+      "data": {
+        "name": "Rod",
+        "isVisible": true,
+        "params": {
+          "thickness": 3,
+          "energy": 1.5,
+          "followSpeed": 0.8,
+          "angle": 0,
+          "delay": 0.4,
+          "gap": 0,
+          "noiseAmt": 0.1,
+          "noiseGrain": 4,
+          "noiseFlicker": 1.6
+        },
+        "startAngle": 0,
+        "endAngle": 0,
+        "start": {
+          "col": 56,
+          "row": 53.460000000000015
+        },
+        "end": {
+          "col": 56,
+          "row": 18.24000000000001
+        },
+        "center": {
+          "col": 56,
+          "row": 19.463356246177096
+        },
+        "target": {
+          "col": 56,
+          "row": 18.24000000000001
+        }
+      },
+      "shift": {
+        "start": {
+          "x": 0,
+          "y": 25
+        },
+        "end": {
+          "x": 0,
+          "y": 25
+        },
+        "time": 1,
+        "loop": true
+      }
+    },
+    {
+      "factory": "item",
+      "type": "circle",
+      "data": {
+        "name": "Circle",
+        "isVisible": true,
+        "cycling": false,
+        "glistenOn": false,
+        "params": {
+          "speed": 1.2,
+          "delay": 4.1,
+          "gap": 3.2,
+          "glistenSpeed": 0.8,
+          "glistenDelay": 0.4,
+          "glistenPower": 1
+        },
+        "from": {
+          "outer": 4,
+          "inner": 0,
+          "heat": 0.3
+        },
+        "to": {
+          "outer": 110,
+          "inner": 104,
+          "heat": 0.75
+        },
+        "center": {
+          "col": 56.49999999999928,
+          "row": 81.7499999999993
+        },
+        "target": {
+          "col": 56.5,
+          "row": 81.75
+        },
+        "glisten": 22.689599999994098,
+        "glistenPhase": "run",
+        "glistenWait": 0
+      }
+    }
+  ]
+}

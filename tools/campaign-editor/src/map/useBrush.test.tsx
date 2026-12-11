@@ -11,6 +11,7 @@ const gate: Cell = { q: 0, r: -1 };
 const east: Cell = { q: 1, r: -1 };
 const papers: Cell = { q: 1, r: 0 };
 const camp: Cell = { q: 0, r: 0 };
+const start: Cell = { q: 0, r: 2 };
 const hard: Brush = { field: 'difficulty', value: 'hard' };
 
 function bundled(): ChapterSettings {
@@ -37,7 +38,7 @@ function Harness({
     history.dispatch(action, groupId);
     bump((value) => value + 1);
   });
-  const cells = [camp, gate, east, papers];
+  const cells = [camp, gate, east, papers, start];
   return (
     <div>
       {cells.map((cell) => {
@@ -105,27 +106,27 @@ describe('brushAction', () => {
   const settings = bundled();
 
   it('skips an owned tile for difficulty and kit, and paints product and revealed', () => {
-    const owned = tileAt(settings, camp);
-    expect(brushAction(hard, camp, owned)).toBeNull();
-    expect(brushAction({ field: 'kit', value: 'default' }, camp, { ...owned, defenderKit: { scissors: 1 } })).toBeNull();
-    expect(brushAction({ field: 'product', value: 'papers' }, camp, owned)).toEqual({
+    const owned = tileAt(settings, start);
+    expect(brushAction(hard, start, owned)).toBeNull();
+    expect(brushAction({ field: 'kit', value: 'default' }, start, { ...owned, defenderKit: { scissors: 1 } })).toBeNull();
+    expect(brushAction({ field: 'product', value: 'papers' }, start, owned)).toEqual({
       type: 'setTiles',
-      cells: [camp],
+      cells: [start],
       patch: { product: 'papers' }
     });
-    expect(brushAction({ field: 'revealed', value: false }, camp, owned)).toEqual({
+    expect(brushAction({ field: 'revealed', value: false }, start, owned)).toEqual({
       type: 'setTiles',
-      cells: [camp],
+      cells: [start],
       patch: { revealed: false }
     });
   });
 
-  it('paints a wall, including the camp, and skips a wall that is already painted', () => {
-    const owned = tileAt(settings, camp);
+  it('paints a wall, including the owned start, and skips a wall that is already painted', () => {
+    const owned = tileAt(settings, start);
     const gateTile = tileAt(settings, gate);
-    expect(brushAction({ field: 'unavailable' }, camp, owned)).toEqual({
+    expect(brushAction({ field: 'unavailable' }, start, owned)).toEqual({
       type: 'setUnavailable',
-      cells: [camp],
+      cells: [start],
       unavailable: true
     });
     const wall = { ...gateTile, unavailable: true as const };
@@ -146,15 +147,15 @@ describe('kitForSelection', () => {
   it('copies the first neutral tile kit and leaves owned tiles out', () => {
     const settings = bundled();
     expect(kitForSelection(settings, [gate])).toBeNull();
-    expect(kitForSelection(settings, [camp, gate, east])).toEqual({
+    expect(kitForSelection(settings, [start, gate, east])).toEqual({
       cells: [gate, east],
       kit: settings.defenderKits.normal
     });
-    expect(kitForSelection(settings, [east, gate])?.kit).toEqual(settings.defenderKits.easy);
+    expect(kitForSelection(settings, [east, gate])?.kit).toEqual({ stones: 12, papers: 4 });
 
     const bothOwned = structuredClone(settings);
     tileAt(bothOwned, east).owner = 'player';
-    expect(kitForSelection(bothOwned, [camp, east])).toBeNull();
+    expect(kitForSelection(bothOwned, [start, east])).toBeNull();
   });
 });
 
@@ -179,31 +180,31 @@ describe('useBrush', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo stroke' }));
     expect(screen.getByTestId('past').textContent).toBe('0');
     expect(tileAt(history.state.doc, gate).difficulty).toBe('normal');
-    expect(tileAt(history.state.doc, east).difficulty).toBe('easy');
-    expect(tileAt(history.state.doc, papers).difficulty).toBe('easy');
+    expect(tileAt(history.state.doc, east).difficulty).toBe('normal');
+    expect(tileAt(history.state.doc, papers).difficulty).toBe('normal');
 
     drag([papers]);
     expect(tileAt(history.state.doc, papers).difficulty).toBe('hard');
     expect(tileAt(history.state.doc, gate).difficulty).toBe('normal');
     fireEvent.click(screen.getByRole('button', { name: 'Undo stroke' }));
-    expect(tileAt(history.state.doc, papers).difficulty).toBe('easy');
+    expect(tileAt(history.state.doc, papers).difficulty).toBe('normal');
   });
 
-  it('skips the owned camp when brushing difficulty', () => {
+  it('skips the owned start when brushing difficulty', () => {
     const { history } = open(hard);
-    drag([camp, gate, east]);
+    drag([start, gate, east]);
 
     expect(screen.getByTestId('dispatches').textContent).toBe('2');
-    expect(tileAt(history.state.doc, camp).owner).toBe('player');
-    expect(tileAt(history.state.doc, camp).difficulty).toBeNull();
-    expect(tileAt(history.state.doc, camp).product).toBe('copper');
+    expect(tileAt(history.state.doc, start).owner).toBe('player');
+    expect(tileAt(history.state.doc, start).difficulty).toBeNull();
+    expect(tileAt(history.state.doc, start).product).toBe('copper');
     expect(tileAt(history.state.doc, gate).difficulty).toBe('hard');
     expect(tileAt(history.state.doc, east).difficulty).toBe('hard');
 
     fireEvent.click(screen.getByRole('button', { name: 'Undo stroke' }));
     expect(tileAt(history.state.doc, gate).difficulty).toBe('normal');
-    expect(tileAt(history.state.doc, east).difficulty).toBe('easy');
-    expect(tileAt(history.state.doc, camp).difficulty).toBeNull();
+    expect(tileAt(history.state.doc, east).difficulty).toBe('normal');
+    expect(tileAt(history.state.doc, start).difficulty).toBeNull();
   });
 
   it('does not paint the camp with the default-kit brush, and does paint a neutral custom kit', () => {
@@ -229,7 +230,7 @@ describe('useBrush', () => {
     fireEvent.pointerUp(document.body);
     fireEvent.pointerEnter(cellButton(east));
     expect(tileAt(history.state.doc, gate).difficulty).toBe('hard');
-    expect(tileAt(history.state.doc, east).difficulty).toBe('easy');
+    expect(tileAt(history.state.doc, east).difficulty).toBe('normal');
     expect(screen.getByTestId('past').textContent).toBe('1');
   });
 

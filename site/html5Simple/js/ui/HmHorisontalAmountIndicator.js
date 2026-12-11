@@ -51,6 +51,8 @@ class HmHorisontalAmountIndicator extends HotMapUiComposite {
         this.fitGap = typeof opts.fitGap === 'number' && Number.isFinite(opts.fitGap) && opts.fitGap >= 0
             ? opts.fitGap
             : null;
+        this.fitColumns = fitReference(opts.fitColumns);
+        this.fitRows = fitReference(opts.fitRows);
         this.shape = amountIndicatorShape(opts.shape);
         this.duration = Math.max(
             0,
@@ -298,6 +300,8 @@ class HmHorisontalAmountIndicator extends HotMapUiComposite {
 }
 
 heatRegisterComposite('amountIndicator', {
+    label: 'Amount',
+    tabs: () => HmHorisontalAmountIndicator.PROP_TABS,
     create(heatMap, overrides) {
         return new HmHorisontalAmountIndicator(heatMap, overrides);
     }

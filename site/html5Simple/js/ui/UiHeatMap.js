@@ -111,7 +111,10 @@ class UiHeatMap {
 
     setShowFrames(on) {
         this.showFrames = !!on;
-        const layer = this.scene && this.scene.stageMarkup;
+        if (!this.ownsSceneMarkup()) {
+            return;
+        }
+        const layer = this.scene.stageMarkup;
         if (layer && typeof layer.setVisible === 'function') {
             layer.setVisible(this.showFrames);
         }
@@ -119,10 +122,17 @@ class UiHeatMap {
 
     setShowMenuFrames(on) {
         this.showMenuFrames = !!on;
-        const layer = this.scene && this.scene.menuMarkup;
+        if (!this.ownsSceneMarkup()) {
+            return;
+        }
+        const layer = this.scene.menuMarkup;
         if (layer && typeof layer.setVisible === 'function') {
             layer.setVisible(this.showMenuFrames);
         }
+    }
+
+    ownsSceneMarkup() {
+        return !!(this.scene && this.scene.heatMap === this);
     }
 
     serialize() {

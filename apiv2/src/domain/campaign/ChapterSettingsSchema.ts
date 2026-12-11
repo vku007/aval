@@ -3,6 +3,7 @@ import { CURRENCY_KEYS, ITEM_KEYS } from '../value-object/GamePlayerInventory.js
 import { DIG_TURNS, unitFor, type CurrencyStack, type ItemStack } from './CampaignInventory.js';
 import { assertSupportedNpcAlgorithm } from './Garrison.js';
 import { neighborsOnMap, onMap } from './Hex.js';
+import { inventoryCapsOf, type InventoryCaps } from './Tile.js';
 
 const count = z.number().int().nonnegative();
 
@@ -50,7 +51,11 @@ const rulesSchema = z.object({
   marketplace: itemStackSchema,
   scoreWeights: scoreWeightsSchema,
   economyConsumesActionPoint: z.boolean(),
-  actionPointsPerTurn: count
+  actionPointsPerTurn: count,
+  maxStonePerTurn: z.number().int().min(1).optional(),
+  maxScissorsPerTurn: z.number().int().min(1).optional(),
+  maxPaperPerTurn: z.number().int().min(1).optional(),
+  inventoryCaps: itemStackSchema.optional()
 }).strict();
 
 const inventorySchema = z.object({
@@ -220,7 +225,10 @@ export type ProblemCode =
   | 'unavailable-field'
   | 'unavailable-mines'
   | 'objective-sealed'
-  | 'tile-sealed';
+  | 'tile-sealed'
+  | 'inventory-over-cap'
+  | 'reward-over-cap'
+  | 'stash-over-cap';
 
 export interface Problem {
   level: 'error' | 'warning';
@@ -919,6 +927,72 @@ function tileSealedProblems(settings: ChapterSettings): Problem[] {
   return problems;
 }
 
+function stackOverCap(
+  stack: ItemStack | undefined,
+  caps: InventoryCaps,
+  code: 'reward-over-cap' | 'stash-over-cap',
+  path: (string | number)[],
+  tile?: { q: number; r: number }
+): Problem[] {
+  if (!stack) {
+    return [];
+  }
+  const problems: Problem[] = [];
+  for (const key of ITEM_KEYS) {
+    const amount = stack[key] ?? 0;
+    if (amount > caps[key]) {
+      problems.push(problem('warning', code, [...path, key], `${key} is above its inventory cap`, tile));
+    }
+  }
+  return problems;
+}
+
+function inventoryCapProblems(settings: ChapterSettings): Problem[] {
+  const caps = inventoryCapsOf(settings.rules);
+  const problems: Problem[] = [];
+  for (const key of ITEM_KEYS) {
+    const amount = settings.startingInventory.items[key] ?? 0;
+    if (amount > caps[key]) {
+      problems.push(problem(
+        'error',
+        'inventory-over-cap',
+        ['startingInventory', 'items', key],
+        `${key} starts above its inventory cap`
+      ));
+    }
+  }
+  const products = ['stones', 'scissors', 'papers', 'copper'] as const;
+  for (const product of products) {
+    problems.push(...stackOverCap(
+      settings.easyRewards[product].items,
+      caps,
+      'reward-over-cap',
+      ['easyRewards', product, 'items']
+    ));
+  }
+  settings.tiles.forEach((tile, index) => {
+    if (tile.reward) {
+      problems.push(...stackOverCap(
+        tile.reward.items,
+        caps,
+        'reward-over-cap',
+        ['tiles', index, 'reward', 'items'],
+        tile
+      ));
+    }
+    if (tile.stash) {
+      problems.push(...stackOverCap(
+        tile.stash.items,
+        caps,
+        'stash-over-cap',
+        ['tiles', index, 'stash', 'items'],
+        tile
+      ));
+    }
+  });
+  return problems;
+}
+
 function kitNoGesturesProblems(settings: ChapterSettings): Problem[] {
   const problems: Problem[] = [];
   settings.tiles.forEach((tile, index) => {
@@ -971,7 +1045,8 @@ export function checkChapterSettings(
     ...minesZeroProblems(settings),
     ...digNetProblems(settings),
     ...kitSizeProblems(settings),
-    ...kitNoGesturesProblems(settings)
+    ...kitNoGesturesProblems(settings),
+    ...inventoryCapProblems(settings)
   ];
 }
 

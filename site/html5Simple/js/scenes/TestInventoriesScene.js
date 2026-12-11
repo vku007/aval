@@ -19,6 +19,7 @@ const INVENTORY_PREVIEW_MOVES = ['Stone', 'Scissors', 'Paper'];
 class TestInventoriesScene extends Phaser.Scene {
     constructor() {
         super({ key: 'TestInventoriesScene' });
+        SkinHolder.attach(this, { name: 'TestInventoriesScene', version: 1, skinned: false });
     }
 
     init() {
@@ -48,6 +49,7 @@ class TestInventoriesScene extends Phaser.Scene {
         }
         BlitzGameScene.prototype.fitInventoryPanelLabels.call(this, boxes);
         applyCompositeHeatMapDefault(this);
+        this.heatMap.setShowFrames(false);
         this.tables = {
             player: this.mountInventorySide('player', ''),
             enemy: this.mountInventorySide('enemy', 'enemy_')
@@ -106,14 +108,18 @@ class TestInventoriesScene extends Phaser.Scene {
             ? ntEffectsIndicatorFrame(panel)
             : stoneStorageIndicatorFrames(panel)[options.frame === 'na' ? 'right' : 'left'];
         const placed = heatMapIndicatorOptions(this.heatMap, frame);
+        const defaults = options.frame === 'nt'
+            ? INVENTORY_GRID_DEFAULTS.nt
+            : options.frame === 'na'
+                ? INVENTORY_GRID_DEFAULTS.na
+                : INVENTORY_GRID_DEFAULTS.items;
         return new HmVerticalTableAmountIndicator(this.heatMap, Object.assign({
             name: options.name,
             columns: grid.columns,
             rows: grid.rows,
-            fitGap: INVENTORY_FIT_GAP,
             direction: options.direction,
             shape: options.shape
-        }, placed));
+        }, inventoryFit(defaults), placed));
     }
 
     setInventoryGrid(which, table, axis, next) {
@@ -179,6 +185,7 @@ class TestInventoriesScene extends Phaser.Scene {
 class TestInventoriesToolsScene extends Phaser.Scene {
     constructor() {
         super({ key: 'TestInventoriesToolsScene' });
+        SkinHolder.attach(this, { name: 'TestInventoriesToolsScene', version: 1, skinned: false });
     }
 
     create() {

@@ -15,6 +15,9 @@ export interface BattleGameSpec {
   npcItems: ItemStack;
   npcCurrencies: CurrencyStack;
   npcAlgorithmId: string;
+  maxStonePerTurn: number;
+  maxScissorsPerTurn: number;
+  maxPaperPerTurn: number;
 }
 
 export interface LoadedGame {

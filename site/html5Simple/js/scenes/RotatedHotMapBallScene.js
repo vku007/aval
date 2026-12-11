@@ -5,6 +5,7 @@
 class RotatedHotMapBallScene extends Phaser.Scene {
     constructor() {
         super({ key: 'RotatedHotMapBallScene' });
+        SkinHolder.attach(this, { name: 'RotatedHotMapBallScene', version: 1, skinned: false });
         console.log('[RotatedHotMapBallScene] Constructor called');
     }
 
@@ -99,7 +100,7 @@ class RotatedHotMapBallScene extends Phaser.Scene {
             { key: 'diffusion', label: 'DIFFUSE', decimals: 1 },
             { key: 'cooling', label: 'COOL', decimals: 2 },
             { key: 'radius', label: 'DOT SIZE', decimals: 1 },
-            { key: 'energy', label: 'DOT HEAT', decimals: 1 }
+            { key: 'energy', label: 'DOT HEAT', decimals: 2 }
         ];
         const geoRows = [
             { key: 'angleSpeed', label: 'ANG SPEED', decimals: 1 },

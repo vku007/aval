@@ -26,49 +26,58 @@ describe('reference routes on the bundled chapter', () => {
     ]);
   });
 
-  it('scores the bare rush at 325 in 2 turns', () => {
+  it('scores the bare rush at 704 in 13 turns', () => {
     const result = walkRoute(settings, routeNamed('Bare rush'));
     expect(result.completed).toBe(true);
-    expect(result.score).toEqual({ total: 325, turns: 2, victories: 2, silver: 3, copper: 0 });
-    expect(result.steps.at(-1)).toMatchObject({ ok: true, turn: 2 });
+    expect(result.score).toEqual({ total: 704, turns: 13, victories: 5, silver: 3, copper: 4 });
+    expect(result.steps.at(-1)).toMatchObject({ ok: true, turn: 13 });
   });
 
-  it('stops the south-stash route at the citadel attack with 6 copper', () => {
+  it('stops the south-stash route on the search, short of the fee', () => {
     const result = walkRoute(settings, routeNamed('South stash'));
     const failed = result.steps.at(-1);
     expect(result.completed).toBe(false);
     expect(result.score).toBeNull();
     expect(failed).toMatchObject({
       ok: false,
-      copper: 6,
-      step: { type: 'attack', q: 0, r: -2 }
+      copper: 2,
+      step: { type: 'search', q: 0, r: 1 }
     });
     expect(failed?.error).toContain('Not enough copper');
   });
 
-  it('stops the south stash plus (1,0) at the gate with 4 copper', () => {
+  it('stops the south stash plus (1,0) on the same search', () => {
     const result = walkRoute(settings, routeNamed('South stash plus (1,0)'));
     expect(result.steps.at(-1)).toMatchObject({
       ok: false,
-      copper: 4,
-      step: { type: 'attack', q: 0, r: -1 }
+      copper: 2,
+      step: { type: 'search', q: 0, r: 1 }
     });
     expect(result.steps.at(-1)?.error).toContain('Not enough copper');
   });
 
-  it('finishes a lost gate then the rush in 6 turns at 225', () => {
+  it('stops a lost-gate route on the hidden gate', () => {
     const result = walkRoute(settings, routeNamed('Lose the gate once'));
-    expect(result.completed).toBe(true);
-    expect(result.score).toEqual({ total: 225, turns: 6, victories: 2, silver: 3, copper: 0 });
-    expect(result.steps[0]).toMatchObject({ ok: true, owned: 1, copper: 6, turn: 1 });
+    expect(result.completed).toBe(false);
+    expect(result.score).toBeNull();
+    expect(result.steps[0]).toMatchObject({
+      ok: false,
+      step: { type: 'attack', q: 0, r: -1 }
+    });
+    expect(result.steps[0].error).toContain('hidden');
   });
 
-  it('lets the south-stash route finish when starting copper is 4 higher', () => {
+  it('still cannot finish the south-stash route when starting copper is 4 higher', () => {
     const richer = structuredClone(settings);
     richer.startingInventory.currencies.copper = (richer.startingInventory.currencies.copper ?? 0) + 4;
     const result = walkRoute(richer, routeNamed('South stash'));
-    expect(result.completed).toBe(true);
-    expect(result.score).not.toBeNull();
+    expect(result.completed).toBe(false);
+    expect(result.score).toBeNull();
+    expect(result.steps.at(-1)).toMatchObject({
+      ok: false,
+      step: { type: 'attack', q: 0, r: -1 }
+    });
+    expect(result.steps.at(-1)?.error).toContain('hidden');
   });
 });
 
@@ -77,8 +86,8 @@ describe('walkRoute', () => {
     const result = walkRoute(bundled(), {
       name: 'economy',
       steps: [
-        { type: 'dig', q: 0, r: 0 },
-        { type: 'upgrade', q: 0, r: 0 },
+        { type: 'dig', q: 0, r: 2 },
+        { type: 'upgrade', q: 0, r: 2 },
         { type: 'buy', item: 'stones', amount: 1 },
         { type: 'end_turn' }
       ]
@@ -92,7 +101,7 @@ describe('walkRoute', () => {
     const result = walkRoute(bundled(), {
       name: 'blocked',
       steps: [
-        { type: 'attack', q: 2, r: 0 },
+        { type: 'attack', q: 0, r: -1 },
         { type: 'end_turn' }
       ]
     });

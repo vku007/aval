@@ -5,6 +5,8 @@
  */
 const HM_CROSS_BUTTON_JSON_KEY = 'hmCrossButton';
 const HM_CROSS_BUTTON_JSON_PATH = 'resources/cross.json?v=1';
+const HM_PLUS_COMPOSITE_JSON_KEY = 'hmPlusComposite';
+const HM_PLUS_COMPOSITE_JSON_PATH = 'resources/Plus_composite.json?v=1';
 
 function preloadHmCrossButton(scene) {
     if (!scene || !scene.load || scene.cache.json.exists(HM_CROSS_BUTTON_JSON_KEY)) {
@@ -21,6 +23,52 @@ function hmCrossButtonPreset(scene) {
     return raw && raw.cross ? raw.cross : null;
 }
 
+function preloadHmPlusComposite(scene) {
+    if (!scene || !scene.load || scene.cache.json.exists(HM_PLUS_COMPOSITE_JSON_KEY)) {
+        return;
+    }
+    scene.load.json(HM_PLUS_COMPOSITE_JSON_KEY, HM_PLUS_COMPOSITE_JSON_PATH);
+}
+
+function hmPlusCompositeFile(scene) {
+    if (!scene || !scene.cache || !scene.cache.json.exists(HM_PLUS_COMPOSITE_JSON_KEY)) {
+        return null;
+    }
+    return scene.cache.json.get(HM_PLUS_COMPOSITE_JSON_KEY);
+}
+
+function hmPlusCrossPreset(scene) {
+    const file = hmPlusCompositeFile(scene);
+    return file && file.cross ? file.cross : null;
+}
+
+function hmPlusCrossFitScale(preset) {
+    let max = 0;
+    const poses = [];
+    (preset && preset.parts || []).forEach((part) => {
+        if (!part || !part.object) {
+            return;
+        }
+        poses.push(part.object.from, part.object.to);
+    });
+    [preset && preset.highlightInit, preset && preset.shardInit].forEach((init) => {
+        if (!init) {
+            return;
+        }
+        poses.push(init.from, init.to);
+    });
+    poses.forEach((pose) => {
+        if (pose && typeof pose.width === 'number') {
+            max = Math.max(max, pose.width);
+        }
+    });
+    const room = (typeof HM_SKINNED_HEAT_SIZE === 'number' ? HM_SKINNED_HEAT_SIZE : 60) - 4;
+    if (!(max > 0) || !(room > 0)) {
+        return HM_SKINNED_LENGTH_SCALE;
+    }
+    return room / max;
+}
+
 function hmScaleCrossPose(pose, scale) {
     if (!pose) {
         return;
@@ -33,9 +81,11 @@ function hmScaleCrossPose(pose, scale) {
     }
 }
 
-function hmScaledCrossPreset(preset) {
+function hmScaledCrossPreset(preset, scale) {
     const copy = JSON.parse(JSON.stringify(preset));
-    const scale = HM_SKINNED_LENGTH_SCALE;
+    if (typeof scale !== 'number') {
+        scale = HM_SKINNED_LENGTH_SCALE;
+    }
     (copy.parts || []).forEach((part) => {
         if (!part || !part.object) {
             return;

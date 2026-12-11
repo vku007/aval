@@ -19,7 +19,7 @@ class HotMapUiPaper extends HotMapUiComposite {
                 { key: 'centerX', label: 'CENTER X', decimals: 1 },
                 { key: 'centerY', label: 'CENTER Y', decimals: 1 },
                 { key: 'radius', label: 'DOT SIZE', decimals: 1 },
-                { key: 'energy', label: 'DOT HEAT', decimals: 1 },
+                { key: 'energy', label: 'DOT HEAT', decimals: 2 },
                 { key: 'ballSpeed', label: 'SPEED', decimals: 2 },
                 { key: 'ballDelta', label: 'DELTA', decimals: 0 },
                 { key: 'spawnX', label: 'SPAWN X', decimals: 1 },
@@ -51,7 +51,7 @@ class HotMapUiPaper extends HotMapUiComposite {
                 { key: 'fromSkew', label: 'SKEW', decimals: 0 },
                 { key: 'fromBend', label: 'BEND', decimals: 0 },
                 { key: 'fromCosine', label: 'PHASE', decimals: 0 },
-                { key: 'fromHeat', label: 'HEAT', decimals: 1 }
+                { key: 'fromHeat', label: 'HEAT', decimals: 2 }
             ]
         },
         {
@@ -63,7 +63,7 @@ class HotMapUiPaper extends HotMapUiComposite {
                 { key: 'toSkew', label: 'SKEW', decimals: 0 },
                 { key: 'toBend', label: 'BEND', decimals: 0 },
                 { key: 'toCosine', label: 'PHASE', decimals: 0 },
-                { key: 'toHeat', label: 'HEAT', decimals: 1 }
+                { key: 'toHeat', label: 'HEAT', decimals: 2 }
             ]
         }
     ];
@@ -183,7 +183,7 @@ class HotMapUiPaper extends HotMapUiComposite {
         this.sheetInit[name] = clampBackHighlightSpec(
             specs,
             name,
-            this.sheetInit[name] + dir * spec.step
+            stepEditorValue(name, spec, this.sheetInit[name], dir)
         );
         this.items.forEach((item) => this.writeField(item, name, this.sheetInit[name]));
         return this.sheetInit[name];
@@ -200,7 +200,7 @@ class HotMapUiPaper extends HotMapUiComposite {
         pose[prop] = clampBackHighlightSpec(
             SHEET_POSE_SPECS,
             prop,
-            (pose[prop] || 0) + dir * spec.step
+            stepEditorValue(prop, spec, pose[prop] || 0, dir)
         );
         pose.angle = 0;
         const label = prop.charAt(0).toUpperCase() + prop.slice(1);
@@ -405,11 +405,11 @@ HotMapUiPaper.ADD_TABS = [
 ];
 
 const HOT_MAP_PAPER_ADD_SPECS = {
-    pairSpan: { min: 0.1, max: 1, step: 0.05 },
-    pairGap: { min: 0, max: 40, step: 1 },
-    pairSize: { min: 1, max: 4, step: 0.1 },
-    splitDelay: { min: 0, max: 8, step: 0.1 },
-    stackGap: { min: 0, max: 80, step: 1 }
+    pairSpan: { min: 0.1, max: 2, step: 0.05 },
+    pairGap: { min: 0, max: 80, step: 1 },
+    pairSize: { min: 1, max: 8, step: 0.1 },
+    splitDelay: { min: 0, max: 20, step: 0.1 },
+    stackGap: { min: 0, max: 160, step: 1 }
 };
 
 const HOT_MAP_PAPER_STACK_GAP = 10;
@@ -532,6 +532,8 @@ function defaultHotMapPaperSheetInit() {
 }
 
 heatRegisterComposite('paper', {
+    label: 'Paper',
+    tabs: () => HotMapUiPaper.PROP_TABS,
     create(heatMap, overrides) {
         return new HotMapUiPaper(heatMap, overrides);
     }

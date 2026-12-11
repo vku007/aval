@@ -7,6 +7,7 @@ class UIEditorToolsScene extends Phaser.Scene {
     constructor(config) {
         const key = config && config.key ? config.key : 'UIEditorToolsScene';
         super({ key: key });
+        SkinHolder.attach(this, { name: 'UIEditorToolsScene', version: 1, skinned: false });
     }
 
     get heatMap() {

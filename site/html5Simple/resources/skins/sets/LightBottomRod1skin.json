@@ -1,0 +1,103 @@
+{
+  "kind": "skin",
+  "version": 1,
+  "frame": {
+    "mode": "window",
+    "cols": 113,
+    "rows": 73
+  },
+  "heatMap": {
+    "diffusion": 9,
+    "cooling": 1.68,
+    "viewX": 30,
+    "viewY": 35,
+    "viewZ": 0
+  },
+  "nodes": [
+    {
+      "factory": "item",
+      "type": "back-highlight",
+      "data": {
+        "name": "Highlight",
+        "isVisible": true,
+        "cycling": true,
+        "params": {
+          "speed": 1.2,
+          "delay": 0.5,
+          "gap": 0.4
+        },
+        "from": {
+          "width": 142,
+          "height": 54,
+          "angle": 0,
+          "skew": 0,
+          "heat": 0.21
+        },
+        "to": {
+          "width": 140,
+          "height": 54,
+          "angle": 0,
+          "skew": 0,
+          "heat": 0.2
+        },
+        "center": {
+          "col": 56.49999999999928,
+          "row": 36.49999999999928
+        },
+        "target": {
+          "col": 56.5,
+          "row": 36.5
+        }
+      }
+    },
+    {
+      "factory": "item",
+      "type": "hot-rod",
+      "data": {
+        "name": "Rod",
+        "isVisible": true,
+        "params": {
+          "thickness": 3,
+          "energy": 1.5,
+          "followSpeed": 0.8,
+          "angle": 0,
+          "delay": 0.4,
+          "gap": 0,
+          "noiseAmt": 0.1,
+          "noiseGrain": 4,
+          "noiseFlicker": 1.6
+        },
+        "startAngle": 0,
+        "endAngle": 0,
+        "start": {
+          "col": 56,
+          "row": 53.460000000000015
+        },
+        "end": {
+          "col": 56,
+          "row": 36.5
+        },
+        "center": {
+          "col": 56,
+          "row": 39.37943366399255
+        },
+        "target": {
+          "col": 56,
+          "row": 36.5
+        }
+      },
+      "shift": {
+        "start": {
+          "x": 0,
+          "y": 25
+        },
+        "end": {
+          "x": 0,
+          "y": 25
+        },
+        "time": 1,
+        "loop": true
+      }
+    }
+  ]
+}

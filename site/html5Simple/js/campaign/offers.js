@@ -45,6 +45,41 @@ const CampaignOffers = {
     return !!campaign && campaign.status === 'started' && !campaign.activeBattle;
   },
 
+  priceCopper(cost) {
+    const value = cost && cost.copper;
+    return Number.isFinite(value) ? value : null;
+  },
+
+  walletCopper(campaign) {
+    return campaign && campaign.inventory && campaign.inventory.currencies
+      ? campaign.inventory.currencies.copper || 0
+      : 0;
+  },
+
+  /**
+   * On-screen command. Hidden actions are never built.
+   * Disabled: send false, body null, one reason. Enabled: reason null.
+   */
+  offer(spec) {
+    const enabled = spec.enabled === true;
+    const send = enabled && spec.send === true;
+    const action = {
+      id: spec.id,
+      glyph: spec.glyph,
+      label: spec.label,
+      enabled,
+      send,
+      reason: enabled ? null : spec.reason,
+      body: send ? spec.body : null,
+      subscript: Number.isFinite(spec.subscript) ? spec.subscript : null
+    };
+    if (Object.prototype.hasOwnProperty.call(spec, 'cost')) {
+      action.cost = Number.isFinite(spec.cost) ? spec.cost : null;
+    }
+    if (enabled && spec.confirm) action.confirm = spec.confirm;
+    return action;
+  },
+
   chrome(campaign) {
     const playable = this.playable(campaign);
     const finished = !!campaign && campaign.status === 'finished';
@@ -59,13 +94,15 @@ const CampaignOffers = {
 
   endTurn(campaign) {
     if (!this.playable(campaign)) return null;
-    return {
+    return this.offer({
       id: 'end_turn',
+      glyph: 'nextTurn',
       label: 'End turn',
       enabled: true,
       send: true,
-      body: { type: 'end_turn' }
-    };
+      body: { type: 'end_turn' },
+      subscript: null
+    });
   },
 
   garrisonPanel(tile) {
@@ -106,24 +143,59 @@ const CampaignOffers = {
   attack(campaign, tile) {
     if (!this.playable(campaign) || !tile || tile.visibility !== 'seen') return null;
     if (!CampaignHex.adjacentToOwned(tile, campaign.tiles)) return null;
-    if (!(campaign.actionPoints >= 1)) return null;
-    const reasons = campaign.blockedReasons || [];
-    if (reasons.indexOf('cannot_afford_battle') !== -1) return null;
-    if (!this.hasAttackItem(campaign)) return null;
     const rules = campaign.rules || {};
+    const fee = this.priceCopper(rules.attackFee);
+    const shared = {
+      id: 'attack',
+      glyph: 'attack',
+      subscript: null,
+      cost: rules.battleEntry === 'fee' ? fee : null
+    };
+    if (!(campaign.actionPoints >= 1)) {
+      return this.offer({
+        ...shared,
+        label: 'Attack already used',
+        enabled: false,
+        reason: 'attack_spent'
+      });
+    }
+    const reasons = campaign.blockedReasons || [];
+    if (reasons.indexOf('cannot_afford_battle') !== -1) {
+      if (rules.battleEntry === 'fee') {
+        return this.offer({
+          ...shared,
+          label: Number.isFinite(fee) ? `Need ${fee} copper` : 'Need copper',
+          enabled: false,
+          reason: 'cannot_afford'
+        });
+      }
+      return this.offer({
+        ...shared,
+        label: 'Need the battle kit',
+        enabled: false,
+        reason: 'need_kit'
+      });
+    }
+    if (!this.hasAttackItem(campaign)) {
+      return this.offer({
+        ...shared,
+        label: 'Need a Stone, Scissors, or Paper',
+        enabled: false,
+        reason: 'need_gesture'
+      });
+    }
     const price = rules.battleEntry === 'fee'
       ? `${rules.attackFee && rules.attackFee.copper} copper`
       : CampaignLabels.stackPhrase(rules.battleKit);
     const length = CampaignLabels.rounds(tile.rounds);
-    const action = {
-      id: 'attack',
+    return this.offer({
+      ...shared,
       label: ['Attack', length, price].filter(Boolean).join(' · '),
       enabled: true,
       send: true,
-      body: { type: 'attack', q: tile.q, r: tile.r }
-    };
-    if (rules.battleEntry === 'fee') action.confirm = 'fee';
-    return action;
+      body: { type: 'attack', q: tile.q, r: tile.r },
+      confirm: rules.battleEntry === 'fee' ? 'fee' : null
+    });
   },
 
   hidesAttackFeeNotice(user) {
@@ -139,110 +211,280 @@ const CampaignOffers = {
 
   ownedActions(campaign, tile) {
     if (!this.playable(campaign) || !tile || tile.visibility !== 'owned') return [];
-    const actions = [];
+    return [this.dig(campaign, tile), this.search(campaign, tile), this.upgrade(campaign, tile)]
+      .filter(Boolean);
+  },
+
+  dig(campaign, tile) {
+    if (!tile.dugThisTurn && !(tile.mines >= 1)) return null;
     const rules = campaign.rules || {};
-    const wallet = campaign.inventory && campaign.inventory.currencies
-      ? campaign.inventory.currencies.copper || 0
-      : 0;
-
-    const digCopper = rules.digCost && rules.digCost.copper;
-    const searchCopper = rules.searchCost && rules.searchCost.copper;
-    const upgradeCopper = rules.increaseMinesCost && rules.increaseMinesCost.copper;
-
+    const cost = this.priceCopper(rules.digCost);
+    const income = tile.income;
+    const productKey = income && income.product;
+    const perTurn = income && typeof income.perTurn === 'number' ? income.perTurn : null;
+    const yieldAmount = perTurn === null ? null : 2 * perTurn;
+    const shared = {
+      id: 'dig',
+      glyph: 'dig',
+      subscript: yieldAmount,
+      cost
+    };
     if (tile.dugThisTurn) {
-      actions.push(this.spent('dig', 'Dug'));
-    } else if (tile.mines >= 1 && tile.income && typeof digCopper === 'number') {
-      const cost = CampaignLabels.copper(rules.digCost);
-      const yieldAmount = 2 * tile.income.perTurn;
-      const product = CampaignLabels.word(tile.income.product);
-      const affordable = wallet >= digCopper;
-      actions.push({
-        id: 'dig',
-        label: `Dig · ${cost} copper for ${yieldAmount} ${product}`,
-        enabled: affordable,
-        send: affordable,
-        body: affordable ? { type: 'dig', q: tile.q, r: tile.r } : null
+      return this.offer({
+        ...shared,
+        label: 'Already dug',
+        enabled: false,
+        reason: 'already_used'
       });
     }
+    if (productKey !== 'copper' && yieldAmount !== null && this.roomFor(campaign, productKey) < yieldAmount) {
+      return this.offer({
+        ...shared,
+        label: 'Inventory full',
+        enabled: false,
+        reason: 'inventory_full'
+      });
+    }
+    if (Number.isFinite(cost) && this.walletCopper(campaign) < cost) {
+      return this.offer({
+        ...shared,
+        label: `Need ${cost} copper`,
+        enabled: false,
+        reason: 'cannot_afford'
+      });
+    }
+    return this.offer({
+      ...shared,
+      label: `Dig · ${CampaignLabels.copper(rules.digCost)} copper for ${yieldAmount} ${CampaignLabels.word(productKey)}`,
+      enabled: true,
+      send: true,
+      body: { type: 'dig', q: tile.q, r: tile.r }
+    });
+  },
 
+  search(campaign, tile) {
+    if (!tile.searchedThisTurn && !tile.searchAvailable) return null;
+    const rules = campaign.rules || {};
+    const cost = this.priceCopper(rules.searchCost);
+    const shared = {
+      id: 'search',
+      glyph: 'search',
+      subscript: null,
+      cost
+    };
     if (tile.searchedThisTurn) {
-      actions.push(this.spent('search', 'Searched'));
-    } else if (tile.searchAvailable && typeof searchCopper === 'number') {
-      const cost = CampaignLabels.copper(rules.searchCost);
-      const affordable = wallet >= searchCopper;
-      actions.push({
-        id: 'search',
-        label: `Search · ${cost} copper`,
-        enabled: affordable,
-        send: affordable,
-        body: affordable ? { type: 'search', q: tile.q, r: tile.r } : null
+      return this.offer({
+        ...shared,
+        label: 'Already searched',
+        enabled: false,
+        reason: 'already_used'
       });
     }
+    if (Number.isFinite(cost) && this.walletCopper(campaign) < cost) {
+      return this.offer({
+        ...shared,
+        label: `Need ${cost} copper`,
+        enabled: false,
+        reason: 'cannot_afford'
+      });
+    }
+    return this.offer({
+      ...shared,
+      label: `Search · ${CampaignLabels.copper(rules.searchCost)} copper`,
+      enabled: true,
+      send: true,
+      body: { type: 'search', q: tile.q, r: tile.r }
+    });
+  },
 
+  upgrade(campaign, tile) {
+    const rules = campaign.rules || {};
+    const cost = this.priceCopper(rules.increaseMinesCost);
+    const shared = {
+      id: 'upgrade',
+      glyph: 'mine',
+      subscript: null,
+      cost
+    };
     if (tile.increasedThisTurn) {
-      actions.push(this.spent('upgrade', 'Upgraded'));
-    } else if (tile.mines < tile.maxMines && typeof upgradeCopper === 'number') {
-      const cost = CampaignLabels.copper(rules.increaseMinesCost);
-      const affordable = wallet >= upgradeCopper;
-      actions.push({
-        id: 'upgrade',
-        label: `Upgrade · ${cost} copper · ${tile.mines} to ${tile.mines + 1} of ${tile.maxMines}`,
-        enabled: affordable,
-        send: affordable,
-        body: affordable ? { type: 'increase_mines', q: tile.q, r: tile.r } : null
+      return this.offer({
+        ...shared,
+        label: 'Already improved',
+        enabled: false,
+        reason: 'already_used'
       });
     }
-
-    return actions;
+    if (tile.mines >= tile.maxMines) {
+      return this.offer({
+        ...shared,
+        label: 'Mine is full',
+        enabled: false,
+        reason: 'mine_full'
+      });
+    }
+    if (Number.isFinite(cost) && this.walletCopper(campaign) < cost) {
+      return this.offer({
+        ...shared,
+        label: `Need ${cost} copper`,
+        enabled: false,
+        reason: 'cannot_afford'
+      });
+    }
+    return this.offer({
+      ...shared,
+      label: `Upgrade · ${CampaignLabels.copper(rules.increaseMinesCost)} copper · ${tile.mines} to ${tile.mines + 1} of ${tile.maxMines}`,
+      enabled: true,
+      send: true,
+      body: { type: 'increase_mines', q: tile.q, r: tile.r }
+    });
   },
 
-  spent(id, label) {
-    return { id, label, enabled: false, send: false, body: null };
-  },
-
-  shopRows(campaign, amounts) {
+  /**
+   * The basket is the order. Other lines reserve copper; this line's amount
+   * is released before the next unit is judged. body is never a post.
+   */
+  shopRows(campaign, basket) {
     const market = (campaign && campaign.rules && campaign.rules.marketplace) || {};
-    const wallet = campaign && campaign.inventory && campaign.inventory.currencies
-      ? campaign.inventory.currencies.copper || 0
-      : 0;
+    const wallet = this.walletCopper(campaign);
     const open = this.playable(campaign);
+    const finished = !!campaign && campaign.status === 'finished';
+    const inBattle = !!(campaign && campaign.activeBattle);
+    const held = basket && typeof basket === 'object' ? basket : {};
+    const reserved = this.shopBasket.total(campaign, held);
     return CampaignLabels.SHOP_ORDER.filter((key) => Object.prototype.hasOwnProperty.call(market, key)).map((key) => {
       const price = market[key];
-      const amount = Math.max(1, (amounts && amounts[key]) || 1);
-      const line = price * amount;
-      const enabled = open && wallet >= line;
+      const room = this.roomFor(campaign, key);
+      const staged = held[key];
+      const amount = typeof staged === 'number' && staged >= 1 ? staged : 0;
+      const own = amount >= 1 && typeof price === 'number' ? price * amount : 0;
+      const remainingCopper = wallet - reserved + own;
+      const affordable = typeof price === 'number' && price > 0 ? Math.floor(remainingCopper / price) : 0;
+      const cap = !open || room < 1 || affordable < 1 ? 0 : Math.min(room, affordable);
+      const canAdd = !!(open && amount < cap);
+      let reason = null;
+      if (!canAdd) {
+        if (finished) reason = 'finished';
+        else if (inBattle) reason = 'battle_in_progress';
+        else if (room < 1 || amount >= room) reason = 'no_room';
+        else reason = 'cannot_afford';
+      }
       return {
         item: key,
+        id: key,
+        glyph: key,
         label: CampaignLabels.word(key),
         price,
         amount,
-        line,
-        enabled,
-        body: enabled ? { type: 'buy', item: key, amount } : null
+        line: price,
+        cost: price,
+        cap,
+        canAdd,
+        addReason: reason,
+        enabled: canAdd,
+        send: false,
+        reason,
+        body: null,
+        subscript: null
       };
     });
+  },
+
+  shopBasket: {
+    stage(basket, item, amount) {
+      const next = Object.assign({}, basket && typeof basket === 'object' ? basket : {});
+      if (typeof amount === 'number' && amount >= 1) next[item] = amount;
+      else delete next[item];
+      return next;
+    },
+
+    clearLine(basket, item) {
+      const next = Object.assign({}, basket && typeof basket === 'object' ? basket : {});
+      delete next[item];
+      return next;
+    },
+
+    total(campaign, basket) {
+      const market = (campaign && campaign.rules && campaign.rules.marketplace) || {};
+      const held = basket && typeof basket === 'object' ? basket : {};
+      let sum = 0;
+      Object.keys(held).forEach((key) => {
+        if (!Object.prototype.hasOwnProperty.call(market, key)) return;
+        const amount = held[key];
+        const price = market[key];
+        if (typeof amount !== 'number' || amount < 1 || typeof price !== 'number') return;
+        sum += price * amount;
+      });
+      return sum;
+    },
+
+    commitBody(campaign, basket) {
+      const market = (campaign && campaign.rules && campaign.rules.marketplace) || {};
+      const held = basket && typeof basket === 'object' ? basket : {};
+      const lines = CampaignLabels.SHOP_ORDER.filter((key) => {
+        if (!Object.prototype.hasOwnProperty.call(market, key)) return false;
+        const amount = held[key];
+        return typeof amount === 'number' && amount >= 1;
+      }).map((key) => ({ item: key, amount: held[key] }));
+      if (!lines.length) return null;
+      return { type: 'buy_cart', lines };
+    },
+
+    coinRun(count, slot, diameter) {
+      if (
+        typeof count !== 'number' || typeof slot !== 'number' || typeof diameter !== 'number'
+        || !(count >= 1) || !(slot > 0) || !(diameter > 0)
+      ) {
+        return { diameter: 0, stride: 0, count: 0 };
+      }
+      const size = diameter > slot ? slot : diameter;
+      let stride = 0;
+      if (count === 1) stride = 0;
+      else if (count * size <= slot) stride = size;
+      else stride = (slot - size) / (count - 1);
+      return { diameter: size, stride, count };
+    }
+  },
+
+  roomFor(campaign, key) {
+    const caps = CampaignLabels.inventoryCaps(campaign && campaign.rules);
+    const items = campaign && campaign.inventory && campaign.inventory.items;
+    const have = items && typeof items[key] === 'number' ? items[key] : 0;
+    const cap = caps[key];
+    if (typeof cap !== 'number') return 0;
+    return Math.max(0, cap - have);
   },
 
   battle(campaign, moveAlreadyPlayed) {
     const active = campaign && campaign.activeBattle;
     if (!active) return { mode: 'none', actions: [] };
     if (!active.gameId) return { mode: 'finishing', actions: [] };
-    const actions = [{ id: 'play', label: 'PLAY', enabled: true, send: false, body: null }];
+    const actions = [this.offer({
+      id: 'play',
+      glyph: 'play',
+      label: 'PLAY',
+      enabled: true,
+      send: false,
+      subscript: null
+    })];
     if (!moveAlreadyPlayed) {
-      actions.push({
+      actions.push(this.offer({
         id: 'autobattle',
+        glyph: 'autobattle',
         label: 'AUTOBATTLE',
         enabled: true,
         send: true,
-        body: { type: 'autobattle' }
-      });
-      actions.push({
+        body: { type: 'autobattle' },
+        subscript: null
+      }));
+      actions.push(this.offer({
         id: 'cancel',
+        glyph: 'cancelAttack',
         label: 'BACK',
         enabled: true,
         send: true,
-        body: { type: 'cancel_attack' }
-      });
+        body: { type: 'cancel_attack' },
+        subscript: null
+      }));
     }
     return { mode: 'open', actions };
   }

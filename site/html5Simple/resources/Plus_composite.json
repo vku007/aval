@@ -1,0 +1,234 @@
+{
+  "kind": "ui-editor-preset",
+  "version": 6,
+  "heatMap": {
+    "diffusion": 9,
+    "cooling": 3.04,
+    "viewX": 0,
+    "viewY": 0,
+    "viewZ": 0,
+    "showFrames": true,
+    "showMenuFrames": false
+  },
+  "cross": {
+    "name": "Cross",
+    "center": {
+      "col": 64,
+      "row": 62
+    },
+    "spawn": {
+      "col": 0,
+      "row": 0
+    },
+    "parts": [
+      {
+        "kind": "back-highlight",
+        "object": {
+          "name": "Highlight 1",
+          "isVisible": true,
+          "cycling": true,
+          "params": {
+            "speed": 1.2,
+            "delay": 0.4,
+            "gap": 0.3
+          },
+          "from": {
+            "width": 92,
+            "height": 14,
+            "angle": 0,
+            "skew": 0,
+            "heat": 0.36
+          },
+          "to": {
+            "width": 110,
+            "height": 16,
+            "angle": 0,
+            "skew": 0,
+            "heat": 0.04
+          },
+          "center": {
+            "col": 0,
+            "row": 0
+          },
+          "target": {
+            "col": 0,
+            "row": 0
+          }
+        }
+      },
+      {
+        "kind": "back-highlight",
+        "object": {
+          "name": "Highlight 2",
+          "isVisible": true,
+          "cycling": true,
+          "params": {
+            "speed": 1.2,
+            "delay": 0.4,
+            "gap": 0.3
+          },
+          "from": {
+            "width": 92,
+            "height": 14,
+            "angle": 90,
+            "skew": 0,
+            "heat": 0.36
+          },
+          "to": {
+            "width": 110,
+            "height": 16,
+            "angle": 90,
+            "skew": 0,
+            "heat": 0.04
+          },
+          "center": {
+            "col": 0,
+            "row": 0
+          },
+          "target": {
+            "col": 0,
+            "row": 0
+          }
+        }
+      },
+      {
+        "kind": "shard",
+        "object": {
+          "name": "Shard 1",
+          "isVisible": false,
+          "cycling": false,
+          "params": {
+            "speed": 1.2,
+            "delay": 0.4,
+            "gap": 0.3
+          },
+          "from": {
+            "width": 64,
+            "height": 8,
+            "angle": 45,
+            "skew": -40,
+            "heat": 0.4,
+            "glisten": 0,
+            "shapeHeat": 0.1
+          },
+          "to": {
+            "width": 88,
+            "height": 6,
+            "angle": 45,
+            "skew": 40,
+            "heat": 1.6,
+            "glisten": 100,
+            "shapeHeat": 0.2
+          },
+          "center": {
+            "col": 0,
+            "row": 0
+          },
+          "target": {
+            "col": 0,
+            "row": 0
+          }
+        }
+      },
+      {
+        "kind": "shard",
+        "object": {
+          "name": "Shard 2",
+          "isVisible": false,
+          "cycling": false,
+          "params": {
+            "speed": 1.2,
+            "delay": 0.4,
+            "gap": 0.3
+          },
+          "from": {
+            "width": 64,
+            "height": 8,
+            "angle": 135,
+            "skew": -40,
+            "heat": 0.4,
+            "glisten": 0,
+            "shapeHeat": 0.1
+          },
+          "to": {
+            "width": 88,
+            "height": 6,
+            "angle": 135,
+            "skew": 40,
+            "heat": 1.6,
+            "glisten": 100,
+            "shapeHeat": 0.2
+          },
+          "center": {
+            "col": 0,
+            "row": 0
+          },
+          "target": {
+            "col": 0,
+            "row": 0
+          }
+        }
+      }
+    ],
+    "highlightInit": {
+      "visible": true,
+      "cycling": true,
+      "speed": 1.2,
+      "delay": 0.4,
+      "gap": 0.3,
+      "from": {
+        "width": 92,
+        "height": 14,
+        "angle": 0,
+        "skew": 0,
+        "heat": 0.36
+      },
+      "to": {
+        "width": 110,
+        "height": 16,
+        "angle": 0,
+        "skew": 0,
+        "heat": 0.04
+      }
+    },
+    "shardInit": {
+      "visible": false,
+      "cycling": false,
+      "speed": 1.2,
+      "delay": 0.4,
+      "gap": 0.3,
+      "from": {
+        "width": 64,
+        "height": 8,
+        "angle": 0,
+        "skew": -40,
+        "heat": 0.4,
+        "shapeHeat": 0.1,
+        "glisten": 0
+      },
+      "to": {
+        "width": 88,
+        "height": 6,
+        "angle": 0,
+        "skew": 40,
+        "heat": 1.6,
+        "shapeHeat": 0.2,
+        "glisten": 100
+      }
+    },
+    "highlightTurn": 90,
+    "shardTurn": 90,
+    "shardOffset": 45
+  },
+  "amounts": [],
+  "verticalAmounts": [],
+  "tableAmounts": [],
+  "coins": [],
+  "coins1": [],
+  "coins3": [],
+  "pointers": [],
+  "rounds": [],
+  "circles": [],
+  "cores": [],
+  "primes": []
+}

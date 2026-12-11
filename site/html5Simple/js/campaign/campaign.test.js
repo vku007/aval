@@ -27,7 +27,7 @@ function loadCampaign() {
     context.fetchCalls.push({ url, options });
     return context.fetchImpl(url, options);
   };
-  for (const file of ['labels.js', 'hex.js', 'scoreLines.js', 'offers.js', 'campaignClient.js']) {
+  for (const file of ['labels.js', 'hex.js', 'scoreLines.js', 'offers.js', 'glyphs.js', 'hudCopy.js', 'layout.js', 'campaignClient.js']) {
     const source = readFileSync(path.join(dir, file), 'utf8');
     runInNewContext(source, context, { filename: file });
   }
@@ -174,14 +174,28 @@ test('camp on turn 1 offers dig, upgrade, neighbor attacks, and a bare end turn'
   assert.equal(dig.label, 'Dig · 4 copper for 4 Copper');
   assert.equal(dig.label.includes('[object Object]'), false);
   assert.equal(dig.send, true);
+  assert.equal(camp.income.perTurn, 2);
+  assert.equal(dig.subscript, 4);
+  assert.equal(dig.reason, null);
+  assert.equal(dig.glyph, 'dig');
+  assert.equal(dig.cost, 4);
   same(dig.body, { type: 'dig', q: 0, r: 0 });
   assert.equal(sheet.actions.some((action) => action.id === 'search'), false);
   assert.equal(upgrade.label, 'Upgrade · 6 copper · 1 to 2 of 3');
   assert.equal(upgrade.send, true);
+  assert.equal(upgrade.glyph, 'mine');
+  assert.equal(upgrade.reason, null);
+  assert.equal(upgrade.subscript, null);
+  assert.equal(upgrade.cost, 6);
 
   view.tiles.filter((tile) => tile.visibility === 'seen' && CampaignOffers.attack(view, tile)).forEach((tile) => {
     const attack = CampaignOffers.attack(view, tile);
     assert.equal(attack.send, true);
+    assert.equal(attack.enabled, true);
+    assert.equal(attack.glyph, 'attack');
+    assert.equal(attack.reason, null);
+    assert.equal(attack.subscript, null);
+    assert.equal(attack.cost, 10);
     same(Object.keys(attack.body).sort(), ['q', 'r', 'type']);
     assert.equal(attack.body.type, 'attack');
     assert.equal(attack.label.includes('Best of 5'), true);
@@ -207,15 +221,15 @@ test('camp on turn 1 offers dig, upgrade, neighbor attacks, and a bare end turn'
   const scoutedSheet = CampaignOffers.tileSheet(view, scouted);
   assert.equal(scoutedSheet.lines.some((line) => line.startsWith('Defender')), false);
   assert.equal(scoutedSheet.garrison.title, 'Garrison');
-  assert.equal(scoutedSheet.garrison.lines[0].includes('Copper 3'), true);
-  assert.equal(scoutedSheet.garrison.lines[1].includes('Stone 2'), true);
-  assert.equal(scoutedSheet.garrison.lines[1].includes('Paper 1'), true);
-  assert.equal(scoutedSheet.garrison.lines[1].includes('Scissors 0'), true);
-  assert.equal(scoutedSheet.garrison.lines[2].includes('Stone NA 0'), true);
-  assert.equal(scoutedSheet.garrison.lines[3], 'Core 0');
+  assert.equal(scoutedSheet.garrison.lines.some((line) => /Gold|Silver|Copper/.test(line)), false);
+  assert.equal(scoutedSheet.garrison.lines[0].includes('Stone 2'), true);
+  assert.equal(scoutedSheet.garrison.lines[0].includes('Paper 1'), true);
+  assert.equal(scoutedSheet.garrison.lines[0].includes('Scissors 0'), true);
+  assert.equal(scoutedSheet.garrison.lines[1].includes('Stone NA 0'), true);
+  assert.equal(scoutedSheet.garrison.lines[2], 'Core 0');
   const emptyGarrison = { ...quiet, garrison: { npcAlgorithmId: 'npc-v1', inventory: { items: {}, currencies: {} } } };
   const emptySheet = CampaignOffers.tileSheet(view, emptyGarrison);
-  assert.equal(emptySheet.garrison.lines[1].includes('Stone 0'), true);
+  assert.equal(emptySheet.garrison.lines[0].includes('Stone 0'), true);
   assert.equal(emptySheet.lines.some((line) => line.startsWith('Defender')), false);
   const offered = view.tiles.filter((tile) => CampaignOffers.attack(view, tile));
   assert.equal(offered.length, 6);
@@ -225,6 +239,9 @@ test('camp on turn 1 offers dig, upgrade, neighbor attacks, and a bare end turn'
   const end = CampaignOffers.endTurn(view);
   assert.equal(end.label, 'End turn');
   assert.equal(/\d/.test(end.label), false);
+  assert.equal(end.glyph, 'nextTurn');
+  assert.equal(end.reason, null);
+  assert.equal(end.subscript, null);
   same(end.body, { type: 'end_turn' });
 
   const richer = chapterView();
@@ -241,8 +258,10 @@ test('spent actions and a short wallet are not sent', () => {
   const spent = chapterView();
   spent.tiles[0] = campTile({ dugThisTurn: true, searchedThisTurn: true, searchAvailable: true, increasedThisTurn: true });
   const actions = CampaignOffers.tileSheet(spent, spent.tiles[0]).actions;
-  same(actions.map((action) => action.label), ['Dug', 'Searched', 'Upgraded']);
+  same(actions.map((action) => action.label), ['Already dug', 'Already searched', 'Already improved']);
+  same(actions.map((action) => action.reason), ['already_used', 'already_used', 'already_used']);
   actions.forEach((action) => {
+    assert.equal(action.enabled, false);
     assert.equal(action.send, false);
     assert.equal(action.body, null);
   });
@@ -250,33 +269,177 @@ test('spent actions and a short wallet are not sent', () => {
   const poor = chapterView();
   poor.inventory.currencies.copper = 3;
   const dig = CampaignOffers.tileSheet(poor, poor.tiles[0]).actions.find((action) => action.id === 'dig');
-  assert.equal(dig.label, 'Dig · 4 copper for 4 Copper');
+  assert.equal(dig.label, 'Need 4 copper');
+  assert.equal(dig.label.includes('Dig ·'), false);
   assert.equal(dig.enabled, false);
+  assert.equal(dig.reason, 'cannot_afford');
   assert.equal(dig.send, false);
   assert.equal(dig.body, null);
+
+  const packed = chapterView();
+  packed.inventory.items.stones = 23;
+  packed.tiles[0] = campTile({ income: { product: 'stones', perTurn: 1 }, mines: 1 });
+  const blockedDig = CampaignOffers.tileSheet(packed, packed.tiles[0]).actions.find((action) => action.id === 'dig');
+  assert.equal(blockedDig.label, 'Inventory full');
+  assert.equal(blockedDig.reason, 'inventory_full');
+  assert.equal(blockedDig.send, false);
+  assert.equal(blockedDig.body, null);
 });
 
 test('shop buy uses item keys and the copper line', () => {
   const { CampaignOffers } = loadCampaign();
   const view = chapterView();
-  const rows = CampaignOffers.shopRows(view, { stones: 2 });
+  const rows = CampaignOffers.shopRows(view);
   same(rows.map((row) => row.item), [
     'stones', 'papers', 'scissors', 'NA_effect_stone', 'NA_effect_scissors', 'NA_effect_papers', 'NT_effect'
   ]);
   const stones = rows[0];
   assert.equal(stones.label, 'Stone');
-  assert.equal(stones.line, 6);
-  same(stones.body, { type: 'buy', item: 'stones', amount: 2 });
+  assert.equal(stones.amount, 0);
+  assert.equal(stones.line, 3);
+  assert.equal(stones.price, 3);
+  assert.equal(stones.canAdd, true);
+  assert.equal(stones.cap, 5);
+  assert.equal(stones.reason, null);
+  assert.equal(stones.body, null);
+  rows.forEach((row) => {
+    assert.equal(row.glyph, row.item);
+    assert.equal(row.cost, row.line);
+    assert.equal(row.line, row.price);
+    assert.equal(row.reason, null);
+    assert.equal(row.addReason, null);
+    assert.equal(row.canAdd, true);
+    assert.equal(row.enabled, true);
+    assert.equal(row.send, false);
+    assert.equal(row.body, null);
+  });
+  const stagedStones = CampaignOffers.shopBasket.stage({}, 'stones', 2);
+  assert.equal(CampaignOffers.shopBasket.total(view, stagedStones), 6);
+  const heldRows = CampaignOffers.shopRows(view, stagedStones);
+  const heldStones = heldRows.find((row) => row.item === 'stones');
+  const heldPapers = heldRows.find((row) => row.item === 'papers');
+  assert.equal(heldStones.amount, 2);
+  assert.equal(heldStones.line, 3);
+  assert.equal(heldStones.canAdd, true);
+  assert.equal(heldStones.body, null);
+  assert.equal(heldPapers.line, 3);
+  assert.equal(heldPapers.canAdd, true);
+  assert.equal(heldPapers.cap, 3);
+  assert.equal(heldPapers.reason, null);
+  assert.equal(heldPapers.body, null);
+  const over = CampaignOffers.shopRows(view, CampaignOffers.shopBasket.stage({}, 'stones', 6))[0];
+  assert.equal(over.amount, 6);
+  assert.equal(over.canAdd, false);
+
+  const piled = { stones: 2 };
+  const replaced = CampaignOffers.shopBasket.stage(piled, 'stones', 1);
+  assert.equal(piled.stones, 2);
+  assert.equal(replaced.stones, 1);
+  assert.equal(CampaignOffers.shopBasket.total(view, replaced), 3);
+  same(CampaignOffers.shopBasket.commitBody(view, replaced), {
+    type: 'buy_cart',
+    lines: [{ item: 'stones', amount: 1 }]
+  });
+  const removed = CampaignOffers.shopBasket.stage(replaced, 'stones', 0);
+  assert.equal(Object.prototype.hasOwnProperty.call(removed, 'stones'), false);
+  assert.equal(CampaignOffers.shopBasket.commitBody(view, removed), null);
+  assert.equal(CampaignOffers.shopBasket.commitBody(view, {}), null);
+  const source = { stones: 2, papers: 1 };
+  const kept = CampaignOffers.shopBasket.clearLine(source, 'stones');
+  same(kept, { papers: 1 });
+  same(source, { stones: 2, papers: 1 });
+  let cart = CampaignOffers.shopBasket.stage({}, 'scissors', 1);
+  cart = CampaignOffers.shopBasket.stage(cart, 'NT_effect', 1);
+  cart = CampaignOffers.shopBasket.stage(cart, 'stones', 2);
+  cart = CampaignOffers.shopBasket.stage(cart, 'not_for_sale', 4);
+  cart = CampaignOffers.shopBasket.stage(cart, 'papers', 0);
+  same(CampaignOffers.shopBasket.commitBody(view, cart), {
+    type: 'buy_cart',
+    lines: [
+      { item: 'stones', amount: 2 },
+      { item: 'scissors', amount: 1 },
+      { item: 'NT_effect', amount: 1 }
+    ]
+  });
+  assert.equal(CampaignOffers.shopBasket.total(view, cart), 22);
+  assert.equal(CampaignOffers.shopBasket.total(view, { not_for_sale: 9 }), 0);
+
+  const sideBySide = CampaignOffers.shopBasket.coinRun(3, 120, 22);
+  assert.equal(sideBySide.count, 3);
+  assert.equal(sideBySide.stride, 22);
+  assert.equal(sideBySide.diameter, 22);
+  assert.equal(sideBySide.diameter + sideBySide.stride * (sideBySide.count - 1), 66);
+  const overlapped = CampaignOffers.shopBasket.coinRun(8, 120, 22);
+  assert.equal(overlapped.count, 8);
+  assert.equal(overlapped.diameter, 22);
+  assert.equal(overlapped.stride, (120 - 22) / 7);
+  assert.equal(overlapped.diameter + overlapped.stride * (overlapped.count - 1), 120);
+  const dense = CampaignOffers.shopBasket.coinRun(72, 80, 22);
+  assert.equal(dense.count, 72);
+  assert.equal(dense.diameter, 22);
+  assert.equal(dense.stride, (80 - 22) / 71);
+  const shrunk = CampaignOffers.shopBasket.coinRun(4, 10, 22);
+  assert.equal(shrunk.diameter, 10);
+  assert.equal(shrunk.count, 4);
+  assert.equal(shrunk.stride, 0);
+  const single = CampaignOffers.shopBasket.coinRun(1, 120, 22);
+  assert.equal(single.count, 1);
+  assert.equal(single.stride, 0);
+  assert.equal(single.diameter, 22);
+  same(CampaignOffers.shopBasket.coinRun(0, 120, 22), { diameter: 0, stride: 0, count: 0 });
+  same(CampaignOffers.shopBasket.coinRun(3, 0, 22), { diameter: 0, stride: 0, count: 0 });
+  same(CampaignOffers.shopBasket.coinRun(3, 120, 0), { diameter: 0, stride: 0, count: 0 });
 
   view.inventory.currencies.copper = 5;
-  const blocked = CampaignOffers.shopRows(view, { stones: 2 })[0];
+  const openPoor = CampaignOffers.shopRows(view)[0];
+  assert.equal(openPoor.canAdd, true);
+  assert.equal(openPoor.cap, 1);
+  const blocked = CampaignOffers.shopRows(view, { stones: 1 })[0];
+  assert.equal(blocked.canAdd, false);
   assert.equal(blocked.enabled, false);
   assert.equal(blocked.body, null);
+  assert.equal(blocked.reason, 'cannot_afford');
+  assert.equal(blocked.send, false);
+  assert.equal(blocked.cost, 3);
+  assert.equal(blocked.cap, 1);
+
+  view.inventory.items.stones = 23;
+  const cramped = CampaignOffers.shopRows(view)[0];
+  assert.equal(cramped.amount, 0);
+  assert.equal(cramped.cap, 1);
+  assert.equal(cramped.canAdd, true);
+  assert.equal(cramped.body, null);
+  const crampedHeld = CampaignOffers.shopRows(view, { stones: 1 })[0];
+  assert.equal(crampedHeld.canAdd, false);
+  assert.equal(crampedHeld.reason, 'no_room');
+  view.inventory.items.stones = 24;
+  const full = CampaignOffers.shopRows(view)[0];
+  assert.equal(full.amount, 0);
+  assert.equal(full.cap, 0);
+  assert.equal(full.canAdd, false);
+  assert.equal(full.enabled, false);
+  assert.equal(full.body, null);
+  assert.equal(full.reason, 'no_room');
+  view.inventory.items.stones = 14;
 
   view.status = 'finished';
-  assert.equal(CampaignOffers.shopRows(view, { stones: 1 })[0].enabled, false);
+  const finishedRow = CampaignOffers.shopRows(view)[0];
+  assert.equal(finishedRow.canAdd, false);
+  assert.equal(finishedRow.enabled, false);
+  assert.equal(finishedRow.reason, 'finished');
+  assert.equal(finishedRow.body, null);
+  assert.equal(finishedRow.send, false);
+  assert.equal(CampaignOffers.shopBasket.commitBody(view, {}), null);
+  assert.equal(CampaignOffers.shopBasket.commitBody(view), null);
   assert.equal(CampaignOffers.chrome(view).leave, false);
   assert.equal(CampaignOffers.chrome(view).log, true);
+
+  const fighting = chapterView({ activeBattle: { gameId: 'game-1', q: 0, r: -1 } });
+  const battleRow = CampaignOffers.shopRows(fighting)[0];
+  assert.equal(battleRow.reason, 'battle_in_progress');
+  assert.equal(battleRow.canAdd, false);
+  assert.equal(battleRow.enabled, false);
+  assert.equal(battleRow.body, null);
 });
 
 test('stall lines stay hidden while a battle is open', () => {
@@ -308,6 +471,11 @@ test('stall lines stay hidden while a battle is open', () => {
   assert.equal(wagerAttack.label.includes('8 Stone'), true);
   assert.equal(wagerAttack.label.includes('5 Scissors'), true);
   assert.equal(wagerAttack.confirm, undefined);
+  assert.equal(wagerAttack.cost, null);
+  assert.equal(wagerAttack.reason, null);
+  assert.equal(wagerAttack.glyph, 'attack');
+  assert.equal(wagerAttack.subscript, null);
+  assert.equal(wagerAttack.send, true);
   const legacy = chapterView();
   delete legacy.rules.battleEntry;
   assert.equal(CampaignOffers.attack(legacy, legacy.tiles.find((tile) => tile.q === 0 && tile.r === -1)).confirm, undefined);
@@ -329,8 +497,16 @@ test('stall lines stay hidden while a battle is open', () => {
     NT_effect: 9
   };
   const neighbor = bare.tiles.find((tile) => tile.q === 0 && tile.r === -1);
-  assert.equal(CampaignOffers.attack(bare, neighbor), null);
-  assert.equal(CampaignOffers.tileSheet(bare, neighbor).actions.length, 0);
+  const gestureAttack = CampaignOffers.attack(bare, neighbor);
+  assert.equal(gestureAttack.enabled, false);
+  assert.equal(gestureAttack.send, false);
+  assert.equal(gestureAttack.body, null);
+  assert.equal(gestureAttack.reason, 'need_gesture');
+  const gestureSheet = CampaignOffers.tileSheet(bare, neighbor);
+  assert.equal(gestureSheet.actions.length, 1);
+  assert.equal(gestureSheet.actions[0].reason, 'need_gesture');
+  assert.equal(gestureSheet.actions[0].send, false);
+  assert.equal(gestureSheet.actions[0].body, null);
   same(CampaignOffers.stallLines(bare), [
     'You need a Stone, Scissors, or Paper to attack.'
   ]);
@@ -353,10 +529,205 @@ test('stall lines stay hidden while a battle is open', () => {
   nowhere.inventory.items = { stones: 0, scissors: 0, papers: 0, NT_effect: 4 };
   same(CampaignOffers.stallLines(nowhere), ['No neighboring tile to attack.']);
 
-  assert.equal(CampaignOffers.battle(view, false).actions.map((action) => action.id).join(','), 'play,autobattle,cancel');
-  assert.equal(CampaignOffers.battle(view, false).actions.find((action) => action.id === 'cancel').body.type, 'cancel_attack');
+  const openBattle = CampaignOffers.battle(view, false);
+  assert.equal(openBattle.actions.map((action) => action.id).join(','), 'play,autobattle,cancel');
+  assert.equal(openBattle.actions.find((action) => action.id === 'cancel').body.type, 'cancel_attack');
+  assert.equal(openBattle.actions.find((action) => action.id === 'play').glyph, 'play');
+  assert.equal(openBattle.actions.find((action) => action.id === 'play').send, false);
+  assert.equal(openBattle.actions.find((action) => action.id === 'autobattle').glyph, 'autobattle');
+  assert.equal(openBattle.actions.find((action) => action.id === 'cancel').glyph, 'cancelAttack');
+  openBattle.actions.forEach((action) => {
+    assert.equal(action.reason, null);
+    assert.equal(action.subscript, null);
+  });
   same(CampaignOffers.battle(view, true).actions.map((action) => action.id), ['play']);
   assert.equal(CampaignOffers.battle(chapterView({ activeBattle: { gameId: null, q: 0, r: -1 } }), false).mode, 'finishing');
+});
+
+test('disabled tile actions stay listed until the tile cannot show them', () => {
+  const { CampaignOffers } = loadCampaign();
+  const view = chapterView();
+  const camp = view.tiles[0];
+  const hidden = view.tiles.find((tile) => tile.visibility === 'hidden');
+  const far = view.tiles.find((tile) => tile.q === 2 && tile.r === -2);
+  const neighborOf = (campaign) => campaign.tiles.find((tile) => tile.q === 0 && tile.r === -1);
+
+  assert.equal(CampaignOffers.attack(view, camp), null);
+  assert.equal(CampaignOffers.attack(view, hidden), null);
+  assert.equal(CampaignOffers.attack(view, far), null);
+  assert.equal(CampaignOffers.attack(view, { q: 1, r: -1, visibility: 'blocked' }), null);
+  assert.equal(CampaignOffers.tileSheet(view, far).actions.length, 0);
+  assert.equal(CampaignOffers.tileSheet(view, camp).actions.some((action) => action.id === 'search'), false);
+
+  const noGesture = chapterView();
+  noGesture.inventory.items = {
+    stones: 0,
+    scissors: 0,
+    papers: 0,
+    NA_effect_stone: 4,
+    NA_effect_scissors: 4,
+    NA_effect_papers: 4,
+    NT_effect: 4
+  };
+  const needGesture = CampaignOffers.attack(noGesture, neighborOf(noGesture));
+  assert.equal(needGesture.enabled, false);
+  assert.equal(needGesture.send, false);
+  assert.equal(needGesture.body, null);
+  assert.equal(needGesture.reason, 'need_gesture');
+  assert.equal(needGesture.label, 'Need a Stone, Scissors, or Paper');
+  assert.equal(needGesture.glyph, 'attack');
+  assert.equal(needGesture.subscript, null);
+  assert.equal(needGesture.cost, 10);
+
+  const broke = chapterView({ blockedReasons: ['cannot_afford_battle'] });
+  broke.inventory.items.stones = 0;
+  broke.inventory.items.scissors = 0;
+  broke.inventory.items.papers = 0;
+  const cannot = CampaignOffers.attack(broke, neighborOf(broke));
+  assert.equal(cannot.reason, 'cannot_afford');
+  assert.equal(cannot.label, 'Need 10 copper');
+  assert.equal(cannot.enabled, false);
+  assert.equal(cannot.send, false);
+  assert.equal(cannot.body, null);
+  assert.equal(cannot.cost, 10);
+
+  const noFee = chapterView({ blockedReasons: ['cannot_afford_battle'] });
+  delete noFee.rules.attackFee;
+  const missingFee = CampaignOffers.attack(noFee, neighborOf(noFee));
+  assert.equal(missingFee.reason, 'cannot_afford');
+  assert.equal(missingFee.label, 'Need copper');
+  assert.equal(missingFee.cost, null);
+  assert.equal(missingFee.send, false);
+
+  const wagerBroke = chapterView({
+    blockedReasons: ['cannot_afford_battle'],
+    rules: {
+      ...chapterView().rules,
+      battleEntry: 'wager',
+      battleKit: { stones: 8, scissors: 5, papers: 8 },
+      attackFee: { copper: 10 }
+    }
+  });
+  const kit = CampaignOffers.attack(wagerBroke, neighborOf(wagerBroke));
+  assert.equal(kit.reason, 'need_kit');
+  assert.equal(kit.label, 'Need the battle kit');
+  assert.equal(kit.cost, null);
+  assert.equal(kit.enabled, false);
+  assert.equal(kit.send, false);
+  assert.equal(kit.body, null);
+
+  const spentPip = chapterView({ actionPoints: 0 });
+  const spentAttack = CampaignOffers.attack(spentPip, neighborOf(spentPip));
+  assert.equal(spentAttack.reason, 'attack_spent');
+  assert.equal(spentAttack.label, 'Attack already used');
+  assert.equal(spentAttack.enabled, false);
+  assert.equal(spentAttack.send, false);
+  assert.equal(spentAttack.body, null);
+  assert.equal(spentAttack.glyph, 'attack');
+  assert.equal(spentAttack.subscript, null);
+  assert.equal(spentAttack.cost, 10);
+  assert.equal(CampaignOffers.tileSheet(spentPip, neighborOf(spentPip)).actions.length, 1);
+
+  const spentFirst = chapterView({
+    actionPoints: 0,
+    blockedReasons: ['cannot_afford_battle']
+  });
+  spentFirst.inventory.items.stones = 0;
+  spentFirst.inventory.items.scissors = 0;
+  spentFirst.inventory.items.papers = 0;
+  assert.equal(CampaignOffers.attack(spentFirst, neighborOf(spentFirst)).reason, 'attack_spent');
+
+  const dig = CampaignOffers.tileSheet(view, camp).actions.find((action) => action.id === 'dig');
+  assert.equal(dig.subscript, 2 * camp.income.perTurn);
+
+  const copperFull = chapterView();
+  copperFull.inventory.items.stones = 24;
+  const copperDig = CampaignOffers.tileSheet(copperFull, copperFull.tiles[0]).actions.find((action) => action.id === 'dig');
+  assert.equal(copperDig.enabled, true);
+  assert.equal(copperDig.reason, null);
+  assert.equal(copperDig.send, true);
+  assert.equal(copperDig.label, 'Dig · 4 copper for 4 Copper');
+  assert.equal(copperDig.subscript, 4);
+
+  const exactFit = chapterView();
+  exactFit.inventory.items.stones = 22;
+  exactFit.tiles[0] = campTile({ income: { product: 'stones', perTurn: 1 }, mines: 1 });
+  const exactDig = CampaignOffers.tileSheet(exactFit, exactFit.tiles[0]).actions.find((action) => action.id === 'dig');
+  assert.equal(exactDig.enabled, true);
+  assert.equal(exactDig.reason, null);
+  assert.equal(exactDig.subscript, 2);
+  assert.equal(exactDig.label, 'Dig · 4 copper for 2 Stone');
+
+  const noMine = chapterView();
+  noMine.tiles[0] = campTile({ mines: 0, dugThisTurn: false });
+  assert.equal(CampaignOffers.tileSheet(noMine, noMine.tiles[0]).actions.some((action) => action.id === 'dig'), false);
+
+  const fullMine = chapterView();
+  fullMine.inventory.currencies.copper = 0;
+  fullMine.tiles[0] = campTile({ mines: 3, maxMines: 3, increasedThisTurn: false });
+  const fullUpgrade = CampaignOffers.tileSheet(fullMine, fullMine.tiles[0]).actions.find((action) => action.id === 'upgrade');
+  assert.equal(fullUpgrade.reason, 'mine_full');
+  assert.equal(fullUpgrade.label, 'Mine is full');
+  assert.equal(fullUpgrade.enabled, false);
+  assert.equal(fullUpgrade.send, false);
+  assert.equal(fullUpgrade.body, null);
+  assert.equal(fullUpgrade.glyph, 'mine');
+  assert.equal(fullUpgrade.subscript, null);
+  assert.equal(fullUpgrade.cost, 6);
+
+  const justMaxed = chapterView();
+  justMaxed.inventory.currencies.copper = 0;
+  justMaxed.tiles[0] = campTile({ mines: 3, maxMines: 3, increasedThisTurn: true });
+  const just = CampaignOffers.tileSheet(justMaxed, justMaxed.tiles[0]).actions.find((action) => action.id === 'upgrade');
+  assert.equal(just.reason, 'already_used');
+  assert.equal(just.label, 'Already improved');
+  assert.equal(just.send, false);
+  assert.equal(just.body, null);
+  assert.equal(just.glyph, 'mine');
+
+  const noSearch = chapterView();
+  noSearch.tiles[0] = campTile({ searchAvailable: false, searchedThisTurn: false });
+  assert.equal(CampaignOffers.tileSheet(noSearch, noSearch.tiles[0]).actions.some((action) => action.id === 'search'), false);
+
+  const searchable = chapterView();
+  searchable.tiles[0] = campTile({ searchAvailable: true });
+  const search = CampaignOffers.tileSheet(searchable, searchable.tiles[0]).actions.find((action) => action.id === 'search');
+  assert.equal(search.enabled, true);
+  assert.equal(search.reason, null);
+  assert.equal(search.send, true);
+  assert.equal(search.glyph, 'search');
+  assert.equal(search.subscript, null);
+  assert.equal(search.cost, 6);
+  assert.equal(search.label.startsWith('Search'), true);
+  assert.equal(search.label.includes('6'), true);
+  same(search.body, { type: 'search', q: 0, r: 0 });
+  searchable.inventory.currencies.copper = 5;
+  const poorSearch = CampaignOffers.tileSheet(searchable, searchable.tiles[0]).actions.find((action) => action.id === 'search');
+  assert.equal(poorSearch.reason, 'cannot_afford');
+  assert.equal(poorSearch.label, 'Need 6 copper');
+  assert.equal(poorSearch.enabled, false);
+  assert.equal(poorSearch.body, null);
+  assert.equal(poorSearch.subscript, null);
+
+  const omitted = chapterView();
+  delete omitted.rules.attackFee;
+  delete omitted.rules.digCost;
+  delete omitted.rules.searchCost;
+  delete omitted.rules.increaseMinesCost;
+  omitted.tiles[0] = campTile({ searchAvailable: true });
+  const omittedSheet = CampaignOffers.tileSheet(omitted, omitted.tiles[0]);
+  const omittedDig = omittedSheet.actions.find((action) => action.id === 'dig');
+  const omittedSearch = omittedSheet.actions.find((action) => action.id === 'search');
+  const omittedUpgrade = omittedSheet.actions.find((action) => action.id === 'upgrade');
+  const omittedAttack = CampaignOffers.attack(omitted, neighborOf(omitted));
+  assert.equal(omittedDig.cost, null);
+  assert.equal(omittedSearch.cost, null);
+  assert.equal(omittedUpgrade.cost, null);
+  assert.equal(omittedAttack.cost, null);
+  assert.equal(omittedDig.label.includes('4 copper'), false);
+  assert.equal(omittedSearch.label.includes('6'), false);
+  assert.equal(omittedUpgrade.label.includes('6'), false);
+  assert.equal(omittedAttack.label.includes('10'), false);
 });
 
 test('score lines use the stored total and skip a missing score', () => {
@@ -400,6 +771,31 @@ test('score lines use the stored total and skip a missing score', () => {
     'Found',
     '4 Scissors, 2 Silver, 6 Copper'
   ]);
+  same(CampaignLabels.foundLines(
+    { items: { scissors: 4 }, currencies: { silver: 2 } },
+    { items: { scissors: 3 } }
+  ), [
+    'Found',
+    '4 Scissors, 2 Silver',
+    'Could not carry 3 Scissors'
+  ]);
+  same(CampaignLabels.inventoryLines({
+    items: { stones: 6, scissors: 0, papers: 0, NA_effect_stone: 0, NA_effect_scissors: 0, NA_effect_papers: 0, NT_effect: 0 },
+    currencies: { gold: 0, silver: 0, copper: 10 }
+  }), [
+    'Gold 0  Silver 0  Copper 10',
+    'Stone 6/24  Scissors 0/24  Paper 0/24',
+    'Stone NA 0/8  Scissors NA 0/8  Paper NA 0/8  Core 0/6'
+  ]);
+  same(CampaignLabels.outcomeLines({
+    result: 'victory',
+    playerRoundWins: 3,
+    npcRoundWins: 0,
+    captured: true,
+    reward: { items: {}, currencies: {} },
+    lost: { items: { stones: 4 } },
+    spent: { items: {} }
+  }).filter((line) => line.startsWith('Could not carry')), ['Could not carry 4 Stone']);
   const outcome = CampaignLabels.outcomeLines({
     result: 'defeat',
     playerRoundWins: 1,
@@ -422,7 +818,8 @@ test('score lines use the stored total and skip a missing score', () => {
     garrison: { inventory: { items: { stones: 4 }, currencies: { copper: 1 } } },
     spent: { items: {} }
   });
-  assert.equal(revealed.includes('Defender left 4 Stone, 1 Copper'), true);
+  assert.equal(revealed.includes('Defender left 4 Stone'), true);
+  assert.equal(revealed.some((line) => line.includes('Copper')), false);
   const bare = CampaignLabels.outcomeLines({
     result: 'defeat',
     playerRoundWins: 0,
@@ -446,6 +843,10 @@ test('score lines use the stored total and skip a missing score', () => {
     reward: { items: {}, currencies: {} },
     spent: { items: {} }
   }), ['Victory']);
+  assert.equal(CampaignLabels.battleSceneKey({ result: 'victory' }), 'CampaignBattleResultScene');
+  assert.equal(CampaignLabels.battleSceneKey({ result: 'defeat' }), 'CampaignBattleLooseScene');
+  assert.equal(CampaignLabels.battleSceneKey({ result: 'broken' }), 'CampaignBattleResultScene');
+  assert.equal(CampaignLabels.battleSceneKey(null), 'CampaignBattleResultScene');
 });
 
 test('campaign client returns the etag and does not invent one', async () => {

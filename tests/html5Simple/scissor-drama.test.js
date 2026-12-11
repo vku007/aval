@@ -252,7 +252,7 @@ describe('scissor drama remove', () => {
         expect(group.removeItemWithDrama()).toBe(first);
         expect(group.removeItemWithDrama()).toBe(null);
         expect(group.params.dramaHeat).toBe(3);
-        expect(group.nudgeParam('dramaHeat', 1)).toBeCloseTo(3.1, 8);
+        expect(group.nudgeParam('dramaHeat', 1)).toBeCloseTo(3.02, 8);
         const keys = group.constructor.REMOVE_TABS[0].rows.map((row) => row.key);
         expect(keys).toEqual([
             'dramaHeat', 'dramaGravity', 'dramaTime',

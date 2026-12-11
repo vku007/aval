@@ -21,6 +21,13 @@ export const CampaignActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('search'), q: z.number().int(), r: z.number().int() }),
   z.object({ type: z.literal('increase_mines'), q: z.number().int(), r: z.number().int() }),
   z.object({ type: z.literal('buy'), item: z.string(), amount: z.number().int().positive() }),
+  z.object({
+    type: z.literal('buy_cart'),
+    lines: z.array(z.object({
+      item: z.string(),
+      amount: z.number().int().positive()
+    })).min(1).max(7)
+  }),
   z.object({ type: z.literal('leave') })
 ]);
 

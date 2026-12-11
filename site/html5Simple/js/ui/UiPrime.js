@@ -10,7 +10,7 @@ let UI_PRIME_SEQ = 0;
 const PRIME_ITEM_FADE = 0.6;
 const PRIME_BODY_SCALE = 0.8;
 const PRIME_PRESET_JSON_KEY = 'primePreset';
-const PRIME_PRESET_JSON_PATH = 'resources/prime-1.json?v=4';
+const PRIME_PRESET_JSON_PATH = 'resources/prime-1.json?v=6';
 const PRIME_ITEM_PRESET = {
     isVisible: true,
     cycling: true,
@@ -577,8 +577,8 @@ function primeNudgeSpec(spec, key, dir) {
     const poseKey = ROUND_POSE_KEYS[key];
     if (poseKey) {
         const group = spec[poseKey.group] || {};
-        const step = ROUND_POSE_SPECS[poseKey.prop].step;
-        primeWriteSpec(spec, key, (group[poseKey.prop] || 0) + dir * step);
+        const poseSpec = ROUND_POSE_SPECS[poseKey.prop];
+        primeWriteSpec(spec, key, stepEditorValue(poseKey.prop, poseSpec, group[poseKey.prop] || 0, dir));
         return spec[poseKey.group][poseKey.prop];
     }
     const field = ROUND_FIELD_SPECS[key];
@@ -598,6 +598,8 @@ function primeRoute(key) {
 }
 
 heatRegisterComposite('prime', {
+    label: 'Prime',
+    tabs: () => UiPrime.PROP_TABS,
     create(heatMap, overrides) {
         return new UiPrime(heatMap, overrides);
     }

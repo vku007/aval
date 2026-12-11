@@ -6,6 +6,7 @@
 class ShardScene extends Phaser.Scene {
     constructor() {
         super({ key: 'ShardScene' });
+        SkinHolder.attach(this, { name: 'ShardScene', version: 1, skinned: false });
         console.log('[ShardScene] Constructor called');
     }
 
@@ -112,7 +113,7 @@ class ShardScene extends Phaser.Scene {
             { key: 'height', label: 'HEIGHT', decimals: 0 },
             { key: 'angle', label: 'ANGLE', decimals: 0 },
             { key: 'skew', label: 'SKEW', decimals: 0 },
-            { key: 'heat', label: 'HEAT', decimals: 1 },
+            { key: 'heat', label: 'HEAT', decimals: 2 },
             { key: 'glisten', label: 'GLISTEN', decimals: 0 }
         ];
         const fieldRows = [

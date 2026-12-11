@@ -37,8 +37,8 @@ class UiPointer extends HeatItem {
                 { key: 'fromHeight', label: 'HEIGHT', decimals: 0 },
                 { key: 'fromAngle', label: 'ANGLE', decimals: 0 },
                 { key: 'fromSkew', label: 'SKEW', decimals: 0 },
-                { key: 'fromShapeHeat', label: 'SHAPE', decimals: 1 },
-                { key: 'fromHeat', label: 'HEAT', decimals: 1 }
+                { key: 'fromShapeHeat', label: 'SHAPE', decimals: 2 },
+                { key: 'fromHeat', label: 'HEAT', decimals: 2 }
             ]
         },
         {
@@ -49,8 +49,8 @@ class UiPointer extends HeatItem {
                 { key: 'toHeight', label: 'HEIGHT', decimals: 0 },
                 { key: 'toAngle', label: 'ANGLE', decimals: 0 },
                 { key: 'toSkew', label: 'SKEW', decimals: 0 },
-                { key: 'toShapeHeat', label: 'SHAPE', decimals: 1 },
-                { key: 'toHeat', label: 'HEAT', decimals: 1 }
+                { key: 'toShapeHeat', label: 'SHAPE', decimals: 2 },
+                { key: 'toHeat', label: 'HEAT', decimals: 2 }
             ]
         }
     ];

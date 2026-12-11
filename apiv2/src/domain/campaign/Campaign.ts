@@ -19,13 +19,14 @@ import {
 import { campaignScore, type CampaignScoreRecord } from './CampaignScore.js';
 import { Garrison, NPC_ALGORITHM_V1 } from './Garrison.js';
 import { aligned, neighborsOnMap, onMap, sameAxial, type Axial } from './Hex.js';
-import type {
-  ActiveBattleState,
-  CampaignLogEntry,
-  CampaignLogType,
-  ResolvedAttack,
-  ServerTile,
-  StoredRules
+import {
+  inventoryCapsOf,
+  type ActiveBattleState,
+  type CampaignLogEntry,
+  type CampaignLogType,
+  type ResolvedAttack,
+  type ServerTile,
+  type StoredRules
 } from './Tile.js';
 
 export type CampaignStatus = 'started' | 'finished';
@@ -52,6 +53,8 @@ export interface BattleOutcome {
   captured: boolean;
   reward: { items: ItemStack; currencies: CurrencyStack } | null;
   spent: { items: ItemStack };
+  /** Present on a victory when the reward did not fit. Leftovers are not listed here. */
+  lost?: { items: ItemStack };
   /** Present on a defeat, after the garrison has been reduced to this stock. */
   garrison?: { npcAlgorithmId: string; inventory: ReturnType<CampaignInventory['toJSON']> };
 }
@@ -85,6 +88,17 @@ interface CampaignState {
 }
 
 const PRODUCT_ORDER: MineProduct[] = ['stones', 'scissors', 'papers', 'copper'];
+
+/** Purchase log rows follow this order. It is not `ITEM_KEYS` (papers before scissors). */
+const SHOP_ORDER: readonly InventoryItemKey[] = [
+  'stones',
+  'papers',
+  'scissors',
+  'NA_effect_stone',
+  'NA_effect_scissors',
+  'NA_effect_papers',
+  'NT_effect'
+];
 
 /**
  * One run of a campaign. Commands return a new instance or throw.
@@ -188,13 +202,11 @@ export class Campaign {
     this.assertStarted();
     this.assertNoBattle();
     const income = this.incomeStack();
-    let inventory = this.state.inventory;
-    for (const product of PRODUCT_ORDER) {
-      const amount = income[product] ?? 0;
-      if (amount > 0) {
-        inventory = inventory.creditProduct(product, amount);
-      }
-    }
+    const granted = this.grantNewItems(
+      incomeItems(income),
+      income.copper ?? 0
+    );
+    const inventory = granted.inventory;
     const tiles = this.state.tiles.map(tile => ({
       ...tile,
       dugThisTurn: false,
@@ -210,7 +222,7 @@ export class Campaign {
       turnNumber,
       updatedAt: now,
       lastBattleOutcome: null,
-      log: [...this.state.log, this.entry(now, 'income', summarizeIncome(income), turnNumber)]
+      log: [...this.state.log, this.entry(now, 'income', summarizeIncome(income) + lossTail(granted.lost), turnNumber)]
     });
   }
 
@@ -289,13 +301,15 @@ export class Campaign {
     const won = facts.kind === 'win';
     let tiles = this.state.tiles;
     let reward: { items: ItemStack; currencies: CurrencyStack } | null = null;
+    let lost: ItemStack = {};
     let revealedGarrison: ReturnType<Garrison['reveal']> | undefined;
     if (won) {
-      reward = {
-        items: positiveItems(tile.victoryReward.items),
-        currencies: positiveCurrencies(tile.victoryReward.currencies)
-      };
-      inventory = inventory.addStack(reward.items, reward.currencies);
+      const grantItems = positiveItems(tile.victoryReward.items);
+      const grantCurrencies = positiveCurrencies(tile.victoryReward.currencies);
+      const granted = inventory.addStackCapped(grantItems, grantCurrencies, inventoryCapsOf(this.state.rules));
+      inventory = granted.inventory;
+      lost = granted.lost;
+      reward = { items: granted.kept, currencies: grantCurrencies };
       tiles = this.capture(tile, this.state.turnNumber);
     } else if (tile.garrison) {
       const npc = facts.npcLeftovers ?? { items: {}, currencies: {} };
@@ -316,6 +330,9 @@ export class Campaign {
       reward: won ? reward : null,
       spent: { items: spent }
     };
+    if (won && hasItems(lost)) {
+      outcome.lost = { items: lost };
+    }
     if (revealedGarrison) {
       outcome.garrison = revealedGarrison;
     }
@@ -326,7 +343,7 @@ export class Campaign {
       resolvedAttacks,
       updatedAt: now,
       lastBattleOutcome: outcome,
-      log: [...this.state.log, this.entry(now, logType, tile.label)]
+      log: [...this.state.log, this.entry(now, logType, tile.label + lossTail(lost))]
     });
     if (won && tile.objective) {
       next = next.finishVictory(now);
@@ -342,9 +359,12 @@ export class Campaign {
     if (tile.mines < 1) {
       throw new ValidationError('This tile has no mines to dig');
     }
-    const actionPoints = this.spendEconomyPoint();
     const product = tile.product as MineProduct;
     const yieldAmount = DIG_TURNS * tile.mines * unitFor(product);
+    if (product !== 'copper' && this.state.inventory.roomFor(product, inventoryCapsOf(this.state.rules)) < yieldAmount) {
+      throw new ValidationError('Inventory full');
+    }
+    const actionPoints = this.spendEconomyPoint();
     const inventory = this.state.inventory.debitCopper(this.state.rules.digCost).creditProduct(product, yieldAmount);
     return this.branch({
       inventory,
@@ -356,7 +376,11 @@ export class Campaign {
     });
   }
 
-  search(q: number, r: number, now: number): { campaign: Campaign; found: { items: ItemStack; currencies: CurrencyStack } } {
+  search(q: number, r: number, now: number): {
+    campaign: Campaign;
+    found: { items: ItemStack; currencies: CurrencyStack };
+    lost?: { items: ItemStack };
+  } {
     const tile = this.ownedEconomyTile(q, r);
     if (tile.searchedThisTurn) {
       throw new ValidationError('This tile was already searched this turn');
@@ -370,9 +394,11 @@ export class Campaign {
       items: positiveItems(stash.items),
       currencies: positiveCurrencies(stash.currencies)
     };
-    const inventory = this.state.inventory.debitCopper(this.state.rules.searchCost).addStack(found.items, found.currencies);
+    const paid = this.state.inventory.debitCopper(this.state.rules.searchCost);
+    const granted = paid.addStackCapped(found.items, found.currencies, inventoryCapsOf(this.state.rules));
+    const lost = hasItems(granted.lost) ? { items: granted.lost } : undefined;
     const campaign = this.branch({
-      inventory,
+      inventory: granted.inventory,
       actionPoints,
       tiles: this.mapTile(q, r, current => ({
         ...current,
@@ -381,9 +407,9 @@ export class Campaign {
       })),
       updatedAt: now,
       lastBattleOutcome: null,
-      log: [...this.state.log, this.entry(now, 'search', summarizeStack(found.items, found.currencies))]
+      log: [...this.state.log, this.entry(now, 'search', summarizeStack(found.items, found.currencies) + lossTail(granted.lost))]
     });
-    return { campaign, found };
+    return lost ? { campaign, found, lost } : { campaign, found };
   }
 
   increaseMines(q: number, r: number, now: number): Campaign {
@@ -421,6 +447,9 @@ export class Campaign {
     if (!Number.isSafeInteger(cost)) {
       throw new ValidationError('Buy amount is too large');
     }
+    if (this.state.inventory.roomFor(item as InventoryItemKey, inventoryCapsOf(this.state.rules)) < amount) {
+      throw new ValidationError(`Not enough room for ${item}`);
+    }
     const actionPoints = this.spendEconomyPoint();
     const inventory = this.state.inventory.debitCopper(cost).creditItems({ [item as InventoryItemKey]: amount });
     return this.branch({
@@ -429,6 +458,70 @@ export class Campaign {
       updatedAt: now,
       lastBattleOutcome: null,
       log: [...this.state.log, this.entry(now, 'purchase', `${amount} ${item}`)]
+    });
+  }
+
+  /**
+   * One visit. Checks the whole cart against the current inventory, then branches once.
+   * Does not call `buy`: that spends an economy point and writes a log on every call.
+   */
+  buyCart(lines: ReadonlyArray<{ item: string; amount: number }>, now: number): Campaign {
+    this.assertStarted();
+    this.assertNoBattle();
+    if (lines.length === 0) {
+      throw new ValidationError('Buy cart is empty');
+    }
+    const seen = new Set<string>();
+    const accepted: Array<{ item: InventoryItemKey; amount: number; price: number }> = [];
+    for (const line of lines) {
+      if (!Number.isInteger(line.amount) || line.amount < 1) {
+        throw new ValidationError('Buy amount must be a positive integer');
+      }
+      if (seen.has(line.item)) {
+        throw new ValidationError(`Duplicate item '${line.item}'`);
+      }
+      seen.add(line.item);
+      const price = this.state.rules.marketplace[line.item as InventoryItemKey];
+      if (price === undefined || !(ITEM_KEYS as readonly string[]).includes(line.item)) {
+        throw new ValidationError(`'${line.item}' is not for sale`);
+      }
+      accepted.push({ item: line.item as InventoryItemKey, amount: line.amount, price });
+    }
+    const caps = inventoryCapsOf(this.state.rules);
+    for (const line of accepted) {
+      if (this.state.inventory.roomFor(line.item, caps) < line.amount) {
+        throw new ValidationError(`Not enough room for ${line.item}`);
+      }
+    }
+    let total = 0;
+    for (const line of accepted) {
+      const cost = line.price * line.amount;
+      if (!Number.isSafeInteger(cost) || !Number.isSafeInteger(total + cost)) {
+        throw new ValidationError('Buy amount is too large');
+      }
+      total += cost;
+    }
+    if (!this.state.inventory.canPayCopper(total)) {
+      throw new ValidationError('Not enough copper');
+    }
+    const ordered = [...accepted].sort(
+      (left, right) => SHOP_ORDER.indexOf(left.item) - SHOP_ORDER.indexOf(right.item)
+    );
+    const gain: ItemStack = {};
+    for (const line of ordered) {
+      gain[line.item] = line.amount;
+    }
+    const actionPoints = this.spendEconomyPoint();
+    const inventory = this.state.inventory.debitCopper(total).creditItems(gain);
+    return this.branch({
+      inventory,
+      actionPoints,
+      updatedAt: now,
+      lastBattleOutcome: null,
+      log: [
+        ...this.state.log,
+        ...ordered.map(line => this.entry(now, 'purchase', `${line.amount} ${line.item}`))
+      ]
     });
   }
 
@@ -667,6 +760,16 @@ export class Campaign {
     return this.state.actionPoints - 1;
   }
 
+  /** New items stop at the cap. Copper is a currency and is all kept. */
+  private grantNewItems(items: ItemStack, copper: number): { inventory: CampaignInventory; lost: ItemStack } {
+    let inventory = this.state.inventory;
+    if (copper > 0) {
+      inventory = inventory.creditCopper(copper);
+    }
+    const granted = inventory.creditItemsCapped(items, inventoryCapsOf(this.state.rules));
+    return { inventory: granted.inventory, lost: granted.lost };
+  }
+
   private incomeStack(): Partial<Record<MineProduct, number>> {
     const income: Partial<Record<MineProduct, number>> = {};
     for (const tile of this.state.tiles) {
@@ -770,6 +873,35 @@ function spentItems(wager: ItemStack, leftovers: ItemStack): ItemStack {
     }
   }
   return spent;
+}
+
+function incomeItems(income: Partial<Record<MineProduct, number>>): ItemStack {
+  const items: ItemStack = {};
+  for (const product of PRODUCT_ORDER) {
+    if (product === 'copper') {
+      continue;
+    }
+    const amount = income[product] ?? 0;
+    if (amount > 0) {
+      items[product] = amount;
+    }
+  }
+  return items;
+}
+
+function hasItems(stack: ItemStack): boolean {
+  return ITEM_KEYS.some(key => (stack[key] ?? 0) > 0);
+}
+
+function lossTail(lost: ItemStack): string {
+  const parts = ITEM_KEYS.filter(key => (lost[key] ?? 0) > 0);
+  if (parts.length === 0) {
+    return '';
+  }
+  if (parts.length === 1) {
+    return ` (${lost[parts[0]]} lost)`;
+  }
+  return ` (${parts.map(key => `${lost[key]} ${key}`).join(', ')} lost)`;
 }
 
 function summarizeIncome(income: Partial<Record<MineProduct, number>>): string {

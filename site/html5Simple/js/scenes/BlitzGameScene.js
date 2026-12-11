@@ -1,6 +1,6 @@
 /**
  * BlitzGameScene
- * Full-scene heat map with six stacked green frames. The footer is the bottom band.
+ * Full-scene heat map. The footer is the bottom band. Green test frames stay hidden.
  * Lobby play creates an extended best-of-5 match. Campaign play loads the match Attack already created.
  * The current stack is the move.
  * Item count is the extended size. Paper is a New Paper stack. NEG and SIZE are one toggle.
@@ -26,6 +26,7 @@
 class BlitzGameScene extends Phaser.Scene {
     constructor() {
         super({ key: 'BlitzGameScene' });
+        SkinHolder.attach(this, { name: 'BlitzGameScene', version: 1, skinned: false });
     }
 
     init(data) {
@@ -59,6 +60,7 @@ class BlitzGameScene extends Phaser.Scene {
             currentTitle.setPosition(width - 4, currentTitle.y);
         }
         applyCompositeHeatMapDefault(this);
+        this.heatMap.setShowFrames(false);
         const inventory = boxes.find((box) => box.label === 'inventory');
         const inventoryBottom = inventory.y + inventory.height;
         const inventoryRight = inventory.x + inventory.width;
@@ -343,7 +345,7 @@ class BlitzGameScene extends Phaser.Scene {
                 if (!this.fieldLive(field)) return;
                 const outcome = result.body && result.body.battleOutcome;
                 if (outcome) {
-                    fxGoTo(this, 'CampaignBattleResultScene', {
+                    fxGoTo(this, CampaignLabels.battleSceneKey(outcome), {
                         instanceId: this.campaignId,
                         battleOutcome: outcome
                     });
@@ -1237,18 +1239,16 @@ class BlitzGameScene extends Phaser.Scene {
             name: spec.itemsLabel,
             columns: side.items.columns,
             rows: side.items.rows,
-            fitGap: INVENTORY_FIT_GAP,
             direction: 'desc',
             shape: 'rectangle'
-        }, left));
+        }, inventoryFit(INVENTORY_GRID_DEFAULTS.items), left));
         this[spec.effectsName] = new HmVerticalTableAmountIndicator(this.heatMap, Object.assign({
             name: spec.effectsLabel,
             columns: side.na.columns,
             rows: side.na.rows,
-            fitGap: INVENTORY_FIT_GAP,
             direction: 'asc',
             shape: 'round'
-        }, right));
+        }, inventoryFit(INVENTORY_GRID_DEFAULTS.na), right));
         if (this[spec.countText]) {
             this[spec.countText].setVisible(false);
         }
@@ -1268,10 +1268,9 @@ class BlitzGameScene extends Phaser.Scene {
             name: key === 'enemyNtEffectsIndicator' ? 'Enemy NT Effects' : 'NT Effects',
             columns: side.nt.columns,
             rows: side.nt.rows,
-            fitGap: INVENTORY_FIT_GAP,
             direction: 'asc',
             shape: 'round'
-        }, placed));
+        }, inventoryFit(INVENTORY_GRID_DEFAULTS.nt), placed));
         if (key === 'ntEffectsIndicator' && this.ntEffectText) {
             this.ntEffectText.setVisible(false);
         }
@@ -2447,6 +2446,14 @@ function inventoryStorageSpec(moveType) {
 const INVENTORY_GRID_AXIS_MAX = 12;
 const INVENTORY_GRID_CAP = 64;
 const INVENTORY_FIT_GAP = 2;
+
+function inventoryFit(defaults) {
+    return {
+        fitGap: INVENTORY_FIT_GAP,
+        fitColumns: defaults.columns,
+        fitRows: defaults.rows
+    };
+}
 const INVENTORY_GRID_DEFAULTS = {
     items: { columns: 4, rows: 6 },
     na: { columns: 2, rows: 4 },

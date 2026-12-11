@@ -29,24 +29,38 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-const COPPER_TILES = [
-  { q: 0, r: 0 },
+const DIG_NET_TILES = [
+  { q: 0, r: -1 },
+  { q: 1, r: 0 },
   { q: -1, r: 1 },
-  { q: 2, r: -1 },
   { q: 0, r: 2 }
 ];
 
+const KIT_SIZE_TILES = [
+  { q: 1, r: 0 },
+  { q: 0, r: 1 },
+  { q: -1, r: 0 }
+];
+
+function dropCustomKits(settings: ChapterSettings): void {
+  for (const tile of settings.tiles) delete tile.defenderKit;
+}
+
 describe('checkChapterSettings', () => {
-  it('returns four dig-net warnings and no errors for the bundled file', () => {
+  it('returns the bundled dig-net and kit-size warnings and no errors', () => {
     const settings = deepFreeze(bundled());
     const problems = checkChapterSettings(settings, { baseline: deepFreeze(bundled()) });
     expect(chapterErrors(problems)).toEqual([]);
-    expect(problems.map(item => item.code)).toEqual(['dig-net', 'dig-net', 'dig-net', 'dig-net']);
-    expect(problems.map(item => item.level)).toEqual(['warning', 'warning', 'warning', 'warning']);
-    expect(problems.map(item => item.tile)).toEqual(COPPER_TILES);
-    expect(problems.map(item => item.path)).toEqual(
-      COPPER_TILES.map(cell => ['tiles', tileIndex(settings, cell.q, cell.r), 'mines'])
-    );
+    expect(problems.map(item => item.code)).toEqual([
+      'dig-net', 'dig-net', 'dig-net', 'dig-net',
+      'kit-size', 'kit-size', 'kit-size'
+    ]);
+    expect(problems.every(item => item.level === 'warning')).toBe(true);
+    expect(problems.map(item => item.tile)).toEqual([...DIG_NET_TILES, ...KIT_SIZE_TILES]);
+    expect(problems.map(item => item.path)).toEqual([
+      ...DIG_NET_TILES.map(cell => ['tiles', tileIndex(settings, cell.q, cell.r), 'mines']),
+      ...KIT_SIZE_TILES.map(cell => ['tiles', tileIndex(settings, cell.q, cell.r), 'defenderKit'])
+    ]);
   });
 
   it('lists errors before warnings, and tiles in file order', () => {
@@ -64,7 +78,10 @@ describe('checkChapterSettings', () => {
       'dig-net',
       'dig-net',
       'dig-net',
-      'dig-net'
+      'dig-net',
+      'kit-size',
+      'kit-size',
+      'kit-size'
     ]);
     expect(problems[1].path).toEqual(['tiles', east]);
     expect(problems[1].tile).toEqual({ q: 9, r: 0 });
@@ -143,7 +160,7 @@ describe('checkChapterSettings', () => {
 
   it('reports no-owned-tile', () => {
     const settings = bundled();
-    delete tileAt(settings, 0, 0).owner;
+    delete tileAt(settings, 0, 2).owner;
     const reported = the(settings, 'no-owned-tile');
     expect(reported).toMatchObject({ level: 'error', path: ['tiles'] });
     expect(reported.tile).toBeUndefined();
@@ -159,11 +176,12 @@ describe('checkChapterSettings', () => {
 
   it('reports objective-owned', () => {
     const settings = bundled();
-    patchTile(settings, 0, 0, { objective: true });
+    const index = tileIndex(settings, 0, 2);
+    patchTile(settings, 0, 2, { objective: true });
     expect(the(settings, 'objective-owned')).toMatchObject({
       level: 'error',
-      path: ['tiles', 0, 'objective'],
-      tile: { q: 0, r: 0 }
+      path: ['tiles', index, 'objective'],
+      tile: { q: 0, r: 2 }
     });
     expect(ofCode(settings, 'owned-field')).toEqual([]);
   });
@@ -181,17 +199,18 @@ describe('checkChapterSettings', () => {
 
   it('reports owned-field for difficulty, reward, algorithm, and kit', () => {
     const settings = bundled();
-    patchTile(settings, 0, 0, {
+    const index = tileIndex(settings, 0, 2);
+    patchTile(settings, 0, 2, {
       difficulty: 'easy',
       reward: { items: { stones: 1 }, currencies: {} },
       npcAlgorithmId: 'npc-v1',
       defenderKit: { stones: 1 }
     });
     expect(ofCode(settings, 'owned-field').map(item => item.path)).toEqual([
-      ['tiles', 0, 'difficulty'],
-      ['tiles', 0, 'reward'],
-      ['tiles', 0, 'npcAlgorithmId'],
-      ['tiles', 0, 'defenderKit']
+      ['tiles', index, 'difficulty'],
+      ['tiles', index, 'reward'],
+      ['tiles', index, 'npcAlgorithmId'],
+      ['tiles', index, 'defenderKit']
     ]);
     expect(ofCode(settings, 'owned-field').every(item => item.level === 'error' && item.tile?.q === 0)).toBe(true);
     expect(ofCode(settings, 'npc-unknown')).toEqual([]);
@@ -346,30 +365,30 @@ describe('checkChapterSettings', () => {
 
   it('reports neighbor-hidden in tile order', () => {
     const settings = bundled();
-    patchTile(settings, 1, 0, { revealed: false });
-    patchTile(settings, 0, -1, { revealed: false });
+    patchTile(settings, 0, 1, { revealed: false });
+    patchTile(settings, 1, 1, { revealed: false });
     expect(ofCode(settings, 'neighbor-hidden')).toEqual([
       expect.objectContaining({
         level: 'warning',
-        path: ['tiles', tileIndex(settings, 0, -1), 'revealed'],
-        tile: { q: 0, r: -1 }
+        path: ['tiles', tileIndex(settings, 0, 1), 'revealed'],
+        tile: { q: 0, r: 1 }
       }),
       expect.objectContaining({
         level: 'warning',
-        path: ['tiles', tileIndex(settings, 1, 0), 'revealed'],
-        tile: { q: 1, r: 0 }
+        path: ['tiles', tileIndex(settings, 1, 1), 'revealed'],
+        tile: { q: 1, r: 1 }
       })
     ]);
   });
 
   it('reports objective-adjacent', () => {
     const settings = bundled();
-    const index = tileIndex(settings, 0, -1);
-    patchTile(settings, 0, -1, { objective: true });
+    const index = tileIndex(settings, 0, 1);
+    patchTile(settings, 0, 1, { objective: true });
     expect(the(settings, 'objective-adjacent')).toMatchObject({
       level: 'warning',
       path: ['tiles', index, 'objective'],
-      tile: { q: 0, r: -1 }
+      tile: { q: 0, r: 1 }
     });
   });
 
@@ -391,9 +410,9 @@ describe('checkChapterSettings', () => {
 
   it('reports fee-unaffordable above starting copper plus one turn of income', () => {
     const settings = bundled();
-    settings.rules.attackFee = 18;
+    settings.rules.attackFee = 12;
     expect(ofCode(settings, 'fee-unaffordable')).toEqual([]);
-    settings.rules.attackFee = 19;
+    settings.rules.attackFee = 13;
     const reported = the(settings, 'fee-unaffordable');
     expect(reported).toMatchObject({ level: 'warning', path: ['rules', 'attackFee'] });
     expect(reported.tile).toBeUndefined();
@@ -449,12 +468,13 @@ describe('checkChapterSettings', () => {
     expect(neutralProblem.message).not.toContain('owned');
 
     const owned = bundled();
-    patchTile(owned, 0, 0, { mines: 0 });
+    const start = tileIndex(owned, 0, 2);
+    patchTile(owned, 0, 2, { mines: 0 });
     const ownedProblem = the(owned, 'mines-zero');
     expect(ownedProblem).toMatchObject({
       level: 'warning',
-      path: ['tiles', 0, 'mines'],
-      tile: { q: 0, r: 0 }
+      path: ['tiles', start, 'mines'],
+      tile: { q: 0, r: 2 }
     });
     expect(ownedProblem.message).toContain('owned');
   });
@@ -465,16 +485,17 @@ describe('checkChapterSettings', () => {
     expect(ofCode(free, 'dig-net')).toEqual([]);
 
     const settings = bundled();
-    patchTile(settings, 0, 0, { mines: 3 });
+    patchTile(settings, 0, 2, { mines: 3 });
     expect(ofCode(settings, 'dig-net').map(item => item.tile)).toEqual([
-      { q: -1, r: 1 },
-      { q: 2, r: -1 },
-      { q: 0, r: 2 }
+      { q: 0, r: -1 },
+      { q: 1, r: 0 },
+      { q: -1, r: 1 }
     ]);
   });
 
   it('reports kit-size against the next and previous difficulty kits', () => {
     const small = bundled();
+    dropCustomKits(small);
     const gate = tileIndex(small, 0, -1);
     patchTile(small, 0, -1, { defenderKit: { stones: 12 } });
     expect(the(small, 'kit-size')).toMatchObject({
@@ -485,26 +506,30 @@ describe('checkChapterSettings', () => {
     });
 
     const equal = bundled();
+    dropCustomKits(equal);
     patchTile(equal, 0, -1, { defenderKit: { stones: 13 } });
     expect(ofCode(equal, 'kit-size')).toEqual([]);
 
-    const easy = bundled();
-    const easyIndex = tileIndex(easy, 1, -1);
-    patchTile(easy, 1, -1, { defenderKit: { stones: 22 } });
-    expect(the(easy, 'kit-size')).toMatchObject({
+    const above = bundled();
+    dropCustomKits(above);
+    const aboveIndex = tileIndex(above, 1, -1);
+    patchTile(above, 1, -1, { defenderKit: { stones: 33 } });
+    expect(the(above, 'kit-size')).toMatchObject({
       level: 'warning',
-      path: ['tiles', easyIndex, 'defenderKit'],
+      path: ['tiles', aboveIndex, 'defenderKit'],
       tile: { q: 1, r: -1 },
       message: 'Kit total is above the next difficulty'
     });
 
     const matching = bundled();
-    patchTile(matching, 1, -1, { defenderKit: { stones: 21 } });
+    dropCustomKits(matching);
+    patchTile(matching, 1, -1, { defenderKit: { stones: 32 } });
     expect(ofCode(matching, 'kit-size')).toEqual([]);
   });
 
   it('reports kit-no-gestures', () => {
     const settings = bundled();
+    dropCustomKits(settings);
     const index = tileIndex(settings, 1, -1);
     patchTile(settings, 1, -1, { defenderKit: {} });
     expect(the(settings, 'kit-no-gestures')).toMatchObject({
@@ -512,9 +537,10 @@ describe('checkChapterSettings', () => {
       path: ['tiles', index, 'defenderKit'],
       tile: { q: 1, r: -1 }
     });
-    expect(ofCode(settings, 'kit-size')).toEqual([]);
+    expect(ofCode(settings, 'kit-size')).toHaveLength(1);
 
     const gestured = bundled();
+    dropCustomKits(gestured);
     patchTile(gestured, 1, -1, { defenderKit: { stones: 1 } });
     expect(ofCode(gestured, 'kit-no-gestures')).toEqual([]);
   });
@@ -591,6 +617,29 @@ describe('checkChapterSettings', () => {
       message: 'No capturable path reaches this tile'
     });
     expect(chapterErrors(checkChapterSettings(settings))).toEqual([]);
+  });
+
+  it('rejects a starting stack above its cap and warns when a grant cannot fit', () => {
+    const chapter = bundled();
+    expect(ofCode(chapter, 'inventory-over-cap')).toEqual([]);
+    expect(ofCode(chapter, 'reward-over-cap')).toEqual([]);
+    expect(ofCode(chapter, 'stash-over-cap')).toEqual([]);
+
+    const over = bundled();
+    over.startingInventory.items.stones = 25;
+    expect(the(over, 'inventory-over-cap')).toMatchObject({
+      level: 'error',
+      path: ['startingInventory', 'items', 'stones']
+    });
+
+    const reward = bundled();
+    const index = tileIndex(reward, 0, -1);
+    tileAt(reward, 0, -1).reward = { items: { stones: 30 }, currencies: {} };
+    expect(the(reward, 'reward-over-cap')).toMatchObject({
+      level: 'warning',
+      path: ['tiles', index, 'reward', 'items', 'stones'],
+      tile: { q: 0, r: -1 }
+    });
   });
 });
 

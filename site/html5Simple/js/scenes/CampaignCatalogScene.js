@@ -5,6 +5,7 @@
 class CampaignCatalogScene extends Phaser.Scene {
     constructor() {
         super({ key: 'CampaignCatalogScene' });
+        SkinHolder.attach(this, { name: 'CampaignCatalogScene', version: 1, skinned: false });
     }
 
     init() {

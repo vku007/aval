@@ -13,7 +13,7 @@ class UiHotBall extends HeatItem {
             rows: [
                 { key: 'isVisible', label: 'VISIBLE', type: 'bool' },
                 { key: 'radius', label: 'DOT SIZE', decimals: 1 },
-                { key: 'energy', label: 'DOT HEAT', decimals: 1 }
+                { key: 'energy', label: 'DOT HEAT', decimals: 2 }
             ]
         },
         {

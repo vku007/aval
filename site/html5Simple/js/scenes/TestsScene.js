@@ -5,6 +5,7 @@
 class TestsScene extends Phaser.Scene {
     constructor() {
         super({ key: 'TestsScene' });
+        SkinHolder.attach(this, { name: 'TestsScene', version: 1, skinned: false });
         console.log('[TestsScene] Constructor called');
     }
 
@@ -38,6 +39,7 @@ class TestsScene extends Phaser.Scene {
             { label: 'BUTTONS', onClick: () => this.onButtonsClick(), height: UI.menuPrimaryH, strong: true },
             { label: 'SKINNED BUTTON', onClick: () => this.onSkinnedButtonClick(), height: UI.menuPrimaryH, strong: true },
             { label: 'COMPOSITE UI EDITOR', onClick: () => this.onCompositeUiEditorClick(), height: UI.menuPrimaryH, strong: true },
+            { label: 'SKIN EDITOR', onClick: () => this.onSkinEditorClick(), height: UI.menuPrimaryH, strong: true },
             { label: 'TEST INVENTORIES', onClick: () => this.onTestInventoriesClick(), height: UI.menuPrimaryH, strong: true },
             { label: 'MOVE HOT ROD', onClick: () => this.onMoveHotRodClick(), height: UI.menuPrimaryH, strong: true },
             { label: 'BACK HIGHLIGHT', onClick: () => this.onBackHighlightClick(), height: UI.menuPrimaryH, strong: true },
@@ -171,6 +173,11 @@ class TestsScene extends Phaser.Scene {
     onCompositeUiEditorClick() {
         console.log('[TestsScene] Composite UI Editor clicked');
         fxGoTo(this, 'CompositeUIEditorScene');
+    }
+
+    onSkinEditorClick() {
+        console.log('[TestsScene] Skin editor clicked');
+        fxGoTo(this, 'SkinEditorScene');
     }
 
     onTestInventoriesClick() {

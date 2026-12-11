@@ -36,7 +36,7 @@ class UiSheet extends HeatItem {
                 { key: 'centerX', label: 'CENTER X%', decimals: 0 },
                 { key: 'centerY', label: 'CENTER Y%', decimals: 0 },
                 { key: 'radius', label: 'DOT SIZE', decimals: 1 },
-                { key: 'energy', label: 'DOT HEAT', decimals: 1 },
+                { key: 'energy', label: 'DOT HEAT', decimals: 2 },
                 { key: 'ballSpeed', label: 'SPEED', decimals: 2 },
                 { key: 'ballDelta', label: 'DELTA', decimals: 0 }
             ]
@@ -50,7 +50,7 @@ class UiSheet extends HeatItem {
                 { key: 'fromSkew', label: 'SKEW', decimals: 0 },
                 { key: 'fromBend', label: 'BEND', decimals: 0 },
                 { key: 'fromCosine', label: 'PHASE', decimals: 0 },
-                { key: 'fromHeat', label: 'HEAT', decimals: 1 }
+                { key: 'fromHeat', label: 'HEAT', decimals: 2 }
             ]
         },
         {
@@ -62,7 +62,7 @@ class UiSheet extends HeatItem {
                 { key: 'toSkew', label: 'SKEW', decimals: 0 },
                 { key: 'toBend', label: 'BEND', decimals: 0 },
                 { key: 'toCosine', label: 'PHASE', decimals: 0 },
-                { key: 'toHeat', label: 'HEAT', decimals: 1 }
+                { key: 'toHeat', label: 'HEAT', decimals: 2 }
             ]
         }
     ];

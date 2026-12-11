@@ -6,6 +6,7 @@ import {
   type TileSettings
 } from '@apiv2/domain/campaign/ChapterSettingsSchema.js';
 import { NPC_ALGORITHM_V1 } from '@apiv2/domain/campaign/Garrison.js';
+import { inventoryCapsOf, turnCapsOf } from '@apiv2/domain/campaign/Tile.js';
 import {
   CURRENCY_KEYS,
   ITEM_KEYS,
@@ -96,6 +97,14 @@ function writeRules(rules: ChapterSettings['rules']): Record<string, unknown> {
   };
   out.economyConsumesActionPoint = rules.economyConsumesActionPoint;
   out.actionPointsPerTurn = rules.actionPointsPerTurn;
+  const caps = turnCapsOf(rules);
+  out.maxStonePerTurn = caps.maxStonePerTurn;
+  out.maxScissorsPerTurn = caps.maxScissorsPerTurn;
+  out.maxPaperPerTurn = caps.maxPaperPerTurn;
+  const stacks = inventoryCapsOf(rules);
+  const inventoryCaps: Record<string, number> = {};
+  for (const key of ITEM_KEYS) inventoryCaps[key] = stacks[key];
+  out.inventoryCaps = inventoryCaps;
   return out;
 }
 

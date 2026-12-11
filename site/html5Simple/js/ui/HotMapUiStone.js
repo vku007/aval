@@ -18,7 +18,7 @@ class HotMapUiStone extends HotMapUiComposite {
             label: 'ITEM',
             rows: [
                 { key: 'newBallInit_radius', label: 'DOT SIZE', decimals: 1 },
-                { key: 'newBallInit_energy', label: 'DOT HEAT', decimals: 1 },
+                { key: 'newBallInit_energy', label: 'DOT HEAT', decimals: 2 },
                 { key: 'newBallInit_angleSpeed', label: 'ANG SPEED', decimals: 1 },
                 { key: 'newBallInit_phase', label: 'PHASE', decimals: 0 },
                 { key: 'newBallInit_orbitRadius', label: 'RADIUS', decimals: 0 },
@@ -81,12 +81,12 @@ class HotMapUiStone extends HotMapUiComposite {
 
     nudgeBallInit(key, dir) {
         const spec = key === 'phase'
-            ? { min: 0, max: 355, step: 5 }
+            ? { min: 0, max: 710, step: 5 }
             : ROTATED_HOT_BALL_SPECS[key];
         if (!spec) {
             return this.ballInit[key];
         }
-        const next = this.ballInit[key] + dir * spec.step;
+        const next = stepEditorValue(key, spec, this.ballInit[key], dir);
         const clamped = Math.max(spec.min, Math.min(spec.max, next));
         this.ballInit[key] = key === 'phase' ? wrapPhaseDeg(clamped) : clamped;
         this.items.forEach((item) => this.writeField(item, key, this.ballInit[key]));
@@ -445,12 +445,14 @@ const HOT_MAP_STONE_PRESET = {
     }
 };
 
-const HOT_MAP_STONE_SPAWN_SPEED = { min: 0.2, max: 8, step: 0.2 };
+const HOT_MAP_STONE_SPAWN_SPEED = { min: 0.1, max: 16, step: 0.2 };
 const HOT_MAP_STONE_BALL_INIT_KEYS = [
     'radius', 'energy', 'angleSpeed', 'phase', 'orbitRadius', 'tiltX', 'tiltY', 'tiltZ'
 ];
 
 heatRegisterComposite('stone', {
+    label: 'Stone',
+    tabs: () => HotMapUiStone.PROP_TABS,
     create(heatMap, overrides) {
         return new HotMapUiStone(heatMap, overrides);
     }

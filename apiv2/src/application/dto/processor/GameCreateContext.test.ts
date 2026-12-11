@@ -11,6 +11,7 @@ import { RoundsLength } from '../../../domain/value-object/RoundsLength.js';
 import { KindOfGame } from '../../../domain/value-object/KindOfGame.js';
 import { GameStatus } from '../../../domain/value-object/GameStatus.js';
 import { ValidationError } from '../../../shared/errors/index.js';
+import { TURN_CAP_DEFAULTS } from '../../../domain/campaign/Tile.js';
 
 const base = {
   gameType: 'PVE',
@@ -20,6 +21,14 @@ const base = {
 };
 
 describe('GameCreateContext turn caps', () => {
+  it('matches the campaign rule defaults', () => {
+    expect(TURN_CAP_DEFAULTS).toEqual({
+      maxStonePerTurn: DEFAULT_MAX_STONE_PER_TURN,
+      maxScissorsPerTurn: DEFAULT_MAX_SCISSORS_PER_TURN,
+      maxPaperPerTurn: DEFAULT_MAX_PAPER_PER_TURN
+    });
+  });
+
   it('defaults extended caps and omits them for classic', () => {
     const extended = GameCreateContext.fromJSON({ ...base, kind: 'extended' });
     expect(extended.maxStonePerTurn).toBe(DEFAULT_MAX_STONE_PER_TURN);

@@ -8,6 +8,7 @@
 class SkinnedButtonScene extends Phaser.Scene {
     constructor() {
         super({ key: 'SkinnedButtonScene' });
+        SkinHolder.attach(this, { name: 'SkinnedButtonScene', version: 1, skinned: false });
     }
 
     init() {

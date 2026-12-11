@@ -172,6 +172,57 @@ export class CampaignInventory {
     return next;
   }
 
+  /** How many of this stack can still be added. Stock already above the cap has room 0. */
+  roomFor(key: InventoryItemKey, caps: Record<InventoryItemKey, number>): number {
+    return Math.max(0, caps[key] - this.items[key]);
+  }
+
+  /**
+   * Add items up to each stack's cap. Coins are not involved.
+   * Stock already above a cap stays. The uncapped `creditItems` is the path for a return.
+   */
+  creditItemsCapped(
+    gain: ItemStack,
+    caps: Record<InventoryItemKey, number>
+  ): { inventory: CampaignInventory; kept: ItemStack; lost: ItemStack } {
+    const next = { ...this.items };
+    const kept: ItemStack = {};
+    const lost: ItemStack = {};
+    for (const key of ITEM_KEYS) {
+      const amount = gain[key] ?? 0;
+      if (amount <= 0) {
+        continue;
+      }
+      const take = Math.min(amount, Math.max(0, caps[key] - next[key]));
+      const drop = amount - take;
+      if (take > 0) {
+        next[key] += take;
+        kept[key] = take;
+      }
+      if (drop > 0) {
+        lost[key] = drop;
+      }
+    }
+    return { inventory: new CampaignInventory(next, this.currencies), kept, lost };
+  }
+
+  /** Cap the items. Every currency in the grant is kept. */
+  addStackCapped(
+    items: ItemStack,
+    currencies: CurrencyStack,
+    caps: Record<InventoryItemKey, number>
+  ): { inventory: CampaignInventory; kept: ItemStack; lost: ItemStack } {
+    const credited = this.creditItemsCapped(items, caps);
+    let inventory = credited.inventory;
+    for (const key of CURRENCY_KEYS) {
+      const amount = currencies[key] ?? 0;
+      if (amount !== 0) {
+        inventory = inventory.creditCurrency(key, amount);
+      }
+    }
+    return { inventory, kept: credited.kept, lost: credited.lost };
+  }
+
   toJSON(): { items: InventoryItems; currencies: InventoryCurrencies } {
     return {
       items: { ...this.items },

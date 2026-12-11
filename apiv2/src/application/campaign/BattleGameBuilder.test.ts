@@ -10,6 +10,7 @@ import { RoundsLength } from '../../domain/value-object/RoundsLength.js';
 import { KindOfGame } from '../../domain/value-object/KindOfGame.js';
 import { ITEM_KEYS } from '../../domain/value-object/GamePlayerInventory.js';
 import { NPC_ALGORITHM_V1 } from '../../domain/campaign/Garrison.js';
+import { turnCapsOf } from '../../domain/campaign/Tile.js';
 import { ValidationError } from '../../shared/errors/index.js';
 import type { EntityMetadata } from '../../shared/types/common.js';
 
@@ -26,7 +27,8 @@ function spec(): BattleGameSpec {
     humanItems: { stones: 4, scissors: 1 },
     npcItems: { papers: 3, NT_effect: 1 },
     npcCurrencies: { gold: 5, copper: 2 },
-    npcAlgorithmId: NPC_ALGORITHM_V1
+    npcAlgorithmId: NPC_ALGORITHM_V1,
+    ...turnCapsOf(null)
   };
 }
 
@@ -68,6 +70,9 @@ describe('buildBattleGame', () => {
     expect(game.createContext?.kind).toBe(KindOfGame.Extended);
     expect(game.createContext?.level.name).toBe('hard');
     expect(game.createContext?.campaign.name).toBe('Chapter I');
+    expect(game.createContext?.maxStonePerTurn).toBe(9);
+    expect(game.createContext?.maxScissorsPerTurn).toBe(4);
+    expect(game.createContext?.maxPaperPerTurn).toBe(7);
 
     const [human, npc] = game.inventories;
     expect(human.userId).toBe('player-1');
@@ -103,6 +108,18 @@ describe('buildBattleGame', () => {
       campaignBattleSeed: 42,
       campaignNpcAlgorithmId: NPC_ALGORITHM_V1
     });
+  });
+
+  it('stores a custom turn cap on the extended game', () => {
+    const game = buildBattleGame({
+      ...spec(),
+      maxStonePerTurn: 2,
+      maxScissorsPerTurn: 3,
+      maxPaperPerTurn: 5
+    }, 'game-fixed', 0);
+    expect(game.createContext?.maxStonePerTurn).toBe(2);
+    expect(game.createContext?.maxScissorsPerTurn).toBe(3);
+    expect(game.createContext?.maxPaperPerTurn).toBe(5);
   });
 
   it('rejects an unsupported algorithm', () => {

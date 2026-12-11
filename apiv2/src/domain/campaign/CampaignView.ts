@@ -1,6 +1,6 @@
 import type { Campaign } from './Campaign.js';
 import { unitFor } from './CampaignInventory.js';
-import type { ServerTile, StoredRules } from './Tile.js';
+import { inventoryCapsOf, turnCapsOf, type ServerTile, type StoredRules } from './Tile.js';
 
 const LOG_LIMIT = 20;
 
@@ -45,7 +45,9 @@ function publishedRules(rules: StoredRules): Record<string, unknown> {
     increaseMinesCost: { copper: rules.increaseMinesCost },
     battleEntry: rules.battleEntry === 'fee' ? 'fee' : 'wager',
     marketplace: rules.marketplace,
-    scoreWeights: rules.scoreWeights
+    scoreWeights: rules.scoreWeights,
+    ...turnCapsOf(rules),
+    inventoryCaps: inventoryCapsOf(rules)
   };
   if (rules.battleEntry === 'fee') {
     published.attackFee = { copper: rules.attackFee ?? 0 };

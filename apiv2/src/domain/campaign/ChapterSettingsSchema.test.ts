@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import chapterI from './chapter-i.json';
 import { parseChapterSettings, safeParseChapterFile, safeParseChapterSettings } from './ChapterSettingsSchema.js';
+import { inventoryCapsOf, turnCapsOf } from './Tile.js';
 
 function clone(): any {
   return structuredClone(chapterI);
@@ -23,6 +24,48 @@ function issueFor(value: unknown) {
 describe('ChapterSettingsSchema', () => {
   it('parses the bundled file unchanged', () => {
     expect(parseChapterSettings(chapterI)).toEqual(chapterI);
+  });
+
+  it('rejects a turn cap of 0 and still parses a file that omits the caps', () => {
+    const zero = clone();
+    zero.rules.maxStonePerTurn = 0;
+    expect(issueFor(zero).path).toEqual(['rules', 'maxStonePerTurn']);
+
+    const omitted = clone();
+    delete omitted.rules.maxStonePerTurn;
+    delete omitted.rules.maxScissorsPerTurn;
+    delete omitted.rules.maxPaperPerTurn;
+    expect(parseChapterSettings(omitted).rules.maxStonePerTurn).toBeUndefined();
+    expect(turnCapsOf(omitted.rules)).toEqual({
+      maxStonePerTurn: 9,
+      maxScissorsPerTurn: 4,
+      maxPaperPerTurn: 7
+    });
+    expect(turnCapsOf({ maxStonePerTurn: 2 }).maxStonePerTurn).toBe(2);
+  });
+
+  it('rejects a negative inventory cap and fills a file that omits them', () => {
+    const negative = clone();
+    negative.rules.inventoryCaps.stones = -1;
+    expect(issueFor(negative).path).toEqual(['rules', 'inventoryCaps', 'stones']);
+
+    const omitted = clone();
+    delete omitted.rules.inventoryCaps;
+    expect(parseChapterSettings(omitted).rules.inventoryCaps).toBeUndefined();
+    expect(inventoryCapsOf(omitted.rules)).toEqual({
+      stones: 24,
+      scissors: 24,
+      papers: 24,
+      NA_effect_stone: 8,
+      NA_effect_scissors: 8,
+      NA_effect_papers: 8,
+      NT_effect: 6
+    });
+    expect(inventoryCapsOf({ inventoryCaps: { stones: 0 } })).toMatchObject({
+      stones: 0,
+      scissors: 24,
+      NT_effect: 6
+    });
   });
 
   it('rejects a negative count', () => {

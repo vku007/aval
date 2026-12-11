@@ -26,7 +26,10 @@ export function buildBattleGame(spec: BattleGameSpec, gameId: string, now: numbe
       spec.rounds,
       KindOfGame.Extended,
       new GameLevel(spec.levelName),
-      new CampaignContext(spec.title)
+      new CampaignContext(spec.title),
+      spec.maxStonePerTurn,
+      spec.maxScissorsPerTurn,
+      spec.maxPaperPerTurn
     )
   );
   game.inventories = [

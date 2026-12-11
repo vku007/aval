@@ -258,6 +258,8 @@ function paperPrimeRoute(key) {
 }
 
 heatRegisterComposite('paperPrime', {
+    label: 'Paper Prime',
+    tabs: () => HotMapUiPaperPrime.PROP_TABS,
     create(heatMap, overrides) {
         return new HotMapUiPaperPrime(heatMap, overrides);
     }

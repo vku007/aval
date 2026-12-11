@@ -49,7 +49,10 @@ HeatNode          attach, detach, play, cancelAll, reset, tick
    ├─ HotMapUiPaperPrime  kind hot-map-paper-prime, config paperPrime. One New Paper disk, plus Prime's circle and cycling round
    ├─ HmHorisontalAmountIndicator  kind amount-indicator, config amountIndicator. One heat rect per slot, split across the width
    ├─ HmVerticalAmountIndicator    kind vertical-amount-indicator, config verticalAmountIndicator. One heat rect per slot, split down the height
-   └─ HmVerticalTableAmountIndicator kind vertical-table-amount-indicator, config verticalTableAmountIndicator. The vertical slots split into columns, left to right
+   ├─ HmVerticalTableAmountIndicator kind vertical-table-amount-indicator, config verticalTableAmountIndicator. The vertical slots split into columns, left to right
+   ├─ HmCoin             kind hm-coin, config coin. Circle and one GlistenRound from resources/coin2.json. The round's glisten direction is degrees
+   ├─ HmCoin1            kind hm-coin1, config coin1. Same shape as HmCoin. Defaults from resources/coin1.json
+   └─ HmCoin3            kind hm-coin3, config coin3. Same shape as HmCoin. Defaults from resources/coin3.json
 ```
 
 Aliases to keep: `UiHotBall`, `UiHotRod`, `UiBackHighlighter`, `UiShard`, `UiPointer`, `UiRound`, `UiCircle`, `UiCore`, `UiPrime`, `UiSheet`, `UiNewSheet`, `HotMapUiStone`, `HotMapUiStonePrime`, `HotMapUiScissor`, `HotMapUiScissorsPrime`, `HotMapUiPaper`, `HotMapUiNewPaper`, `HotMapUiPaperPrime`, `HotMapUiCross`, `HorisontalPulse`, `VerticalPulse`, `VictoryPulse`.
@@ -114,6 +117,9 @@ Eases: `linear`, `sine` (in-out), `expOut` (`k = 3`, scaled so `u = 1` lands on 
 | `amountIndicator` | one slot per item, split across the width with a gap. `shape` is `rectangle` or `round` | placed. `setAmount(stored, selected)` heats the stored prefix; the last `selected` of that prefix are hottest; the rest are cold | a role change fades heat over 0.4 s. Slots that stay put are left alone |
 | `verticalAmountIndicator` | the same slots, split down the height | placed. Same `setAmount` roles as `amountIndicator`. `direction` `asc` begins at the top; `desc` begins at the bottom | a role change fades heat over 0.4 s. Slots that stay put are left alone |
 | `verticalTableAmountIndicator` | the vertical slots split into `columns` (default 2), added left to right | placed. Same roles and `direction` as `verticalAmountIndicator`. Index 0 fills the left column first | a role change fades heat over 0.4 s. Slots that stay put are left alone |
+| `coin` | one GlistenRound, plus Prime's circle on the coin center | the round fades in. The circle is placed | the round fades, then detaches. The circle stays |
+| `coin1` | the same circle and one GlistenRound, from resources/coin1.json | the round fades in. The circle is placed | the round fades, then detaches. The circle stays |
+| `coin3` | the same circle and one GlistenRound, from resources/coin3.json | the round fades in. The circle is placed | the round fades, then detaches. The circle stays |
 
 `reveal(count)` adds on a 0.32 s stagger. `clear()` plays each exit 0.32 s apart (`HEAT_COMPOSITE_CLEAR_GAP`, same as `LOCAL_ADVANCED_REMOVE_PAUSE`). `clear({ instant: true })` drops every item. An empty reveal or clear resolves `finished`. `hit` / `break` are group `shake` / `flash` on slot `react`.
 

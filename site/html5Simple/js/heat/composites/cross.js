@@ -51,9 +51,9 @@ function crossExit() {
 }
 
 const HOT_MAP_CROSS_LAYOUT = {
-    highlightTurn: { min: 0, max: 180, step: 5 },
-    shardTurn: { min: 0, max: 180, step: 5 },
-    shardOffset: { min: -180, max: 180, step: 5 }
+    highlightTurn: { min: 0, max: 360, step: 5 },
+    shardTurn: { min: 0, max: 360, step: 5 },
+    shardOffset: { min: -360, max: 360, step: 5 }
 };
 
 const HOT_MAP_CROSS_HL_FIELD = {

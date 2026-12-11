@@ -22,7 +22,7 @@ class UiHotRod extends HeatItem {
             label: 'HEAT',
             rows: [
                 { key: 'isVisible', label: 'VISIBLE', type: 'bool' },
-                { key: 'energy', label: 'LINE HEAT', decimals: 1 }
+                { key: 'energy', label: 'LINE HEAT', decimals: 2 }
             ]
         },
         {

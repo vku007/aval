@@ -103,7 +103,7 @@ Instance fields that are stored and are not all visible:
 | `createdAt`, `updatedAt` | yes |
 | `turnNumber`, `actionPoints` | yes, plus computed `turns` |
 | `inventory` | yes |
-| `rules` (costs, entry, marketplace, score weights, `economyConsumesActionPoint`, `actionPointsPerTurn`) | yes, without the flag names the client does not need. Send `digCost`, `searchCost`, `increaseMinesCost`, `battleEntry`, `attackFee` on a fee chapter, `battleKit` on a wager chapter, `marketplace`, `scoreWeights`. Keep the two flags on the stored rules for the server. |
+| `rules` (costs, entry, marketplace, score weights, turn caps, inventory caps, `economyConsumesActionPoint`, `actionPointsPerTurn`) | yes, without the flag names the client does not need. Send `digCost`, `searchCost`, `increaseMinesCost`, `battleEntry`, `attackFee` on a fee chapter, `battleKit` on a wager chapter, `marketplace`, `scoreWeights`, `maxStonePerTurn`, `maxScissorsPerTurn`, `maxPaperPerTurn`, `inventoryCaps`. A stored run that omits a turn cap publishes 9, 4, or 7 for that gesture. A stored run that omits an inventory cap publishes 24, 24, 24, 8, 8, 8, or 6 for that stack. Keep the two flags on the stored rules for the server. |
 | `tiles` including stashes and garrisons | no. 19 views only. A seen tile includes `garrison` after a loss on that tile |
 | `activeBattle` | `{ gameId, q, r }` or null. `gameId` is null only while the crash window is open; the view then still reports `battle_in_progress` |
 | `resolvedAttacks` | no |
@@ -291,10 +291,12 @@ Success body:
     q: number,
     r: number,
     captured: boolean,
-    reward: { items, currencies } | null,
+    reward: { items, currencies } | null, // what landed; null on a defeat
+    lost?: { items },          // victory reward that did not fit
     spent: { items }
   },
-  found?: { items, currencies }  // search, this response only
+  found?: { items, currencies }, // search, this response only. The stash, not what fit
+  lost?: { items }               // search, this response only, when items did not fit
 }
 ```
 
@@ -310,7 +312,7 @@ Catalog body is the summary in the design's Reads section, not this object. Its 
 | Command on a finished instance | 409 |
 | Stale ETag | 412 |
 | Missing If-Match | 428 |
-| Bad coordinates, not a neighbor, own tile, disabled, unowned dig, kit or cost short, no action point, second use this turn, mines at max, no stash, amount < 1, unpriced buy, `sell` | 400, no write |
+| Bad coordinates, not a neighbor, own tile, disabled, unowned dig, kit or cost short, no action point, second use this turn, mines at max, no stash, amount < 1, unpriced buy, buy past the purse cap (`Not enough room for <item>`), dig yield past the purse cap (`Inventory full`), `sell` | 400, no write |
 | Map command, Buy, or Leave during `activeBattle` | 409 + `gameId` |
 | Autobattle with no open battle, or after a throw exists | 409 |
 | Internal finish while `activeBattle` is set | 409 |
@@ -403,7 +405,7 @@ Tests: UC-5, UC-5b, UC-6, UC-7, UC-8, UC-11, UC-14, UC-15, UC-18, UC-20. Plus em
 - Dig: not dug, `mines >= 1`, pay 4 copper, credit `2 × mines × unit`, set the flag. Mines unchanged.
 - Search: not searched, an unfound stash exists, pay 6 copper, mark the first unfound pile, credit it, set the flag. `found` is on this response only.
 - IncreaseMines: not increased, `mines < maxMines`, pay 6 copper, `mines += 1`, set the flag.
-- Buy: one priced key, `amount >= 1`, copper covers `price × amount`, no partial fill. Silver, gold, and unknown keys are 400. `sell` is 400.
+- Buy: one priced key, `amount >= 1`, copper covers `price × amount`, the purse can hold the whole count, no partial fill. Silver, gold, unknown keys, and a count past the cap are 400. `sell` is 400.
 - When stored `economyConsumesActionPoint` is true, these four spend one point or reject when the point is 0. Chapter I stores false. A unit test uses a hand-built instance with the flag true. No second chapter is registered.
 
 Tests: UC-10, UC-10b. Second dig, search on the camp, search order, upgrade then the next income sees the new mines, capture then the next income is the first pay for that tile, buy during a battle.

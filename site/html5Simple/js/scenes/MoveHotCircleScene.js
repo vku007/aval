@@ -5,6 +5,7 @@
 class MoveHotCircleScene extends Phaser.Scene {
     constructor() {
         super({ key: 'MoveHotCircleScene' });
+        SkinHolder.attach(this, { name: 'MoveHotCircleScene', version: 1, skinned: false });
         console.log('[MoveHotCircleScene] Constructor called');
     }
 
@@ -103,7 +104,7 @@ class MoveHotCircleScene extends Phaser.Scene {
         const heatRows = [
             { key: 'diffusion', label: 'DIFFUSE', decimals: 1 },
             { key: 'cooling', label: 'COOL', decimals: 2 },
-            { key: 'energy', label: 'CIRCLE HEAT', decimals: 1 },
+            { key: 'energy', label: 'CIRCLE HEAT', decimals: 2 },
             { key: 'noiseAmt', label: 'NOISE', decimals: 1 },
             { key: 'noiseGrain', label: 'GRAIN', decimals: 1 },
             { key: 'noiseFlicker', label: 'FLICKER', decimals: 1 }

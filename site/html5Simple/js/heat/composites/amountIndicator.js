@@ -3,16 +3,21 @@
  * Width and height are the outer size in heat cells. Horizontal splits the
  * width; vertical splits the height. The gap aims at 10 cells so diffusion
  * leaves a darker band between neighbors. A caller can pass a smaller aim
- * so the pieces take the rest of the span. The gap shrinks when a slot
- * would be thinner than 4 cells.
+ * so the pieces take the rest of the span. A fit reference above the live
+ * count opens that aim by 1.33 cells for each missing column or row. The gap
+ * shrinks when a slot would be thinner than 4 cells. On an inventory table,
+ * two rows that would sit at that 4-cell bar use a bar of 5, and three rows
+ * use a bar of 3. The leftover height becomes the gap.
  * Index 0 is the start (left, or the end named by direction). Later indexes
  * run toward the other end. Vertical `asc` begins at the top. `desc` begins
  * at the bottom.
  * Slot heat is half of the full ramp: dispensed 0.02, stored 0.225, selected 0.5.
  */
-const AMOUNT_INDICATOR_CAP = 64;
+const AMOUNT_INDICATOR_CAP = 128;
 const AMOUNT_INDICATOR_GAP_AIM = 10;
+const AMOUNT_INDICATOR_FIT_GAP_STEP = 1.33;
 const AMOUNT_INDICATOR_PIECE_MIN = 4;
+const AMOUNT_INDICATOR_ROW_PIECE = { 2: 5, 3: 3 };
 const AMOUNT_INDICATOR_HEAT_DURATION = 0.4;
 const AMOUNT_INDICATOR_COLD = 0.02;
 const AMOUNT_INDICATOR_HOT = 0.225;
@@ -88,7 +93,7 @@ function amountIndicatorGapAim(value) {
     return AMOUNT_INDICATOR_GAP_AIM;
 }
 
-function amountIndicatorMeasure(width, height, count, axis, gapAim) {
+function amountIndicatorMeasure(width, height, count, axis, gapAim, pieceSize) {
     const n = Math.max(0, Math.round(Number(count) || 0));
     const w = Math.max(0, Number(width) || 0);
     const h = Math.max(0, Number(height) || 0);
@@ -116,13 +121,21 @@ function amountIndicatorMeasure(width, height, count, axis, gapAim) {
             gap = Math.min(aim, maxGap);
         } else {
             const thinGap = (span - n) / (n - 1);
-            gap = Math.max(0, Math.min(Math.min(2, aim), thinGap));
+            const thinCap = aim < AMOUNT_INDICATOR_GAP_AIM ? aim : 2;
+            gap = Math.max(0, Math.min(thinCap, thinGap));
         }
     }
     let piece = (span - gap * (n - 1)) / n;
     if (!(piece > 0)) {
         gap = 0;
         piece = pitch;
+    }
+    if (n > 1 && pieceSize > 0 && Math.abs(piece - AMOUNT_INDICATOR_PIECE_MIN) < 1e-6) {
+        const room = span - pieceSize * n;
+        if (room >= 0) {
+            piece = pieceSize;
+            gap = room / (n - 1);
+        }
     }
     const step = piece + gap;
     const first = -span / 2 + piece / 2;
@@ -180,8 +193,8 @@ function layoutAmountTable(group) {
     const count = group.parts.length;
     const columns = Math.max(1, Math.min(count || 1, group.columns || 1));
     const rows = Math.max(1, Math.ceil(count / columns) || 1);
-    const across = amountIndicatorMeasure(group.width, group.height, columns, 'horizontal', group.fitGap);
-    const down = amountIndicatorMeasure(group.width, group.height, rows, 'vertical', group.fitGap);
+    const across = amountIndicatorMeasure(group.width, group.height, columns, 'horizontal', tableFitAim(group, columns, group.fitColumns));
+    const down = amountIndicatorMeasure(group.width, group.height, rows, 'vertical', tableFitAim(group, rows, group.fitRows), tableRowPiece(group, rows));
     const descending = group.direction === 'desc';
     const origin = group.center;
     group.parts.forEach((part, index) => {
@@ -207,4 +220,29 @@ function layoutAmountTable(group) {
         }
     });
     return { columns: columns, rows: rows, across: across, down: down };
+}
+
+function tableRowPiece(group, rows) {
+    if (!group || group.fitRows == null) {
+        return undefined;
+    }
+    return AMOUNT_INDICATOR_ROW_PIECE[rows];
+}
+
+function fitReference(value) {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 1) {
+        return null;
+    }
+    return Math.round(value);
+}
+
+function tableFitAim(group, count, reference) {
+    if (!group || typeof group.fitGap !== 'number' || !Number.isFinite(group.fitGap) || group.fitGap < 0) {
+        return undefined;
+    }
+    const ref = typeof reference === 'number' && Number.isFinite(reference) && reference > 0
+        ? Math.round(reference)
+        : count;
+    const removed = Math.max(0, ref - count);
+    return group.fitGap + removed * AMOUNT_INDICATOR_FIT_GAP_STEP;
 }

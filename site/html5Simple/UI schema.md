@@ -199,7 +199,7 @@ Main menu. Title **Warm Adventure**. Bottom **SKIN** switch: **IN** fills the ba
 
 ## TestsScene
 
-Hub from the menu **UI TESTS** button. Not a play layout. Buttons sit in two columns. Left: **SIMPLE GAME**, **EXTENDED GAME**, **RESULTS**, **OLD UI TESTS**, **BUTTONS**, **SKINNED BUTTON**, **COMPOSITE UI EDITOR**, **TEST INVENTORIES**. Right: **MOVE HOT ROD**, **BACK HIGHLIGHT**, **SHARD**, **ALTER SHEET**, **MOVE HOT CIRCLE**, **BACK**. **SIMPLE GAME** and **EXTENDED GAME** create a match and open that play scene. **RESULTS** opens a finished-match preview; OK returns here. **TEST INVENTORIES** opens the Blitz stage at **390×844** beside an editor for the player and enemy inventory grids.
+Hub from the menu **UI TESTS** button. Not a play layout. Buttons sit in two columns. Left: **SIMPLE GAME**, **EXTENDED GAME**, **RESULTS**, **OLD UI TESTS**, **BUTTONS**, **SKINNED BUTTON**, **COMPOSITE UI EDITOR**. Right: **TEST INVENTORIES**, **MOVE HOT ROD**, **BACK HIGHLIGHT**, **SHARD**, **ALTER SHEET**, **MOVE HOT CIRCLE**, **BACK**. **SIMPLE GAME** and **EXTENDED GAME** create a match and open that play scene. **RESULTS** opens a finished-match preview; OK returns here. **TEST INVENTORIES** opens the Blitz stage at **390×844** beside an editor for the player and enemy inventory grids.
 
 ## OldUiScenes
 

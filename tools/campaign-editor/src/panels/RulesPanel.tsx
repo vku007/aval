@@ -1,5 +1,6 @@
 import { DIG_TURNS, unitFor, type MineProduct } from '@apiv2/domain/campaign/CampaignInventory.js';
 import type { ChapterSettings } from '@apiv2/domain/campaign/ChapterSettingsSchema.js';
+import { inventoryCapsOf, turnCapsOf } from '@apiv2/domain/campaign/Tile.js';
 import { ITEM_KEYS, type InventoryItemKey } from '@apiv2/domain/value-object/GamePlayerInventory.js';
 import { StackEditor, stackWord } from '../components/StackEditor.js';
 import { Checkbox, IntField } from '../components/fields.js';
@@ -17,6 +18,16 @@ const INCOME: readonly { product: MineProduct; word: string }[] = [
   { product: 'copper', word: 'Copper' }
 ];
 
+const INVENTORY_CAPS = [
+  { key: 'stones', label: 'Stones' },
+  { key: 'scissors', label: 'Scissors' },
+  { key: 'papers', label: 'Papers' },
+  { key: 'NA_effect_stone', label: 'Stone NA' },
+  { key: 'NA_effect_scissors', label: 'Scissors NA' },
+  { key: 'NA_effect_papers', label: 'Paper NA' },
+  { key: 'NT_effect', label: 'NT effect' }
+] as const;
+
 const WEIGHTS = [
   { key: 'perVictory', label: 'Per victory' },
   { key: 'turnsPerVictory', label: 'Turns per victory' },
@@ -28,6 +39,8 @@ const WEIGHTS = [
 export function RulesPanel({ settings, onAction }: RulesPanelProps) {
   const rules = settings.rules;
   const entry = rules.battleEntry;
+  const caps = turnCapsOf(rules);
+  const stacks = inventoryCapsOf(rules);
 
   function setCost(key: 'digCost' | 'searchCost' | 'increaseMinesCost', value: number) {
     onAction({ type: 'setRules', patch: { [key]: value } });
@@ -91,6 +104,44 @@ export function RulesPanel({ settings, onAction }: RulesPanelProps) {
         checked={rules.economyConsumesActionPoint}
         onChange={(economyConsumesActionPoint) => onAction({ type: 'setRules', patch: { economyConsumesActionPoint } })}
       />
+      <fieldset class="form-section">
+        <legend>Turn caps</legend>
+        <IntField
+          label="Max stone per turn"
+          value={caps.maxStonePerTurn}
+          min={1}
+          onCommit={(maxStonePerTurn) => onAction({ type: 'setRules', patch: { maxStonePerTurn } })}
+        />
+        <IntField
+          label="Max scissors per turn"
+          value={caps.maxScissorsPerTurn}
+          min={1}
+          onCommit={(maxScissorsPerTurn) => onAction({ type: 'setRules', patch: { maxScissorsPerTurn } })}
+        />
+        <IntField
+          label="Max paper per turn"
+          value={caps.maxPaperPerTurn}
+          min={1}
+          onCommit={(maxPaperPerTurn) => onAction({ type: 'setRules', patch: { maxPaperPerTurn } })}
+        />
+      </fieldset>
+      <fieldset class="form-section">
+        <legend>Inventory caps</legend>
+        {INVENTORY_CAPS.map((row) => (
+          <IntField
+            key={row.key}
+            label={row.label}
+            value={stacks[row.key]}
+            min={0}
+            onCommit={(value) =>
+              onAction({
+                type: 'setRules',
+                patch: { inventoryCaps: { ...stacks, [row.key]: value } }
+              })
+            }
+          />
+        ))}
+      </fieldset>
       <fieldset class="form-section">
         <legend>Score weights</legend>
         {WEIGHTS.map((weight) => (

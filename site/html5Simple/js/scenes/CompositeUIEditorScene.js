@@ -6,6 +6,7 @@
 class CompositeUIEditorScene extends Phaser.Scene {
     constructor() {
         super({ key: 'CompositeUIEditorScene' });
+        SkinHolder.attach(this, { name: 'CompositeUIEditorScene', version: 1, skinned: false });
         console.log('[CompositeUIEditorScene] Constructor called');
     }
 
@@ -52,6 +53,10 @@ class CompositeUIEditorScene extends Phaser.Scene {
         this.stone = new HotMapUiStone(this.heatMap, { name: 'Stone' });
         this.scissor = new HotMapUiScissor(this.heatMap, { name: 'Scissor' });
         this.newPaper = new HotMapUiNewPaper(this.heatMap, { name: 'New Paper' });
+        this.cross = new HotMapUiCross(this.heatMap, {
+            name: 'Cross',
+            center: { col: 100, row: 40 }
+        });
         this.core = new UiCore(this.heatMap, { name: 'Core', centerX: 50, centerY: 48 });
         this.cores.push(this.core);
         this.prime = new UiPrime(this.heatMap, {
@@ -104,7 +109,22 @@ class CompositeUIEditorScene extends Phaser.Scene {
             selected: 2,
             center: { col: 108, row: 148 }
         });
-        this.objects = [this.stone, this.scissor, this.newPaper, this.core, this.prime, this.stonePrime, this.scissorsPrime, this.paperPrime, this.amount, this.verticalAmount, this.tableAmount];
+        this.coin = new HmCoin(this.heatMap, {
+            name: 'Coin',
+            center: { col: 90, row: 96 },
+            animate: false
+        });
+        this.coin1 = new HmCoin1(this.heatMap, {
+            name: 'Coin 1',
+            center: { col: 50, row: 40 },
+            animate: false
+        });
+        this.coin3 = new HmCoin3(this.heatMap, {
+            name: 'Coin 3',
+            center: { col: 130, row: 60 },
+            animate: false
+        });
+        this.objects = [this.stone, this.scissor, this.newPaper, this.cross, this.core, this.prime, this.stonePrime, this.scissorsPrime, this.paperPrime, this.amount, this.verticalAmount, this.tableAmount, this.coin, this.coin1, this.coin3];
         this.selectedObject = this.stone;
         this.stageMarkup = createUiStageMarkup(this, width, height);
         this.menuMarkup = createUiMenuMarkup(this, width, height);

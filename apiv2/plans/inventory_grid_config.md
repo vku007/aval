@@ -29,7 +29,7 @@ Lobby and campaign pass no grid. The tables are built in `create()`, before the 
 
 `HmVerticalTableAmountIndicator` takes `rows` beside `columns`. When `rows` is set, `maxAmount` is `columns * rows` and the parts are rebuilt. Setting either one recomputes that cap. Callers that pass only `maxAmount` keep today's cap, and the editor still derives the row count from it. The composite editor place tab has a ROWS field.
 
-Inventory tables set `fitGap: 2`. `layoutAmountTable` passes that into `amountIndicatorMeasure` instead of the shared 10-cell gap aim, so the pieces take the rest of the frame. The editor Amount Table does not set `fitGap`.
+Inventory tables set `fitGap: 2` plus the default column and row counts as the gap reference. At that default the aim stays 2 cells, so the pieces take the rest of the frame. Each column or row below its own default adds 1.33 heat cells to that axis. When that still pins the bar to 4 cells, two rows use a bar of 5 and three rows use a bar of 3. The editor Amount Table does not set `fitGap`.
 
 Frame geometry is unchanged. The items slice, the 24% NA slice, and the Core frame stay. Band shares stay 0.075. A denser grid draws smaller marks in the same frame.
 
@@ -39,4 +39,4 @@ Frame geometry is unchanged. The items slice, the 24% NA slice, and the Core fra
 
 - Default item tables are 4 columns, 6 rows, cap 24. NA stays 8. Core stays 6.
 - A scene init can give the player one item grid and the enemy another. Omitted NA and Core tables stay on the default. A bad table falls back.
-- An inventory table with `fitGap: 2` and two columns fills its width with a 2-cell gap. A table without `fitGap` still aims at a 10-cell gap.
+- An inventory table with `fitGap: 2` and no reference fills its width with a 2-cell gap. Two columns against a reference of four open that gap to 4.66. A table without `fitGap` still aims at a 10-cell gap.

@@ -341,7 +341,7 @@ class HotMapUiNewPaper extends HotMapUiComposite {
             this.items.forEach((item) => this.writeField(item, key, this.sheetInit[key]));
             return this.sheetInit[key];
         }
-        this.sheetInit[key] = clampNewSheetSpec(key, this.sheetInit[key] + dir * spec.step);
+        this.sheetInit[key] = clampNewSheetSpec(key, stepEditorValue(key, spec, this.sheetInit[key], dir));
         this.items.forEach((item) => this.writeField(item, key, this.sheetInit[key]));
         return this.sheetInit[key];
     }
@@ -487,7 +487,7 @@ const HOT_MAP_NEW_PAPER_KEYS = [
     'ballCount', 'ballPhase', 'ballSpeed', 'ballRadius', 'ballSize', 'ballHeat'
 ];
 
-const HOT_MAP_NEW_PAPER_DISTANCE = { min: -120, max: 120, step: 2 };
+const HOT_MAP_NEW_PAPER_DISTANCE = { min: -240, max: 240, step: 2 };
 
 const HOT_MAP_NEW_PAPER_PRESET = {
     name: 'New Paper',
@@ -521,13 +521,13 @@ const HOT_MAP_NEW_PAPER_PRESET = {
     }
 };
 
-const HOT_MAP_NEW_PAPER_GAIN = { min: 0, max: 100, step: 1 };
+const HOT_MAP_NEW_PAPER_GAIN = { min: 0, max: 200, step: 1 };
 
 const HOT_MAP_NEW_PAPER_DRAMA_SCALE = 3;
 
-const HOT_MAP_NEW_PAPER_DRAMA_SPEED = { min: 10, max: 2000, step: 10 };
+const HOT_MAP_NEW_PAPER_DRAMA_SPEED = { min: 10, max: 4000, step: 10 };
 
-const HOT_MAP_NEW_PAPER_DRAMA_SHIFT = { min: 0, max: 160, step: 1 };
+const HOT_MAP_NEW_PAPER_DRAMA_SHIFT = { min: 0, max: 320, step: 1 };
 
 const HOT_MAP_NEW_PAPER_DRAMA_KEYS = {
     dramaHeatSpeed: HOT_MAP_NEW_PAPER_DRAMA_SPEED,
@@ -555,6 +555,8 @@ function hotMapNewPaperScaled(specName, base, index, gain) {
 }
 
 heatRegisterComposite('diskStack', {
+    label: 'Disk Stack',
+    tabs: () => HotMapUiNewPaper.PROP_TABS,
     create(heatMap, overrides) {
         return new HotMapUiNewPaper(heatMap, overrides);
     }

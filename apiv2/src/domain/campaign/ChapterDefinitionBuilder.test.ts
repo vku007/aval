@@ -34,11 +34,12 @@ describe('ChapterDefinitionBuilder', () => {
 
   it('resolves the effective reward', () => {
     const settings = bundled();
-    const easy = settings.tiles.find(tile => tile.difficulty === 'easy' && tile.reward === undefined);
-    if (!easy) {
-      throw new Error('expected an easy tile without a reward');
+    const base = settings.tiles.find(tile => tile.product === 'stones' && tile.difficulty === 'normal');
+    if (!base) {
+      throw new Error('expected a stone tile');
     }
-    expect(effectiveReward(settings, easy)).toEqual(settings.easyRewards[easy.product]);
+    const easy = { ...base, difficulty: 'easy' as const, reward: undefined, owner: undefined };
+    expect(effectiveReward(settings, easy)).toEqual(settings.easyRewards.stones);
 
     const normal = { ...easy, difficulty: 'normal' as const };
     expect(effectiveReward(settings, normal)).toEqual({ items: {}, currencies: {} });
@@ -53,12 +54,13 @@ describe('ChapterDefinitionBuilder', () => {
   it('uses the difficulty rounds and skips an owned tile', () => {
     const settings = bundled();
     const owned = settings.tiles.find(tile => tile.owner === 'player');
-    const hard = settings.tiles.find(tile => tile.difficulty === 'hard');
-    if (!owned || !hard) {
-      throw new Error('expected an owned tile and a hard tile');
+    const normal = settings.tiles.find(tile => tile.difficulty === 'normal');
+    if (!owned || !normal) {
+      throw new Error('expected an owned tile and a normal tile');
     }
     expect(tileRounds(settings, owned)).toBeNull();
-    expect(tileRounds(settings, hard)).toBe(settings.rounds.hard);
+    expect(tileRounds(settings, normal)).toBe(settings.rounds.normal);
+    expect(tileRounds(settings, { ...normal, difficulty: 'hard' })).toBe(settings.rounds.hard);
   });
 
   it('builds an unavailable tile as a disabled wall', () => {
@@ -80,9 +82,9 @@ describe('ChapterDefinitionBuilder', () => {
     expect(tile).toMatchObject({
       enabled: false,
       owner: null,
-      revealed: true,
+      revealed: false,
       objective: false,
-      product: 'papers',
+      product: 'copper',
       mines: 0,
       maxMines: 0,
       stashes: [],

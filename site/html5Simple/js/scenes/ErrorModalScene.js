@@ -5,6 +5,7 @@
 class ErrorModalScene extends Phaser.Scene {
     constructor() {
         super({ key: 'ErrorModalScene' });
+        SkinHolder.attach(this, { name: 'ErrorModalScene', version: 1, skinned: false });
     }
 
     init(data) {

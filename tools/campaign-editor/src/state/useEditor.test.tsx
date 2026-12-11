@@ -96,7 +96,7 @@ describe('useEditor', () => {
     saveDraft(draft);
     render(<Harness />);
 
-    expect(screen.getByTestId('title').textContent).toBe('Chapter I');
+    expect(screen.getByTestId('title').textContent).toBe('Chapter I .4');
     expect(loadDraft()?.doc.rules.marketplace.stones).toBe(4);
     expect(screen.getByTestId('version').textContent).toBe('0');
 
@@ -119,8 +119,8 @@ describe('useEditor', () => {
     expect(campMines(loadDraft()!.doc)).toBe(3);
 
     fireEvent.click(screen.getByRole('button', { name: 'Load bundled' }));
-    expect(screen.getByTestId('mines').textContent).toBe('1');
-    expect(campMines(loadDraft()!.doc)).toBe(1);
+    expect(screen.getByTestId('mines').textContent).toBe('0');
+    expect(campMines(loadDraft()!.doc)).toBe(0);
     expect(screen.getByTestId('source').textContent).toBe('bundled');
   });
 
@@ -129,7 +129,7 @@ describe('useEditor', () => {
     saveDraft(draft);
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'Edit mines' }));
-    expect(loadDraft()?.doc.title).toBe('Chapter I');
+    expect(loadDraft()?.doc.title).toBe('Chapter I .4');
     expect(campMines(loadDraft()!.doc)).toBe(3);
     expect(loadDraft()?.baseline.rules.marketplace.stones).toBe(3);
   });
@@ -147,8 +147,8 @@ describe('useEditor', () => {
     field.remove();
 
     fireEvent.keyDown(document.body, { key: 'z', metaKey: true });
-    expect(screen.getByTestId('mines').textContent).toBe('1');
-    expect(campMines(loadDraft()!.doc)).toBe(1);
+    expect(screen.getByTestId('mines').textContent).toBe('0');
+    expect(campMines(loadDraft()!.doc)).toBe(0);
 
     fireEvent.keyDown(document.body, { key: 'Z', metaKey: true, shiftKey: true });
     expect(screen.getByTestId('mines').textContent).toBe('3');
@@ -157,7 +157,7 @@ describe('useEditor', () => {
     expect(screen.getByTestId('mines').textContent).toBe('3');
 
     fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
-    expect(screen.getByTestId('mines').textContent).toBe('1');
+    expect(screen.getByTestId('mines').textContent).toBe('0');
     fireEvent.keyDown(document.body, { key: 'Z', ctrlKey: true, shiftKey: true });
     expect(screen.getByTestId('mines').textContent).toBe('3');
   });

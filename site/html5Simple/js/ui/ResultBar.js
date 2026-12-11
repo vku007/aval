@@ -29,6 +29,13 @@
  * scissors NEG and paper NEG effects.
  * CoreResultBar is the same shape. Its picture is a core of four balls, scaled
  * like HmSkinnedCoreButton, counted from spent NT effects.
+ * CopperCoinResultBar is the same shape. Its picture is an HmCoin, scaled
+ * like the prime ring, used for copper instead of the coin glyph.
+ * SilverCoinResultBar is the same shape. Its picture is an HmCoin1, scaled
+ * like the prime ring. The finished picture keeps only brightness, so it
+ * becomes white and gray.
+ * GoldCoinResultBar is the same shape. Its picture is an HmCoin3, scaled
+ * like the prime ring, used for gold instead of the coin glyph.
  */
 const RESULT_BAR_HEAT = 0.1;
 const RESULT_BAR_DURATION = 3;
@@ -460,6 +467,235 @@ class CoreResultBar extends StonesResultBar {
         }
         hmSeatCoreBalls(this.stone);
     }
+}
+
+class CopperCoinResultBar extends StonesResultBar {
+    composeMark(field) {
+        const scale = (HM_SKINNED_HEAT_SIZE / 2) / 48;
+        this.stone = createComposite('coin', this.stoneMap, {
+            name: 'Copper',
+            animate: false,
+            center: {
+                col: (field.cols - 1) / 2,
+                row: (field.rows - 1) / 2
+            }
+        });
+        hmFitCoreLengths(this.stone, scale);
+        const item = this.stone.item ? this.stone.item.serialize() : null;
+        if (!item) {
+            return;
+        }
+        hmScaleCorePose(item.from, ['radius'], scale);
+        hmScaleCorePose(item.to, ['radius'], scale);
+        this.stone.item.applySerialized(item);
+    }
+}
+
+class SilverCoinResultBar extends StonesResultBar {
+    composeMark(field) {
+        const scale = (HM_SKINNED_HEAT_SIZE / 2) / 48;
+        this.stone = createComposite('coin1', this.stoneMap, {
+            name: 'Silver',
+            animate: false,
+            center: {
+                col: (field.cols - 1) / 2,
+                row: (field.rows - 1) / 2
+            }
+        });
+        hmFitCoreLengths(this.stone, scale);
+        const item = this.stone.item ? this.stone.item.serialize() : null;
+        if (!item) {
+            return;
+        }
+        hmScaleCorePose(item.from, ['radius'], scale);
+        hmScaleCorePose(item.to, ['radius'], scale);
+        this.stone.item.applySerialized(item);
+    }
+}
+
+SilverCoinResultBar.pictureFilter = 'brightness';
+
+class GoldCoinResultBar extends StonesResultBar {
+    composeMark(field) {
+        const scale = (HM_SKINNED_HEAT_SIZE / 2) / 48;
+        this.stone = createComposite('coin3', this.stoneMap, {
+            name: 'Gold',
+            animate: false,
+            center: {
+                col: (field.cols - 1) / 2,
+                row: (field.rows - 1) / 2
+            }
+        });
+        hmFitCoreLengths(this.stone, scale);
+        const item = this.stone.item ? this.stone.item.serialize() : null;
+        if (!item) {
+            return;
+        }
+        hmScaleCorePose(item.from, ['radius'], scale);
+        hmScaleCorePose(item.to, ['radius'], scale);
+        this.stone.item.applySerialized(item);
+    }
+}
+
+const RESULT_RESOURCE_BARS = {
+    stones: StonesResultBar,
+    scissors: ScissorsResultBar,
+    papers: PaperResultBar,
+    NA_effect_stone: StonePrimeResultBar,
+    NA_effect_scissors: ScissorsPrimeResultBar,
+    NA_effect_papers: PaperPrimeResultBar,
+    NT_effect: CoreResultBar,
+    copper: CopperCoinResultBar,
+    silver: SilverCoinResultBar,
+    gold: GoldCoinResultBar
+};
+
+/**
+ * One outcome-scene resource picture, drawn into a smaller circle.
+ * The heat field and the composite match that scene's bar. Only the
+ * displayed size changes.
+ */
+class ResultResourcePicture {
+    static supports(kind) {
+        return !!RESULT_RESOURCE_BARS[kind];
+    }
+
+    constructor(scene, kind, x, y, size) {
+        this.scene = scene;
+        this.kind = kind;
+        this.size = size;
+        this.stoneMap = null;
+        this.stone = null;
+        this.stoneImage = null;
+        this.stoneCanvas = null;
+        this.stoneKey = '';
+        this.image = null;
+        this.install(x, y);
+    }
+
+    install(x, y) {
+        const scene = this.scene;
+        const source = HM_SKINNED_HEAT_SIZE;
+        STONES_RESULT_SEQ += 1;
+        this.stoneMap = new UiHeatMap(scene, {
+            x: 0,
+            y: 0,
+            width: source,
+            height: source
+        }, {
+            interactive: false,
+            cellPx: 1,
+            present: false,
+            minCols: 1,
+            minRows: 1
+        });
+        if (typeof applyCompositeHeatMapDefault === 'function') {
+            applyCompositeHeatMapDefault({
+                heatMap: this.stoneMap,
+                cache: scene.cache
+            });
+        }
+        const field = this.stoneMap.field;
+        if (field.view) {
+            field.view.setVisible(false);
+        }
+        const Bar = RESULT_RESOURCE_BARS[this.kind];
+        Bar.prototype.composeMark.call(this, field);
+        const size = this.size;
+        this.stoneKey = `shop-resource-${STONES_RESULT_SEQ}`;
+        this.stoneCanvas = uiStageButtonFaceCanvas(scene, this.stoneKey, size, size);
+        this.image = scene.add.image(x, y, this.stoneKey).setOrigin(0, 0);
+        this.image.setDisplaySize(size, size);
+        this.paint(0, 16);
+        this.place(x, y);
+    }
+
+    place(x, y) {
+        const image = this.image;
+        if (!image || !image.scene) {
+            return;
+        }
+        image.setPosition(x, y);
+        image.setDisplaySize(this.size, this.size);
+        image.scene.children.bringToTop(image);
+    }
+
+    update(time, delta) {
+        this.paint(time, delta);
+    }
+
+    paint(time, delta) {
+        const map = this.stoneMap;
+        if (!map) {
+            return;
+        }
+        map.update(time, delta);
+        const field = map.field;
+        const src = field && field.painted !== false && field.ctx ? field.ctx.canvas : null;
+        const canvas = this.stoneCanvas;
+        if (!src || !canvas) {
+            return;
+        }
+        const size = this.size;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, size, size);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(src, 0, 0, size, size);
+        ctx.restore();
+        if (resultResourcePictureFilter(this.kind) === 'brightness') {
+            const image = ctx.getImageData(0, 0, size, size);
+            resultPictureKeepBrightness(image.data);
+            ctx.putImageData(image, 0, 0);
+        }
+        const texture = this.scene.textures.get(this.stoneKey);
+        if (texture && typeof texture.refresh === 'function') {
+            texture.refresh();
+        }
+    }
+
+    destroy() {
+        const image = this.image;
+        this.image = null;
+        if (image && image.scene && image.destroy) {
+            image.destroy();
+        }
+        const map = this.stoneMap;
+        const scene = this.scene;
+        const key = this.stoneKey;
+        this.stoneMap = null;
+        this.stone = null;
+        this.stoneCanvas = null;
+        if (map && map.field && !map.field.destroyed && typeof map.field.destroy === 'function') {
+            map.field.destroy();
+        }
+        if (scene && scene.textures && key && scene.textures.exists(key)) {
+            scene.textures.remove(key);
+        }
+    }
+}
+
+function resultResourcePictureFilter(kind) {
+    const Bar = RESULT_RESOURCE_BARS[kind];
+    return Bar && Bar.pictureFilter;
+}
+
+/**
+ * Drop hue. Each pixel's red, green, and blue become its brightness.
+ * Alpha stays, so the circle's clear corners stay clear.
+ */
+function resultPictureKeepBrightness(data) {
+    for (let i = 0; i < data.length; i += 4) {
+        const brightness = Math.round(
+            data[i] * 0.2126 + data[i + 1] * 0.7152 + data[i + 2] * 0.0722
+        );
+        data[i] = brightness;
+        data[i + 1] = brightness;
+        data[i + 2] = brightness;
+    }
+    return data;
 }
 
 function resultBarCaptionText(value) {

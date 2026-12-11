@@ -32,8 +32,8 @@ class UiShard extends HeatItem {
                 { key: 'fromHeight', label: 'HEIGHT', decimals: 0 },
                 { key: 'fromAngle', label: 'ANGLE', decimals: 0 },
                 { key: 'fromSkew', label: 'SKEW', decimals: 0 },
-                { key: 'fromShapeHeat', label: 'SHAPE', decimals: 1 },
-                { key: 'fromHeat', label: 'HEAT', decimals: 1 },
+                { key: 'fromShapeHeat', label: 'SHAPE', decimals: 2 },
+                { key: 'fromHeat', label: 'HEAT', decimals: 2 },
                 { key: 'fromGlisten', label: 'GLISTEN', decimals: 0 }
             ]
         },
@@ -45,8 +45,8 @@ class UiShard extends HeatItem {
                 { key: 'toHeight', label: 'HEIGHT', decimals: 0 },
                 { key: 'toAngle', label: 'ANGLE', decimals: 0 },
                 { key: 'toSkew', label: 'SKEW', decimals: 0 },
-                { key: 'toShapeHeat', label: 'SHAPE', decimals: 1 },
-                { key: 'toHeat', label: 'HEAT', decimals: 1 },
+                { key: 'toShapeHeat', label: 'SHAPE', decimals: 2 },
+                { key: 'toHeat', label: 'HEAT', decimals: 2 },
                 { key: 'toGlisten', label: 'GLISTEN', decimals: 0 }
             ]
         }
@@ -63,6 +63,9 @@ class UiShard extends HeatItem {
         this.heatMap = heatMap;
         this.scene = heatMap.scene;
         this.emitter = createBackHighlightEmitterState(heatMap.field, opts);
+        fillShardPose(this.emitter.from);
+        fillShardPose(this.emitter.to);
+        this.emitter.current = copyBackHighlightPose(this.emitter.from);
         this.bindBehaviour('highlighters', this.emitter);
         this.loops = this.emitter.loops;
         heatMap.addHighlighter(this.emitter);
@@ -88,16 +91,16 @@ class UiShard extends HeatItem {
             fromHeight: emitter.from.height,
             fromAngle: emitter.from.angle,
             fromSkew: emitter.from.skew,
-            fromShapeHeat: emitter.from.shapeHeat,
+            fromShapeHeat: shardPoseNumber(emitter.from.shapeHeat),
             fromHeat: emitter.from.heat,
-            fromGlisten: emitter.from.glisten,
+            fromGlisten: shardPoseNumber(emitter.from.glisten),
             toWidth: emitter.to.width,
             toHeight: emitter.to.height,
             toAngle: emitter.to.angle,
             toSkew: emitter.to.skew,
-            toShapeHeat: emitter.to.shapeHeat,
+            toShapeHeat: shardPoseNumber(emitter.to.shapeHeat),
             toHeat: emitter.to.heat,
-            toGlisten: emitter.to.glisten
+            toGlisten: shardPoseNumber(emitter.to.glisten)
         });
     }
 
@@ -109,7 +112,19 @@ class UiShard extends HeatItem {
         if (key === 'centerX' || key === 'centerY') {
             return this.nudgeCenter(key === 'centerX' ? 'col' : 'row', dir);
         }
+        this.repairShardPose(key);
         return this.emitter.nudgeParam(key, dir);
+    }
+
+    repairShardPose(key) {
+        const poseKey = typeof BACK_HIGHLIGHT_POSE_KEYS === 'undefined' ? null : BACK_HIGHLIGHT_POSE_KEYS[key];
+        if (!poseKey) {
+            return;
+        }
+        const pose = this.emitter[poseKey.group];
+        if (pose && !Number.isFinite(pose[poseKey.prop])) {
+            pose[poseKey.prop] = 0;
+        }
     }
 
     nudgeCenter(axis, dir) {
@@ -182,4 +197,20 @@ class UiShard extends HeatItem {
     retarget(cell) {
         this.emitter.retarget(cell);
     }
+}
+
+function fillShardPose(pose) {
+    if (!pose) {
+        return;
+    }
+    if (!Number.isFinite(pose.shapeHeat)) {
+        pose.shapeHeat = 0;
+    }
+    if (!Number.isFinite(pose.glisten)) {
+        pose.glisten = 0;
+    }
+}
+
+function shardPoseNumber(value) {
+    return Number.isFinite(value) ? value : 0;
 }

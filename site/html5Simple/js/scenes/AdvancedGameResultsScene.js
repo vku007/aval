@@ -6,21 +6,30 @@
 class AdvancedGameResultsScene extends Phaser.Scene {
     constructor() {
         super({ key: 'AdvancedGameResultsScene' });
+        SkinHolder.attach(this, { name: 'AdvancedGameResultsScene', version: 1, skinned: false });
     }
 
     init(data) {
         exitTestsCanvas(this);
+        this.isSkinned = isUiSkinOn();
         this.gameData = data && data.gameData ? data.gameData : null;
         this.returnTo = data && data.returnTo ? data.returnTo : 'MenuScene';
         this._leaving = false;
     }
 
+    preload() {
+        this.skinHolder.preload(this);
+    }
+
     create() {
         exitTestsCanvas(this);
+        this.events.once('shutdown', () => {
+            if (this.skinHolder) this.skinHolder.release();
+        });
+        this.skinHolder.read(this);
         fxEnter(this);
         const width = this.cameras.main.width;
         const height = this.cameras.main.height;
-        this.skinHost = null;
         this.skinLabels = [];
         this.skinValues = [];
         this.resultButtons = [];
@@ -39,7 +48,7 @@ class AdvancedGameResultsScene extends Phaser.Scene {
             title.setFont(`${titleSize}px monospace`);
         }
         this.skinValues.push(title);
-        styleUiSkinText(title, isUiSkinOn());
+        styleUiSkinText(title, this.isSkinned);
 
         this.resultBar = new RoundsResultBar(this, width / 2, 0, {
             endLeftValue: summary.playerScore,
@@ -76,7 +85,7 @@ class AdvancedGameResultsScene extends Phaser.Scene {
         this.resultBars().forEach((bar) => {
             if (bar.captionText) {
                 this.skinLabels.push(bar.captionText);
-                this.styleResultLabel(bar.captionText, isUiSkinOn());
+                this.styleResultLabel(bar.captionText, this.isSkinned);
             }
         });
         const y = this.placeResultBars(title);
@@ -89,7 +98,7 @@ class AdvancedGameResultsScene extends Phaser.Scene {
         const maxBtnY = skinY - skinH / 2 - 16 - btnH / 2;
         const btnY = Math.min(Math.max(y + 12 + btnH / 2, height * 0.72), maxBtnY);
         this.resultButtons.push(this.createOkButton(width / 2, btnY));
-        this.setResultsSkin(isUiSkinOn());
+        this.setResultsSkin(this.isSkinned);
     }
 
     resultBars() {
@@ -122,33 +131,37 @@ class AdvancedGameResultsScene extends Phaser.Scene {
 
     update(time, delta) {
         this.resultBars().forEach((bar) => bar.update(time, delta));
-        if (this.skinHost && isUiSkinOn()) {
-            this.skinHost.update(time, delta);
+        if (this.isSkinned && this.skinHolder) {
+            this.skinHolder.update(time, delta);
         }
     }
 
     setResultsSkin(on) {
-        if (on) {
+        this.isSkinned = !!on;
+        const holder = this.skinHolder;
+        if (this.isSkinned) {
             if (!this.resultsSkinLive()) {
-                if (this.skinHost) {
-                    this.skinHost.setVisible(false);
-                    this.skinHost = null;
-                }
-                const width = this.cameras.main.width;
-                const height = this.cameras.main.height;
-                this.skinHost = mountUiSkin(this, { x: 0, y: 0, width, height }, { highlighters: false });
+                if (holder.mounted) holder.release();
+                const mounted = holder.mount(this, {
+                    x: 0,
+                    y: 0,
+                    width: this.cameras.main.width,
+                    height: this.cameras.main.height
+                });
+                if (mounted && !Array.isArray(mounted.highlighters)) mounted.highlighters = [];
+            } else {
+                holder.setVisible(true);
             }
-            if (this.skinHost) {
-                this.skinHost.setVisible(true);
+            if (holder.mounted) {
                 this.linkOkHighlight();
                 this.linkResultBarHighlight();
             }
-        } else if (this.skinHost) {
-            this.skinHost.setVisible(false);
+        } else if (holder.mounted) {
+            holder.setVisible(false);
         }
-        (this.skinLabels || []).forEach((text) => this.styleResultLabel(text, on));
-        (this.skinValues || []).forEach((text) => styleUiSkinText(text, on));
-        (this.resultButtons || []).forEach((btn) => styleUiSkinMenuButton(this, btn, on));
+        (this.skinLabels || []).forEach((text) => this.styleResultLabel(text, this.isSkinned));
+        (this.skinValues || []).forEach((text) => styleUiSkinText(text, this.isSkinned));
+        (this.resultButtons || []).forEach((btn) => styleUiSkinMenuButton(this, btn, this.isSkinned));
     }
 
     styleResultLabel(text, on) {
@@ -166,10 +179,11 @@ class AdvancedGameResultsScene extends Phaser.Scene {
     }
 
     linkResultBarHighlight() {
-        const host = this.skinHost;
+        const host = this.skinHolder && this.skinHolder.mounted;
         if (!host || !host.heatMap) {
             return;
         }
+        if (!Array.isArray(host.highlighters)) host.highlighters = [];
         this.resultBars().forEach((bar) => {
             if (!bar) {
                 return;
@@ -184,11 +198,12 @@ class AdvancedGameResultsScene extends Phaser.Scene {
     }
 
     linkOkHighlight() {
-        const host = this.skinHost;
+        const host = this.skinHolder && this.skinHolder.mounted;
         const btn = (this.resultButtons || [])[0];
         if (!host || !host.heatMap || !btn) {
             return;
         }
+        if (!Array.isArray(host.highlighters)) host.highlighters = [];
         let highlight = btn.menuHighlight;
         if (!highlight || !heatMapOwns(host.heatMap, highlight)) {
             highlight = createResultsOkHighlight(host.heatMap, btn);
@@ -208,12 +223,10 @@ class AdvancedGameResultsScene extends Phaser.Scene {
     }
 
     resultsSkinLive() {
-        const host = this.skinHost;
-        if (!host || !host.heatMap || host.heatMap.scene !== this) {
-            return false;
-        }
-        const lists = [host.balls, host.rods, host.highlighters];
-        return lists.every((list) => (list || []).every((item) => heatMapOwns(host.heatMap, item)));
+        const mounted = this.skinHolder && this.skinHolder.mounted;
+        const heatMap = mounted && mounted.heatMap;
+        const field = heatMap && heatMap.field;
+        return !!(heatMap && field && !field.destroyed && heatMap.scene === this);
     }
 
     resultTitle(summary) {

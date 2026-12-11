@@ -4,14 +4,14 @@
  * its rectangle. The disk is round: radius is the only size.
  */
 const ROUND_FIELD_SPECS = {
-    speed: { min: 0.2, max: 8, step: 0.2 },
-    delay: { min: 0, max: 4, step: 0.1 },
-    gap: { min: 0, max: 4, step: 0.1 }
+    speed: { min: 0.1, max: 16, step: 0.2 },
+    delay: { min: 0, max: 20, step: 0.1 },
+    gap: { min: 0, max: 20, step: 0.1 }
 };
 
 const ROUND_POSE_SPECS = {
-    radius: { min: 4, max: 160, step: 2 },
-    heat: { min: 0, max: 3, step: 0.01 }
+    radius: { min: 4, max: 320, step: 2 },
+    heat: { min: 0.02, max: 6, step: 0.02 }
 };
 
 const ROUND_POSE_KEYS = {
@@ -146,13 +146,13 @@ function createRoundEmitterState(field, options) {
             const poseKey = ROUND_POSE_KEYS[name];
             if (poseKey) {
                 const spec = ROUND_POSE_SPECS[poseKey.prop];
-                return emitter.setParam(name, emitter[poseKey.group][poseKey.prop] + dir * spec.step);
+                return emitter.setParam(name, stepEditorValue(poseKey.prop, spec, emitter[poseKey.group][poseKey.prop], dir));
             }
             const spec = ROUND_FIELD_SPECS[name];
             if (!spec) {
                 return params[name];
             }
-            return emitter.setParam(name, params[name] + dir * spec.step);
+            return emitter.setParam(name, stepEditorValue(name, spec, params[name], dir));
         },
         setCenter: (point) => {
             const next = clampHotRodPoint(emitter, point);
@@ -185,5 +185,171 @@ function createRoundEmitterState(field, options) {
     };
     emitter.pose = new PoseCycle(emitter);
     emitter.loops = [emitter.pose];
+    return emitter;
+}
+
+const GLISTEN_ROUND_FIELD_SPECS = {
+    glistenSpeed: { min: 0.1, max: 16, step: 0.2 },
+    glistenDelay: { min: 0, max: 20, step: 0.1 },
+    glistenPower: { min: 0, max: 6, step: 0.1 },
+    direction: { min: 0, max: 690, step: 15 }
+};
+
+function wrapGlistenDirection(value) {
+    const turns = Number(value);
+    if (!Number.isFinite(turns)) {
+        return 0;
+    }
+    const stepped = Math.round(turns / GLISTEN_ROUND_FIELD_SPECS.direction.step) * GLISTEN_ROUND_FIELD_SPECS.direction.step;
+    return ((stepped % 360) + 360) % 360;
+}
+
+function glistenRoundWeight(dx, dy, radius) {
+    const edge = BACK_HIGHLIGHT_EDGE;
+    const d2 = dx * dx + dy * dy;
+    const reach = radius + edge + 1;
+    if (d2 > reach * reach) {
+        return 0;
+    }
+    const inner = radius > 1 ? radius - 1 : 0;
+    if (!(inner > 0) || d2 >= inner * inner) {
+        const outside = Math.max(0, Math.hypot(dx, dy) - radius);
+        if (outside > edge) {
+            return 0;
+        }
+        if (outside > 0) {
+            const fall = outside / edge;
+            return Math.exp(-fall * fall * 3);
+        }
+    }
+    return 1;
+}
+
+/**
+ * Bright band across a filled round. direction is degrees: 0 sweeps left to
+ * right, and larger values turn that heading clockwise on the screen.
+ */
+function stampGlistenRoundBand(grid, cols, rows, center, pose, shine) {
+    const power = shine && shine.glisten != null ? Math.max(0, shine.power || 0) : 0;
+    if (power <= 0) {
+        return;
+    }
+    const radius = Math.max(0.5, pose.radius || 0);
+    const edge = BACK_HIGHLIGHT_EDGE;
+    const reach = radius + edge + 1;
+    const x0 = Math.max(0, Math.floor(center.col - reach));
+    const x1 = Math.min(cols - 1, Math.ceil(center.col + reach));
+    const y0 = Math.max(0, Math.floor(center.row - reach));
+    const y1 = Math.min(rows - 1, Math.ceil(center.row + reach));
+    const phase = Math.max(0, Math.min(100, shine.glisten)) / 100;
+    const rad = ((shine.direction || 0) * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    for (let y = y0; y <= y1; y++) {
+        const dy = y - center.row;
+        const base = y * cols;
+        for (let x = x0; x <= x1; x++) {
+            const dx = x - center.col;
+            const w = glistenRoundWeight(dx, dy, radius);
+            if (w <= 0) {
+                continue;
+            }
+            const along = dx * cos + dy * sin;
+            const amount = backHighlightGlistenBand(along, radius, phase) * w * power;
+            if (amount <= 0) {
+                continue;
+            }
+            const i = base + x;
+            grid[i] = Math.min(1, grid[i] + amount * (1 - grid[i]));
+        }
+    }
+}
+
+function createGlistenRoundEmitterState(field, options) {
+    const opts = options || {};
+    const raw = opts.params || {};
+    const emitter = createRoundEmitterState(field, opts);
+    emitter.kind = 'glisten-round';
+    emitter.glistenOn = opts.glistenOn !== false;
+    emitter.glisten = typeof opts.glisten === 'number' ? opts.glisten : 0;
+    emitter.glistenPhase = opts.glistenPhase === 'gap' ? 'gap' : 'run';
+    emitter.glistenWait = typeof opts.glistenWait === 'number' ? opts.glistenWait : 0;
+    emitter.direction = wrapGlistenDirection(opts.direction != null ? opts.direction : 0);
+    emitter.params.glistenSpeed = clampBackHighlightSpec(
+        GLISTEN_ROUND_FIELD_SPECS,
+        'glistenSpeed',
+        raw.glistenSpeed != null ? raw.glistenSpeed : 0.8
+    );
+    emitter.params.glistenDelay = clampBackHighlightSpec(
+        GLISTEN_ROUND_FIELD_SPECS,
+        'glistenDelay',
+        raw.glistenDelay != null ? raw.glistenDelay : 0.4
+    );
+    emitter.params.glistenPower = clampBackHighlightSpec(
+        GLISTEN_ROUND_FIELD_SPECS,
+        'glistenPower',
+        raw.glistenPower != null ? raw.glistenPower : 1
+    );
+    const setRoundParam = emitter.setParam;
+    const nudgeRoundParam = emitter.nudgeParam;
+    emitter.setParam = (name, value) => {
+        if (name === 'glistenOn') {
+            emitter.glistenOn = !!value;
+            return emitter.glistenOn;
+        }
+        if (name === 'direction') {
+            emitter.direction = wrapGlistenDirection(value);
+            return emitter.direction;
+        }
+        if (GLISTEN_ROUND_FIELD_SPECS[name] && name !== 'direction') {
+            emitter.params[name] = clampBackHighlightSpec(GLISTEN_ROUND_FIELD_SPECS, name, value);
+            return emitter.params[name];
+        }
+        return setRoundParam(name, value);
+    };
+    emitter.nudgeParam = (name, dir) => {
+        if (name === 'glistenOn') {
+            return emitter.setParam(name, !emitter.glistenOn);
+        }
+        if (name === 'direction') {
+            return emitter.setParam(name, emitter.direction + dir * GLISTEN_ROUND_FIELD_SPECS.direction.step);
+        }
+        const spec = GLISTEN_ROUND_FIELD_SPECS[name];
+        if (spec) {
+            return emitter.setParam(name, stepEditorValue(name, spec, emitter.params[name], dir));
+        }
+        return nudgeRoundParam(name, dir);
+    };
+    const advanceRound = emitter.advance;
+    emitter.advance = (delta) => {
+        const pose = advanceRound(delta);
+        if (emitter.glistenOn !== false) {
+            emitter.glistenLoop.advance(delta);
+        }
+        return pose;
+    };
+    const stampRound = emitter.stamp;
+    emitter.stamp = (grid) => {
+        stampRound(grid);
+        const frame = heatFrame(heatNodeOf(emitter));
+        const resting = heatRest(frame);
+        const pose = resting
+            ? emitter.current
+            : heatPresentPose(frame, emitter.current, emitter.from, emitter.to);
+        const at = resting
+            ? emitter.center
+            : heatPlace(frame, emitter.center.col, emitter.center.row);
+        const gain = frame.own['glisten.gain'] == null ? 1 : frame.own['glisten.gain'];
+        const power = heatMul(heatHeat(frame, emitter.params.glistenPower), gain);
+        const turn = (emitter.direction || 0) + (resting ? 0 : (frame.own.rotate || 0) + (frame.group ? frame.group.rotate || 0 : 0));
+        const sweeping = emitter.glistenOn !== false && emitter.glistenPhase !== 'gap';
+        stampGlistenRoundBand(grid, emitter.cols, emitter.rows, at, pose, {
+            glisten: sweeping ? emitter.glisten : null,
+            power: power,
+            direction: turn
+        });
+    };
+    emitter.glistenLoop = new Glisten(emitter);
+    emitter.loops = [emitter.pose, emitter.glistenLoop];
     return emitter;
 }

@@ -2,6 +2,7 @@ import { simulateBattles, type SimulationInput, type SimulationResult } from '@a
 import chapterRaw from '@apiv2/domain/campaign/chapter-i.json?raw';
 import { parseChapterSettings, type ChapterSettings, type TileSettings } from '@apiv2/domain/campaign/ChapterSettingsSchema.js';
 import { NPC_ALGORITHM_V1 } from '@apiv2/domain/campaign/Garrison.js';
+import { turnCapsOf } from '@apiv2/domain/campaign/Tile.js';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SIM_DEBOUNCE_MS, type SimPort } from '../sim/useSimulation.js';
@@ -84,7 +85,7 @@ describe('SimulationPanel', () => {
     expect((screen.getByLabelText('Runs') as HTMLInputElement).value).toBe('200');
 
     fireEvent.click(within(stack()).getByRole('radio', { name: 'Custom' }));
-    expect((within(stack()).getByLabelText('Stone') as HTMLInputElement).value).toBe('14');
+    expect((within(stack()).getByLabelText('Stone') as HTMLInputElement).value).toBe('6');
 
     const wager = bundled();
     wager.rules.battleEntry = 'wager';
@@ -114,51 +115,46 @@ describe('SimulationPanel', () => {
       rounds: 'BO5',
       levelName: 'normal',
       npcAlgorithmId: NPC_ALGORITHM_V1,
+      ...turnCapsOf(settings.rules),
       runs: 200
     });
     expect(sim.elapsed()).toBeLessThan(10_000);
     expect(sim.result()).toEqual({
-      averageRoundWins: { npc: 1.52, player: 2.57 },
+      averageRoundWins: { npc: 3, player: 1.09 },
       capped: 0,
       cappedRate: 0,
       garrisonAfterLoss: {
         NA_effect_stone: 1,
-        papers: 1.65,
-        scissors: 0.69,
-        stones: 1.72
+        papers: 5.28,
+        scissors: 2.7,
+        stones: 7.09
       },
       itemsSpent: {
         average: {
           NA_effect_stone: 1,
-          NT_effect: 1,
-          papers: 4.8,
-          scissors: 2.37,
-          stones: 5.6
+          stones: 6
         },
         worst: {
           NA_effect_stone: 1,
-          NT_effect: 1,
-          papers: 9,
-          scissors: 4,
-          stones: 9
+          stones: 6
         }
       },
-      losses: 54,
+      losses: 200,
       runs: 200,
-      secondAttack: { runs: 54, winRate: 1 },
-      winRate: 0.73,
-      wins: 146
+      secondAttack: { runs: 200, winRate: 0 },
+      winRate: 0,
+      wins: 0
     });
     expect(screen.getByRole('heading', { name: 'Autobattle — a floor for a careful player' })).toBeTruthy();
-    expect(screen.getByText('Win rate: 0.73')).toBeTruthy();
-    expect(screen.getByText('Wins: 146')).toBeTruthy();
-    expect(screen.getByText('Losses: 54')).toBeTruthy();
+    expect(screen.getByText('Win rate: 0')).toBeTruthy();
+    expect(screen.getByText('Wins: 0')).toBeTruthy();
+    expect(screen.getByText('Losses: 200')).toBeTruthy();
     expect(screen.getByText('Capped: 0')).toBeTruthy();
     expect(screen.getByText('Capped rate: 0')).toBeTruthy();
-    expect(screen.getByText('Average round wins: player 2.57, npc 1.52')).toBeTruthy();
-    expect(screen.getByText('Items spent, average: 5.6 stones, 2.37 scissors, 4.8 papers, 1 NA_effect_stone, 1 NT_effect')).toBeTruthy();
-    expect(screen.getByText('Items spent, worst: 9 stones, 4 scissors, 9 papers, 1 NA_effect_stone, 1 NT_effect')).toBeTruthy();
-    expect(screen.getByText('Garrison after a loss: 1.72 stones, 0.69 scissors, 1.65 papers, 1 NA_effect_stone')).toBeTruthy();
-    expect(screen.getByText('Second attack: 1 over 54 runs')).toBeTruthy();
+    expect(screen.getByText('Average round wins: player 1.09, npc 3')).toBeTruthy();
+    expect(screen.getByText('Items spent, average: 6 stones, 1 NA_effect_stone')).toBeTruthy();
+    expect(screen.getByText('Items spent, worst: 6 stones, 1 NA_effect_stone')).toBeTruthy();
+    expect(screen.getByText('Garrison after a loss: 7.09 stones, 2.7 scissors, 5.28 papers, 1 NA_effect_stone')).toBeTruthy();
+    expect(screen.getByText('Second attack: 0 over 200 runs')).toBeTruthy();
   });
 });

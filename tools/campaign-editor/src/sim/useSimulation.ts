@@ -113,6 +113,9 @@ function simulationKey(input: SimulationInput | null): string | null {
     rounds: input.rounds,
     levelName: input.levelName,
     npcAlgorithmId: input.npcAlgorithmId,
+    maxStonePerTurn: input.maxStonePerTurn,
+    maxScissorsPerTurn: input.maxScissorsPerTurn,
+    maxPaperPerTurn: input.maxPaperPerTurn,
     runs: input.runs
   });
 }

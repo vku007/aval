@@ -98,40 +98,48 @@ describe('CampaignService', () => {
     const { campaigns, games } = await boot();
     const started = await open('player-1', campaigns);
     const attacked = await campaigns.act('player-1', started.id, {
-      type: 'attack', q: 0, r: -1, from: { q: 0, r: 0 }
+      type: 'attack', q: 0, r: 1, from: { q: 0, r: 2 }
     }, started.etag);
     expect(attacked.body.gameId).toEqual(expect.any(String));
     const view = attacked.body.campaign as {
       actionPoints: number;
       activeBattle: { gameId: string };
       inventory: { items: { stones: number; scissors: number }; currencies: { copper: number; gold: number } };
-      rules: { battleEntry: string; attackFee: { copper: number }; battleKit?: unknown };
+      rules: {
+        battleEntry: string;
+        attackFee: { copper: number };
+        battleKit?: unknown;
+        maxStonePerTurn: number;
+        maxScissorsPerTurn: number;
+        maxPaperPerTurn: number;
+      };
     };
     expect(view.actionPoints).toBe(0);
     expect(view.inventory.items.stones).toBe(0);
     expect(view.inventory.items.scissors).toBe(0);
-    expect(view.inventory.currencies.copper).toBe(6);
+    expect(view.inventory.currencies.copper).toBe(0);
     expect(view.inventory.currencies.gold).toBe(0);
     expect(view.rules.battleEntry).toBe('fee');
     expect(view.rules.attackFee.copper).toBe(10);
     expect(view.rules.battleKit).toBeUndefined();
+    expect(view.rules.maxStonePerTurn).toBe(4);
+    expect(view.rules.maxScissorsPerTurn).toBe(4);
+    expect(view.rules.maxPaperPerTurn).toBe(4);
     expect(view.activeBattle.gameId).toBe(attacked.body.gameId);
     const linked = await games.load(String(attacked.body.gameId));
     expect(linked?.game.campaignId).toBe(started.id);
-    expect(linked?.game.createContext?.campaign.name).toBe('Chapter I');
+    expect(linked?.game.createContext?.maxStonePerTurn).toBe(4);
+    expect(linked?.game.createContext?.maxScissorsPerTurn).toBe(4);
+    expect(linked?.game.createContext?.maxPaperPerTurn).toBe(4);
+    expect(linked?.game.createContext?.campaign.name).toBe('Chapter I .4');
     expect(linked?.game.inventories[0].currencies.copper).toBe(0);
     expect(linked?.game.inventories[0].items).toMatchObject({
-      stones: 14,
-      scissors: 10,
-      papers: 14,
-      NA_effect_stone: 2,
-      NA_effect_scissors: 2,
-      NA_effect_papers: 2,
-      NT_effect: 2
+      stones: 6,
+      NA_effect_stone: 1
     });
     expect(linked?.game.inventories[1].currencies.copper).toBe(0);
-    expect(linked?.game.inventories[1].items.stones).toBe(9);
-    expect(linked?.game.campaignNpcAlgorithmId).toBe('npc-v1');
+    expect(linked?.game.inventories[1].items.stones).toBe(4);
+    expect(linked?.game.campaignNpcAlgorithmId).toBe('npc-greed-v1');
     await expect(campaigns.act('player-1', started.id, { type: 'dig', q: 0, r: 0 }, attacked.etag!)).rejects.toBeInstanceOf(ConflictError);
     await expect(campaigns.act('player-1', started.id, { type: 'end_turn' }, attacked.etag!)).rejects.toBeInstanceOf(ConflictError);
     await expect(campaigns.act('player-1', started.id, { type: 'leave' }, attacked.etag!)).rejects.toBeInstanceOf(ConflictError);
@@ -139,7 +147,7 @@ describe('CampaignService', () => {
     const played = await campaigns.act('player-1', started.id, { type: 'autobattle' }, attacked.etag!);
     expect(played.body.battleOutcome).toEqual(expect.objectContaining({
       q: 0,
-      r: -1,
+      r: 1,
       result: expect.stringMatching(/victory|defeat/)
     }));
     const battleGame = await games.load(String(attacked.body.gameId));
@@ -164,16 +172,16 @@ describe('CampaignService', () => {
 
     const fresh = await open('player-2', campaigns);
     const paid = await campaigns.act('player-2', fresh.id, { type: 'end_turn' }, fresh.etag);
-    expect((paid.body.campaign as { inventory: { currencies: { copper: number } } }).inventory.currencies.copper).toBe(18);
+    expect((paid.body.campaign as { inventory: { currencies: { copper: number } } }).inventory.currencies.copper).toBe(12);
     await expect(campaigns.act('player-2', fresh.id, { type: 'end_turn' }, fresh.etag)).rejects.toBeInstanceOf(PreconditionFailedError);
     const once = await campaigns.get('player-2', fresh.id);
-    expect((once.body.campaign as { inventory: { currencies: { copper: number } } }).inventory.currencies.copper).toBe(18);
+    expect((once.body.campaign as { inventory: { currencies: { copper: number } } }).inventory.currencies.copper).toBe(12);
   });
 
   it('rejects autobattle after a throw, and resolves a finished game on the next read', async () => {
     const { campaigns, games } = await boot();
     const started = await open('player-1', campaigns);
-    const attacked = await campaigns.act('player-1', started.id, { type: 'attack', q: 0, r: -1 }, started.etag);
+    const attacked = await campaigns.act('player-1', started.id, { type: 'attack', q: 0, r: 1, from: { q: 0, r: 2 } }, started.etag);
     const gameId = String(attacked.body.gameId);
     await games.updateGame('player-1', gameId, new Action(ActionType.Surrender, new ActionContext()));
     const afterThrow = await campaigns.get('player-1', started.id);
@@ -186,11 +194,11 @@ describe('CampaignService', () => {
     };
     expect(campaign.activeBattle).toBeNull();
     expect(read.body.battleOutcome).toEqual(expect.objectContaining({ result: 'defeat' }));
-    expect(campaign.tiles.find(tile => tile.q === 0 && tile.r === -1)?.visibility).toBe('seen');
-    expect(campaign.inventory.items.stones).toBeLessThanOrEqual(14);
+    expect(campaign.tiles.find(tile => tile.q === 0 && tile.r === 1)?.visibility).toBe('seen');
+    expect(campaign.inventory.items.stones).toBeLessThanOrEqual(6);
 
     const second = await open('player-3', campaigns);
-    const battle = await campaigns.act('player-3', second.id, { type: 'attack', q: 0, r: -1 }, second.etag);
+    const battle = await campaigns.act('player-3', second.id, { type: 'attack', q: 0, r: 1, from: { q: 0, r: 2 } }, second.etag);
     const loaded = await games.load(String(battle.body.gameId));
     const game = loaded!.game;
     for (let i = 0; i < 3; i++) {
@@ -201,18 +209,18 @@ describe('CampaignService', () => {
     const repaired = await campaigns.get('player-3', second.id);
     const won = repaired.body.campaign as { tiles: Array<{ q: number; r: number; visibility: string }>; inventory: { items: { stones: number }; currencies: { silver: number } } };
     expect(repaired.body.battleOutcome).toEqual(expect.objectContaining({ result: 'victory' }));
-    expect(won.tiles.find(tile => tile.q === 0 && tile.r === -1)?.visibility).toBe('owned');
-    expect(won.inventory.items.stones).toBe(17);
-    expect(won.inventory.currencies.silver).toBe(1);
+    expect(won.tiles.find(tile => tile.q === 0 && tile.r === 1)?.visibility).toBe('owned');
+    expect(won.inventory.items.stones).toBe(8);
+    expect(won.inventory.currencies.silver).toBe(0);
     const twice = await campaigns.get('player-3', second.id);
-    expect((twice.body.campaign as { inventory: { items: { stones: number } } }).inventory.items.stones).toBe(17);
-    expect(won.tiles.find(tile => tile.q === 0 && tile.r === -1)).not.toHaveProperty('garrison');
+    expect((twice.body.campaign as { inventory: { items: { stones: number } } }).inventory.items.stones).toBe(8);
+    expect(won.tiles.find(tile => tile.q === 0 && tile.r === 1)).not.toHaveProperty('garrison');
   });
 
   it('writes a lost garrison back and seats the next attack from it', async () => {
     const { campaigns, games } = await boot();
     const started = await open('player-4', campaigns);
-    const battle = await campaigns.act('player-4', started.id, { type: 'attack', q: 0, r: -1 }, started.etag);
+    const battle = await campaigns.act('player-4', started.id, { type: 'attack', q: 0, r: 1, from: { q: 0, r: 2 } }, started.etag);
     const loaded = await games.load(String(battle.body.gameId));
     const game = loaded!.game;
     game.inventories = game.inventories.map(row => row.userId === 'NPC_1'
@@ -228,11 +236,11 @@ describe('CampaignService', () => {
       tiles: Array<{ q: number; r: number; garrison?: { inventory: { items: { stones: number } }; npcAlgorithmId: string } }>;
       inventory: { items: { stones: number } };
     };
-    const gate = lost.tiles.find(tile => tile.q === 0 && tile.r === -1);
-    expect(gate?.garrison?.npcAlgorithmId).toBe('npc-v1');
-    expect(gate?.garrison).not.toHaveProperty('known');
-    expect(gate?.garrison?.inventory.items.stones).toBe(2);
-    expect(lost.inventory.items.stones).toBe(14);
+    const fight = lost.tiles.find(tile => tile.q === 0 && tile.r === 1);
+    expect(fight?.garrison?.npcAlgorithmId).toBe('npc-greed-v1');
+    expect(fight?.garrison).not.toHaveProperty('known');
+    expect(fight?.garrison?.inventory.items.stones).toBe(2);
+    expect(lost.inventory.items.stones).toBe(6);
     expect(repaired.body.battleOutcome).toEqual(expect.objectContaining({
       result: 'defeat',
       reward: null
@@ -240,11 +248,14 @@ describe('CampaignService', () => {
     const paid = await campaigns.act('player-4', started.id, { type: 'end_turn' }, repaired.etag!);
     const cleared = await campaigns.get('player-4', started.id);
     expect(cleared.body.battleOutcome).toBeUndefined();
-    const funded = await campaigns.act('player-4', started.id, { type: 'end_turn' }, paid.etag!);
-    const again = await campaigns.act('player-4', started.id, { type: 'attack', q: 0, r: -1 }, funded.etag!);
+    let funded = await campaigns.act('player-4', started.id, { type: 'end_turn' }, paid.etag!);
+    for (let turn = 0; turn < 3; turn += 1) {
+      funded = await campaigns.act('player-4', started.id, { type: 'end_turn' }, funded.etag!);
+    }
+    const again = await campaigns.act('player-4', started.id, { type: 'attack', q: 0, r: 1, from: { q: 0, r: 2 } }, funded.etag!);
     const next = await games.load(String(again.body.gameId));
     expect(next?.game.inventories.find(row => row.userId === 'NPC_1')?.items.stones).toBe(2);
-    expect(next?.game.campaignNpcAlgorithmId).toBe('npc-v1');
+    expect(next?.game.campaignNpcAlgorithmId).toBe('npc-greed-v1');
   });
 
   it('repairs a finished extended game with no winning rounds as an attacker defeat', async () => {
@@ -290,10 +301,10 @@ describe('CampaignService', () => {
     const raw = user!.campaigns[0].toJSON() as {
       tiles: Array<{ q: number; r: number; garrison: { npcAlgorithmId: string } | null }>;
     };
-    const gate = raw.tiles.find(tile => tile.q === 0 && tile.r === -1);
-    gate!.garrison!.npcAlgorithmId = 'npc-greed-v1';
+    const fight = raw.tiles.find(tile => tile.q === 0 && tile.r === 1);
+    fight!.garrison!.npcAlgorithmId = 'npc-greed-v1';
     const saved = await users.save(user!.withCampaigns([Campaign.fromJSON(raw)]), { ifMatch: user!.metadata?.etag });
-    const attacked = await campaigns.act('player-6', started.id, { type: 'attack', q: 0, r: -1 }, saved.metadata!.etag!);
+    const attacked = await campaigns.act('player-6', started.id, { type: 'attack', q: 0, r: 1, from: { q: 0, r: 2 } }, saved.metadata!.etag!);
     const linked = await games.load(String(attacked.body.gameId));
     expect(linked?.game.usersIds).toEqual(['player-6', 'NPC_1']);
     expect(linked?.game.campaignNpcAlgorithmId).toBe('npc-greed-v1');
@@ -306,21 +317,21 @@ describe('CampaignService', () => {
     const raw = user!.campaigns[0].toJSON() as {
       tiles: Array<{ q: number; r: number; garrison: { npcAlgorithmId: string } | null }>;
     };
-    const gate = raw.tiles.find(tile => tile.q === 0 && tile.r === -1);
-    gate!.garrison!.npcAlgorithmId = 'npc-other';
+    const fight = raw.tiles.find(tile => tile.q === 0 && tile.r === 1);
+    fight!.garrison!.npcAlgorithmId = 'npc-other';
     const saved = await users.save(user!.withCampaigns([Campaign.fromJSON(raw)]), { ifMatch: user!.metadata?.etag });
-    await expect(campaigns.act('player-5', started.id, { type: 'attack', q: 0, r: -1 }, saved.metadata!.etag!))
+    await expect(campaigns.act('player-5', started.id, { type: 'attack', q: 0, r: 1, from: { q: 0, r: 2 } }, saved.metadata!.etag!))
       .rejects.toBeInstanceOf(ValidationError);
     const after = await campaigns.get('player-5', started.id);
     const view = after.body.campaign as { activeBattle: unknown; inventory: { items: { stones: number } } };
     expect(view.activeBattle).toBeNull();
-    expect(view.inventory.items.stones).toBe(14);
+    expect(view.inventory.items.stones).toBe(6);
   });
 
   it('UC-8 and the empty gameId refund', async () => {
     const { campaigns, games, users } = await boot();
     const started = await open('player-1', campaigns);
-    const attacked = await campaigns.act('player-1', started.id, { type: 'attack', q: 0, r: -1 }, started.etag);
+    const attacked = await campaigns.act('player-1', started.id, { type: 'attack', q: 0, r: 1, from: { q: 0, r: 2 } }, started.etag);
     const loaded = await games.load(String(attacked.body.gameId));
     loaded!.game.setStatus(GameStatus.Broken);
     await games.save(loaded!.game, loaded!.etag);
@@ -333,8 +344,8 @@ describe('CampaignService', () => {
     };
     expect(view.actionPoints).toBe(1);
     expect(view.activeBattle).toBeNull();
-    expect(view.inventory.items.stones).toBe(14);
-    expect(view.tiles.find(tile => tile.q === 0 && tile.r === -1)).not.toHaveProperty('garrison');
+    expect(view.inventory.items.stones).toBe(6);
+    expect(view.tiles.find(tile => tile.q === 0 && tile.r === 1)).not.toHaveProperty('garrison');
     expect(refunded.body.battleOutcome).toBeUndefined();
 
     const user = await users.findById('player-1');
@@ -386,15 +397,11 @@ describe('CampaignService', () => {
     expect((catalog.body.definitions as Array<{ currentStatus: string; bestScore: null }>)[0].currentStatus).toBe('not_started');
 
     const replay = await open('player-4', campaigns);
-    const gate = await campaigns.act('player-4', replay.id, { type: 'attack', q: 0, r: -1 }, replay.etag);
-    await winGame(games, String(gate.body.gameId), 'player-4', 3);
-    const after = await campaigns.get('player-4', replay.id);
-    const turned = await campaigns.act('player-4', replay.id, { type: 'end_turn' }, after.etag!);
-    const citadel = await campaigns.act('player-4', replay.id, {
-      type: 'attack', q: 0, r: -2, from: { q: 0, r: -1 }
-    }, turned.etag!);
-    await winGame(games, String(citadel.body.gameId), 'player-4', 4);
-    const done = await campaigns.get('player-4', replay.id);
+    const south = await takeTile(campaigns, games, 'player-4', replay.id, replay.etag, 0, 1, { q: 0, r: 2 });
+    const east = await takeTile(campaigns, games, 'player-4', replay.id, south.etag!, 1, 0, { q: 0, r: 1 });
+    const papers = await takeTile(campaigns, games, 'player-4', replay.id, east.etag!, 1, -1, { q: 1, r: 0 });
+    const gate = await takeTile(campaigns, games, 'player-4', replay.id, papers.etag!, 0, -1, { q: 1, r: -1 });
+    const done = await takeTile(campaigns, games, 'player-4', replay.id, gate.etag!, 0, -2, { q: 0, r: -1 });
     const finalView = done.body.campaign as { status: string; finishReason: string; score: { total: number } };
     expect(finalView.status).toBe('finished');
     expect(finalView.finishReason).toBe('victory');
@@ -409,7 +416,7 @@ describe('CampaignService', () => {
   it('cancels an attack that has no move and returns the items and the fee', async () => {
     const { campaigns, games } = await boot();
     const started = await open('player-1', campaigns);
-    const attacked = await campaigns.act('player-1', started.id, { type: 'attack', q: 0, r: -1 }, started.etag);
+    const attacked = await campaigns.act('player-1', started.id, { type: 'attack', q: 0, r: 1, from: { q: 0, r: 2 } }, started.etag);
     const cancelled = await campaigns.act('player-1', started.id, { type: 'cancel_attack' }, attacked.etag!);
     const view = cancelled.body.campaign as {
       actionPoints: number;
@@ -418,13 +425,13 @@ describe('CampaignService', () => {
     };
     expect(view.actionPoints).toBe(1);
     expect(view.activeBattle).toBeNull();
-    expect(view.inventory.items.stones).toBe(14);
-    expect(view.inventory.currencies.copper).toBe(16);
+    expect(view.inventory.items.stones).toBe(6);
+    expect(view.inventory.currencies.copper).toBe(10);
     const stored = await games.load(String(attacked.body.gameId));
     expect(stored?.game.status).toBe(GameStatus.Broken);
     await expect(campaigns.act('player-1', started.id, { type: 'cancel_attack' }, cancelled.etag!)).rejects.toBeInstanceOf(ConflictError);
 
-    const again = await campaigns.act('player-1', started.id, { type: 'attack', q: 0, r: -1 }, cancelled.etag!);
+    const again = await campaigns.act('player-1', started.id, { type: 'attack', q: 0, r: 1, from: { q: 0, r: 2 } }, cancelled.etag!);
     const openGame = await games.load(String(again.body.gameId));
     openGame!.game.addRound(new Round('round-1', RoundStatus.Current, 1));
     await games.save(openGame!.game, openGame!.etag);
@@ -443,11 +450,53 @@ describe('CampaignService', () => {
       .rejects.toBeInstanceOf(ValidationError);
     const bought = await campaigns.act('player-1', started.id, { type: 'buy', item: 'stones', amount: 2 }, started.etag);
     expect((bought.body.campaign as { inventory: { items: { stones: number }; currencies: { copper: number } } }).inventory)
-      .toMatchObject({ items: { stones: 16 }, currencies: { copper: 10 } });
+      .toMatchObject({ items: { stones: 8 }, currencies: { copper: 4 } });
+  });
+
+  it('buys a cart in one save and returns the bought view', async () => {
+    const { campaigns, users } = await boot();
+    const started = await open('player-1', campaigns);
+    const bought = await campaigns.act('player-1', started.id, {
+      type: 'buy_cart',
+      lines: [
+        { item: 'stones', amount: 2 },
+        { item: 'papers', amount: 1 }
+      ]
+    }, started.etag);
+    expect(bought.etag).toEqual(expect.any(String));
+    expect(bought.etag).not.toBe(started.etag);
+    expect((bought.body.campaign as {
+      inventory: { items: { stones: number; papers: number }; currencies: { copper: number } };
+    }).inventory).toMatchObject({
+      items: { stones: 8, papers: 1 },
+      currencies: { copper: 1 }
+    });
+    const stored = await users.findById('player-1');
+    expect(stored?.metadata?.etag).toBe(bought.etag);
+    expect(stored?.campaigns).toHaveLength(1);
+    expect(stored?.campaigns[0].inventory.items.stones).toBe(8);
+    expect(stored?.campaigns[0].inventory.currencies.copper).toBe(1);
+  });
+
+  it('returns a validation error for a refused cart and keeps the sent ETag', async () => {
+    const { campaigns, users } = await boot();
+    const started = await open('player-1', campaigns);
+    await expect(campaigns.act('player-1', started.id, {
+      type: 'buy_cart',
+      lines: [
+        { item: 'stones', amount: 2 },
+        { item: 'papers', amount: 2 }
+      ]
+    }, started.etag)).rejects.toBeInstanceOf(ValidationError);
+    const stored = await users.findById('player-1');
+    expect(stored?.metadata?.etag).toBe(started.etag);
+    expect(stored?.campaigns[0].inventory.items.stones).toBe(6);
+    expect(stored?.campaigns[0].inventory.items.papers).toBe(0);
+    expect(stored?.campaigns[0].inventory.currencies.copper).toBe(10);
   });
 
   it('starts Chapter I from an editor file and keeps the bundled chapter', async () => {
-    const { campaigns, users } = await boot();
+    const { campaigns, games, users } = await boot();
     const catalog = await campaigns.catalog('player-file', { name: 'Ada Lovelace', externalId: 17 });
     const started = await campaigns.startFromFile('player-file', editorFile(), catalog.etag!);
     const view = started.body.campaign as {
@@ -455,7 +504,7 @@ describe('CampaignService', () => {
       title: string;
       rules: { attackFee: { copper: number } };
     };
-    expect(view).toMatchObject({ definitionId: 'chapter-i', title: 'Chapter I' });
+    expect(view).toMatchObject({ definitionId: 'chapter-i', title: 'Chapter I .4' });
     expect(view.rules.attackFee).toEqual({ copper: CHAPTER_I.rules.attackFee });
     const stored = await users.findById('player-file');
     const run = stored?.campaigns[0];
@@ -469,7 +518,7 @@ describe('CampaignService', () => {
     const customCatalog = await campaigns.catalog('player-custom', { name: 'Ada Lovelace', externalId: 18 });
     const custom = await campaigns.startFromFile('player-custom', changed, customCatalog.etag!);
     const customView = custom.body.campaign as { rules: { attackFee: { copper: number } }; title: string };
-    expect(customView.title).toBe('Chapter I');
+    expect(customView.title).toBe('Chapter I .4');
     expect(customView.rules.attackFee).toEqual({ copper: 3 });
     const customStored = await users.findById('player-custom');
     expect(customStored?.campaigns[0].tiles.find(tile => tile.q === 0 && tile.r === -1)?.label).toBe('north-gate');
@@ -493,10 +542,31 @@ describe('CampaignService', () => {
     const fromDefinition = await campaigns.start('player-bundled', 'chapter-i', bundled.etag!);
     expect((fromDefinition.body.campaign as { definitionId: string; title: string })).toMatchObject({
       definitionId: 'chapter-i',
-      title: 'Chapter I'
+      title: 'Chapter I .4'
     });
     const bundledStored = await users.findById('player-bundled');
     expect(bundledStored?.campaigns[0].rules.attackFee).toBe(CHAPTER_I.rules.attackFee);
+
+    const capped = editorFile();
+    capped.rules.maxStonePerTurn = 2;
+    capped.rules.maxScissorsPerTurn = 3;
+    capped.rules.maxPaperPerTurn = 5;
+    const cappedCatalog = await campaigns.catalog('player-caps', { name: 'Ada Lovelace', externalId: 22 });
+    const cappedStart = await campaigns.startFromFile('player-caps', capped, cappedCatalog.etag!);
+    const cappedView = cappedStart.body.campaign as {
+      id: string;
+      rules: { maxStonePerTurn: number; maxScissorsPerTurn: number; maxPaperPerTurn: number };
+    };
+    expect(cappedView.rules).toMatchObject({ maxStonePerTurn: 2, maxScissorsPerTurn: 3, maxPaperPerTurn: 5 });
+    const cappedAttack = await campaigns.act('player-caps', cappedView.id, {
+      type: 'attack', q: 0, r: 1, from: { q: 0, r: 2 }
+    }, cappedStart.etag!);
+    const cappedGame = await games.load(String(cappedAttack.body.gameId));
+    expect(cappedGame?.game.createContext?.toJSON()).toMatchObject({
+      max_stone_per_turn: 2,
+      max_scissors_per_turn: 3,
+      max_paper_per_turn: 5
+    });
     expect(bundledStored?.campaigns[0].tiles.find(tile => tile.q === 0 && tile.r === 0)?.label).toBe('camp');
   });
 
@@ -556,6 +626,31 @@ let dir: string;
 
 function editorFile() {
   return structuredClone(chapterI);
+}
+
+async function takeTile(
+  campaigns: CampaignService,
+  games: GameProcessorService,
+  userId: string,
+  id: string,
+  etag: string,
+  q: number,
+  r: number,
+  from: { q: number; r: number }
+) {
+  let token = etag;
+  for (let guard = 0; guard < 12; guard += 1) {
+    try {
+      const attacked = await campaigns.act(userId, id, { type: 'attack', q, r, from }, token);
+      await winGame(games, String(attacked.body.gameId), userId, 3);
+      return campaigns.get(userId, id);
+    } catch (error) {
+      if (!(error instanceof ValidationError)) throw error;
+      const paid = await campaigns.act(userId, id, { type: 'end_turn' }, token);
+      token = paid.etag!;
+    }
+  }
+  throw new Error(`could not take ${q},${r}`);
 }
 
 async function winGame(games: GameProcessorService, gameId: string, userId: string, wins: number) {

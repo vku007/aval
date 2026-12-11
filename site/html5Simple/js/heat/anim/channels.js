@@ -47,7 +47,7 @@ function heatChannelNames(kind) {
             'disk.heat', 'disk.scale',
             'balls.heat', 'balls.scale', 'balls.offset', 'balls.gather', 'balls.gatherAt'
         );
-    } else if (kind === 'circle') {
+    } else if (kind === 'circle' || kind === 'glisten-round') {
         names.push('glisten.gain');
     }
     return names;

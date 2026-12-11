@@ -1,0 +1,127 @@
+{
+  "kind": "skin",
+  "version": 1,
+  "frame": {
+    "mode": "scene"
+  },
+  "heatMap": {
+    "diffusion": 9,
+    "cooling": 2.56,
+    "viewX": 30,
+    "viewY": 35,
+    "viewZ": 0
+  },
+  "nodes": [
+    {
+      "factory": "item",
+      "type": "hot-rod",
+      "data": {
+        "name": "Hot Rod 1",
+        "isVisible": true,
+        "params": {
+          "thickness": 4,
+          "energy": 0.2,
+          "followSpeed": 0.4,
+          "angle": 0,
+          "delay": 4,
+          "gap": 4,
+          "noiseAmt": 0,
+          "noiseGrain": 4,
+          "noiseFlicker": 1.6
+        },
+        "startAngle": 0,
+        "endAngle": 0,
+        "start": {
+          "col": 61,
+          "row": -34.65000000000001
+        },
+        "end": {
+          "col": 61,
+          "row": 364.60062222222217
+        },
+        "center": {
+          "col": 61,
+          "row": 359.92264712123347
+        },
+        "target": {
+          "col": 61,
+          "row": 364.60062222222217
+        }
+      }
+    },
+    {
+      "factory": "item",
+      "type": "hot-rod",
+      "data": {
+        "name": "Hot Rod 2",
+        "isVisible": true,
+        "params": {
+          "thickness": 3,
+          "energy": 0.5,
+          "followSpeed": 0.4,
+          "angle": 68.24591251266271,
+          "delay": 0,
+          "gap": 0,
+          "noiseAmt": 0,
+          "noiseGrain": 4,
+          "noiseFlicker": 1.6
+        },
+        "startAngle": 0,
+        "endAngle": 90,
+        "start": {
+          "col": -195,
+          "row": -421.5
+        },
+        "end": {
+          "col": -195,
+          "row": -421.5
+        },
+        "center": {
+          "col": -195,
+          "row": -421.5
+        },
+        "target": {
+          "col": -195,
+          "row": -421.5
+        }
+      }
+    },
+    {
+      "factory": "item",
+      "type": "hot-rod",
+      "data": {
+        "name": "Hot Rod 3",
+        "isVisible": true,
+        "params": {
+          "thickness": 5,
+          "energy": 0.2,
+          "followSpeed": 0.4,
+          "angle": 0,
+          "delay": 4,
+          "gap": 3.9,
+          "noiseAmt": 0,
+          "noiseGrain": 4,
+          "noiseFlicker": 1.6
+        },
+        "startAngle": 0,
+        "endAngle": 20,
+        "start": {
+          "col": 38.54999999999999,
+          "row": 476.9007111111112
+        },
+        "end": {
+          "col": 36.751288694035715,
+          "row": -84.59973333333335
+        },
+        "center": {
+          "col": 38.54999999999999,
+          "row": 476.9007111111112
+        },
+        "target": {
+          "col": 38.54999999999999,
+          "row": 476.9007111111112
+        }
+      }
+    }
+  ]
+}

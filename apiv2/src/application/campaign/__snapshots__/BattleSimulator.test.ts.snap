@@ -3,84 +3,69 @@
 exports[`simulateBattles > pins the bundled citadel over 200 runs 1`] = `
 {
   "averageRoundWins": {
-    "npc": 2.34,
-    "player": 3.48,
+    "npc": 3,
+    "player": 1.03,
   },
   "capped": 0,
   "cappedRate": 0,
   "garrisonAfterLoss": {
-    "NA_effect_papers": 1,
-    "NA_effect_scissors": 1,
     "NA_effect_stone": 1,
-    "NT_effect": 1,
-    "papers": 1.32,
-    "scissors": 2.21,
-    "stones": 2.68,
+    "papers": 4.42,
+    "scissors": 2.65,
+    "stones": 5.51,
   },
   "itemsSpent": {
     "average": {
       "NA_effect_stone": 1,
-      "NT_effect": 1,
-      "papers": 6.5,
-      "scissors": 3.62,
-      "stones": 7.64,
+      "stones": 6,
     },
     "worst": {
       "NA_effect_stone": 1,
-      "NT_effect": 1,
-      "papers": 9,
-      "scissors": 6,
-      "stones": 12,
+      "stones": 6,
     },
   },
-  "losses": 53,
+  "losses": 200,
   "runs": 200,
   "secondAttack": {
-    "runs": 53,
-    "winRate": 1,
+    "runs": 200,
+    "winRate": 0,
   },
-  "winRate": 0.74,
-  "wins": 147,
+  "winRate": 0,
+  "wins": 0,
 }
 `;
 
 exports[`simulateBattles > pins the bundled gate over 200 runs 1`] = `
 {
   "averageRoundWins": {
-    "npc": 1.52,
-    "player": 2.57,
+    "npc": 3,
+    "player": 1.03,
   },
   "capped": 0,
   "cappedRate": 0,
   "garrisonAfterLoss": {
     "NA_effect_stone": 1,
-    "papers": 1.65,
-    "scissors": 0.69,
-    "stones": 1.72,
+    "papers": 4.42,
+    "scissors": 2.65,
+    "stones": 5.51,
   },
   "itemsSpent": {
     "average": {
       "NA_effect_stone": 1,
-      "NT_effect": 1,
-      "papers": 4.74,
-      "scissors": 2.35,
-      "stones": 5.57,
+      "stones": 6,
     },
     "worst": {
       "NA_effect_stone": 1,
-      "NT_effect": 1,
-      "papers": 6,
-      "scissors": 4,
-      "stones": 9,
+      "stones": 6,
     },
   },
-  "losses": 54,
+  "losses": 200,
   "runs": 200,
   "secondAttack": {
-    "runs": 54,
-    "winRate": 1,
+    "runs": 200,
+    "winRate": 0,
   },
-  "winRate": 0.73,
-  "wins": 146,
+  "winRate": 0,
+  "wins": 0,
 }
 `;

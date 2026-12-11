@@ -40,13 +40,13 @@ class HotMapUiCross extends HotMapUiComposite {
                 { key: 'hlFromWidth', label: 'H WIDTH', decimals: 0 },
                 { key: 'hlFromHeight', label: 'H HEIGHT', decimals: 0 },
                 { key: 'hlFromAngle', label: 'H ANGLE', decimals: 0 },
-                { key: 'hlFromHeat', label: 'H HEAT', decimals: 1 },
+                { key: 'hlFromHeat', label: 'H HEAT', decimals: 2 },
                 { key: 'shFromWidth', label: 'S WIDTH', decimals: 0 },
                 { key: 'shFromHeight', label: 'S HEIGHT', decimals: 0 },
                 { key: 'shFromAngle', label: 'S ANGLE', decimals: 0 },
                 { key: 'shFromSkew', label: 'S SKEW', decimals: 0 },
-                { key: 'shFromShapeHeat', label: 'S SHAPE', decimals: 1 },
-                { key: 'shFromHeat', label: 'S HEAT', decimals: 1 },
+                { key: 'shFromShapeHeat', label: 'S SHAPE', decimals: 2 },
+                { key: 'shFromHeat', label: 'S HEAT', decimals: 2 },
                 { key: 'shFromGlisten', label: 'S GLISTEN', decimals: 0 }
             ]
         },
@@ -57,13 +57,13 @@ class HotMapUiCross extends HotMapUiComposite {
                 { key: 'hlToWidth', label: 'H WIDTH', decimals: 0 },
                 { key: 'hlToHeight', label: 'H HEIGHT', decimals: 0 },
                 { key: 'hlToAngle', label: 'H ANGLE', decimals: 0 },
-                { key: 'hlToHeat', label: 'H HEAT', decimals: 1 },
+                { key: 'hlToHeat', label: 'H HEAT', decimals: 2 },
                 { key: 'shToWidth', label: 'S WIDTH', decimals: 0 },
                 { key: 'shToHeight', label: 'S HEIGHT', decimals: 0 },
                 { key: 'shToAngle', label: 'S ANGLE', decimals: 0 },
                 { key: 'shToSkew', label: 'S SKEW', decimals: 0 },
-                { key: 'shToShapeHeat', label: 'S SHAPE', decimals: 1 },
-                { key: 'shToHeat', label: 'S HEAT', decimals: 1 },
+                { key: 'shToShapeHeat', label: 'S SHAPE', decimals: 2 },
+                { key: 'shToHeat', label: 'S HEAT', decimals: 2 },
                 { key: 'shToGlisten', label: 'S GLISTEN', decimals: 0 }
             ]
         }
@@ -129,11 +129,11 @@ class HotMapUiCross extends HotMapUiComposite {
         const init = route.kind === 'back-highlight' ? this.highlightInit : this.shardInit;
         if (route.field) {
             const spec = BACK_HIGHLIGHT_FIELD_SPECS[route.name];
-            this.set(key, init[route.name] + dir * spec.step);
+            this.set(key, stepEditorValue(route.name, spec, init[route.name], dir));
             return this.params[key];
         }
         const spec = BACK_HIGHLIGHT_POSE_SPECS[route.prop];
-        this.set(key, (init[route.group][route.prop] || 0) + dir * spec.step);
+        this.set(key, stepEditorValue(route.prop, spec, init[route.group][route.prop] || 0, dir));
         return this.params[key];
     }
 
@@ -269,6 +269,8 @@ class HotMapUiCross extends HotMapUiComposite {
 }
 
 heatRegisterComposite('cross', {
+    label: 'Cross',
+    tabs: () => HotMapUiCross.PROP_TABS,
     create(heatMap, overrides) {
         return new HotMapUiCross(heatMap, overrides);
     }

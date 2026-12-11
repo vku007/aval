@@ -5,6 +5,7 @@
 class CampaignSetupScene extends Phaser.Scene {
     constructor() {
         super({ key: 'CampaignSetupScene' });
+        SkinHolder.attach(this, { name: 'CampaignSetupScene', version: 1, skinned: false });
     }
 
     create() {

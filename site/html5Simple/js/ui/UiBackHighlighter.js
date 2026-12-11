@@ -31,7 +31,7 @@ class UiBackHighlighter extends HeatItem {
                 { key: 'fromWidth', label: 'WIDTH', decimals: 0 },
                 { key: 'fromHeight', label: 'HEIGHT', decimals: 0 },
                 { key: 'fromAngle', label: 'ANGLE', decimals: 0 },
-                { key: 'fromHeat', label: 'HEAT', decimals: 1 }
+                { key: 'fromHeat', label: 'HEAT', decimals: 2 }
             ]
         },
         {
@@ -41,7 +41,7 @@ class UiBackHighlighter extends HeatItem {
                 { key: 'toWidth', label: 'WIDTH', decimals: 0 },
                 { key: 'toHeight', label: 'HEIGHT', decimals: 0 },
                 { key: 'toAngle', label: 'ANGLE', decimals: 0 },
-                { key: 'toHeat', label: 'HEAT', decimals: 1 }
+                { key: 'toHeat', label: 'HEAT', decimals: 2 }
             ]
         }
     ];

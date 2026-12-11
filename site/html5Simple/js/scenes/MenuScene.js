@@ -5,20 +5,29 @@
 class MenuScene extends Phaser.Scene {
     constructor() {
         super({ key: 'MenuScene' });
+        SkinHolder.attach(this, { name: 'MenuScene', version: 1, skinned: false });
         console.log('[MenuScene] Constructor called');
     }
 
     init() {
         exitTestsCanvas(this);
+        this.isSkinned = isUiSkinOn();
+    }
+
+    preload() {
+        this.skinHolder.preload(this);
     }
 
     create() {
         exitTestsCanvas(this);
+        this.events.once('shutdown', () => {
+            if (this.skinHolder) this.skinHolder.release();
+        });
+        this.skinHolder.read(this);
         console.log('[MenuScene] create() started');
         fxEnter(this);
         const width = this.cameras.main.width;
         const height = this.cameras.main.height;
-        this.skinHost = null;
         this.menuButtons = [];
         // Get user from registry
         const user = this.registry.get('currentUser');
@@ -90,11 +99,11 @@ class MenuScene extends Phaser.Scene {
 
         const skinY = height - skinMargin - skinH / 2;
         this.skinSwitch = createUiSkinSwitch(this, (on) => this.setMenuSkin(on), { y: skinY });
-        this.setMenuSkin(isUiSkinOn());
+        this.setMenuSkin(this.isSkinned);
     }
 
     linkMenuHighlights() {
-        const list = this.skinHost && this.skinHost.highlighters;
+        const list = this.skinHolder.nodesOf('back-highlight');
         if (!list || !list.length) {
             return;
         }
@@ -122,44 +131,43 @@ class MenuScene extends Phaser.Scene {
     }
 
     update(time, delta) {
-        if (this.skinHost && isUiSkinOn()) {
-            this.skinHost.update(time, delta);
+        if (this.isSkinned && this.skinHolder) {
+            this.skinHolder.update(time, delta);
         }
     }
 
     setMenuSkin(on) {
-        if (on) {
+        this.isSkinned = !!on;
+        const holder = this.skinHolder;
+        if (this.isSkinned) {
             if (!this.menuSkinLive()) {
-                if (this.skinHost) {
-                    this.skinHost.setVisible(false);
-                    this.skinHost = null;
-                }
-                const width = this.cameras.main.width;
-                const height = this.cameras.main.height;
-                this.skinHost = mountUiSkin(this, { x: 0, y: 0, width, height });
+                if (holder.mounted) holder.release();
+                holder.mount(this, {
+                    x: 0,
+                    y: 0,
+                    width: this.cameras.main.width,
+                    height: this.cameras.main.height
+                });
+            } else {
+                holder.setVisible(true);
             }
-            if (this.skinHost) {
-                this.skinHost.setVisible(true);
-                this.linkMenuHighlights();
-            }
-        } else if (this.skinHost) {
-            this.skinHost.setVisible(false);
+            if (holder.mounted) this.linkMenuHighlights();
+        } else if (holder.mounted) {
+            holder.setVisible(false);
         }
-        styleUiSkinText(this.playerText, on);
-        styleUiSkinText(this.titleText, on);
-        styleUiSkinText(this.subtitleText, on);
+        styleUiSkinText(this.playerText, this.isSkinned);
+        styleUiSkinText(this.titleText, this.isSkinned);
+        styleUiSkinText(this.subtitleText, this.isSkinned);
         (this.menuButtons || []).forEach((btn) => {
-            styleUiSkinMenuButton(this, btn, on);
+            styleUiSkinMenuButton(this, btn, this.isSkinned);
         });
     }
 
     menuSkinLive() {
-        const host = this.skinHost;
-        if (!host || !host.heatMap || host.heatMap.scene !== this) {
-            return false;
-        }
-        const lists = [host.balls, host.rods, host.highlighters];
-        return lists.every((list) => (list || []).every((item) => heatMapOwns(host.heatMap, item)));
+        const mounted = this.skinHolder && this.skinHolder.mounted;
+        const heatMap = mounted && mounted.heatMap;
+        const field = heatMap && heatMap.field;
+        return !!(heatMap && field && !field.destroyed && heatMap.scene === this);
     }
 
     onAccountClick() {
@@ -176,7 +184,7 @@ class MenuScene extends Phaser.Scene {
         if (!btn || !btn.buttonText) return;
         btn.buttonText.setText(label);
         btn.menuLabel = label;
-        styleUiSkinMenuButton(this, btn, isUiSkinOn());
+        styleUiSkinMenuButton(this, btn, this.isSkinned);
     }
 
     onStartGameClick() {

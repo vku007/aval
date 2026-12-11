@@ -2,6 +2,7 @@ import type { ItemStack } from '@apiv2/domain/campaign/CampaignInventory.js';
 import { effectiveDefenderKit } from '@apiv2/domain/campaign/ChapterDefinitionBuilder.js';
 import type { ChapterSettings, TileSettings } from '@apiv2/domain/campaign/ChapterSettingsSchema.js';
 import { NPC_ALGORITHM_V1 } from '@apiv2/domain/campaign/Garrison.js';
+import { turnCapsOf } from '@apiv2/domain/campaign/Tile.js';
 import type { SimulationInput, SimulationResult } from '@apiv2/application/campaign/BattleSimulator.js';
 import { ITEM_KEYS } from '@apiv2/domain/value-object/GamePlayerInventory.js';
 import { useState } from 'preact/hooks';
@@ -157,6 +158,7 @@ function simulationInput(
     rounds: settings.rounds[tile.difficulty],
     levelName: tile.difficulty,
     npcAlgorithmId: tile.npcAlgorithmId ?? NPC_ALGORITHM_V1,
+    ...turnCapsOf(settings.rules),
     runs
   };
 }

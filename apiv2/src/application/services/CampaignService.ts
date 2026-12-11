@@ -9,6 +9,7 @@ import {
 import { assertSupportedNpcAlgorithm } from '../../domain/campaign/Garrison.js';
 import { findDefinition, listDefinitions } from '../../domain/campaign/CampaignRegistry.js';
 import { toCampaignView } from '../../domain/campaign/CampaignView.js';
+import { turnCapsOf } from '../../domain/campaign/Tile.js';
 import { User } from '../../domain/entity/User.js';
 import { etagsEqual } from '../../shared/etag.js';
 import { ConflictError, NotFoundError, PreconditionFailedError, ValidationError } from '../../shared/errors/index.js';
@@ -145,10 +146,15 @@ export class CampaignService implements CampaignBattleSink {
       const searched = repaired.search(action.q, action.r, now);
       next = searched.campaign;
       extra = { found: searched.found };
+      if (searched.lost) {
+        extra.lost = searched.lost;
+      }
     } else if (action.type === 'increase_mines') {
       next = repaired.increaseMines(action.q, action.r, now);
     } else if (action.type === 'buy') {
       next = repaired.buy(action.item, action.amount, now);
+    } else if (action.type === 'buy_cart') {
+      next = repaired.buyCart(action.lines, now);
     } else if (action.type === 'leave') {
       next = repaired.leave(now);
     } else {
@@ -223,7 +229,8 @@ export class CampaignService implements CampaignBattleSink {
         humanItems: battle.committedItems ?? battle.wager ?? {},
         npcItems: tile.garrison.inventory.items,
         npcCurrencies: tile.garrison.inventory.currencies,
-        npcAlgorithmId: tile.garrison.npcAlgorithmId
+        npcAlgorithmId: tile.garrison.npcAlgorithmId,
+        ...turnCapsOf(begun.rules)
       });
       gameId = created.gameId;
     } catch (error) {

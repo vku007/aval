@@ -1,0 +1,243 @@
+{
+  "kind": "skin",
+  "version": 1,
+  "frame": {
+    "mode": "scene"
+  },
+  "heatMap": {
+    "diffusion": 9,
+    "cooling": 2,
+    "viewX": 30,
+    "viewY": 35,
+    "viewZ": 0
+  },
+  "nodes": [
+    {
+      "factory": "item",
+      "type": "circle",
+      "data": {
+        "name": "Circle",
+        "isVisible": true,
+        "cycling": false,
+        "glistenOn": true,
+        "params": {
+          "speed": 0.6,
+          "delay": 4.4,
+          "gap": 0,
+          "glistenSpeed": 0.8,
+          "glistenDelay": 0.4,
+          "glistenPower": 1
+        },
+        "from": {
+          "outer": 4,
+          "inner": 0,
+          "heat": 0.38
+        },
+        "to": {
+          "outer": 180,
+          "inner": 166,
+          "heat": 0.75
+        },
+        "center": {
+          "col": 64.9999999999986,
+          "row": 140.4999999999972
+        },
+        "target": {
+          "col": 65,
+          "row": 140.5
+        },
+        "glisten": 23.55839999997242,
+        "glistenPhase": "run",
+        "glistenWait": 0
+      }
+    },
+    {
+      "factory": "item",
+      "type": "circle",
+      "data": {
+        "name": "Circle copy",
+        "isVisible": true,
+        "cycling": false,
+        "glistenOn": true,
+        "params": {
+          "speed": 0.8,
+          "delay": 9.1,
+          "gap": 1.7,
+          "glistenSpeed": 0.8,
+          "glistenDelay": 0.4,
+          "glistenPower": 1
+        },
+        "from": {
+          "outer": 4,
+          "inner": 0,
+          "heat": 0.38
+        },
+        "to": {
+          "outer": 282,
+          "inner": 248,
+          "heat": 0.75
+        },
+        "center": {
+          "col": 111.20999999999856,
+          "row": 72.62039111111248
+        },
+        "target": {
+          "col": 111.21,
+          "row": 72.62039111111112
+        },
+        "glisten": 23.55839999997242,
+        "glistenPhase": "run",
+        "glistenWait": 0
+      },
+      "shift": {
+        "start": {
+          "x": 5,
+          "y": 5
+        },
+        "end": {
+          "x": 5,
+          "y": 5
+        },
+        "time": 1,
+        "loop": true
+      }
+    },
+    {
+      "factory": "item",
+      "type": "circle",
+      "data": {
+        "name": "Circle copy copy",
+        "isVisible": true,
+        "cycling": false,
+        "glistenOn": true,
+        "params": {
+          "speed": 1.6,
+          "delay": 7.6,
+          "gap": 2.2,
+          "glistenSpeed": 0.8,
+          "glistenDelay": 0.4,
+          "glistenPower": 1
+        },
+        "from": {
+          "outer": 4,
+          "inner": 0,
+          "heat": 0.38
+        },
+        "to": {
+          "outer": 270,
+          "inner": 234,
+          "heat": 0.75
+        },
+        "center": {
+          "col": 7.410000000000461,
+          "row": 83.85039999999901
+        },
+        "target": {
+          "col": 7.409999999999968,
+          "row": 83.8504
+        },
+        "glisten": 23.55839999997242,
+        "glistenPhase": "run",
+        "glistenWait": 0
+      },
+      "shift": {
+        "start": {
+          "x": 10,
+          "y": 10
+        },
+        "end": {
+          "x": 10,
+          "y": 10
+        },
+        "time": 1,
+        "loop": true
+      }
+    },
+    {
+      "factory": "item",
+      "type": "hot-rod",
+      "data": {
+        "name": "Rod",
+        "isVisible": true,
+        "params": {
+          "thickness": 7,
+          "energy": 1.28,
+          "followSpeed": 0.4,
+          "angle": 184.975429548888,
+          "delay": 0,
+          "gap": 0,
+          "noiseAmt": 0,
+          "noiseGrain": 4,
+          "noiseFlicker": 1.6
+        },
+        "startAngle": 180,
+        "endAngle": 215,
+        "start": {
+          "col": 64.5,
+          "row": 285.9905600000001
+        },
+        "end": {
+          "col": 95.64000000000006,
+          "row": -84.59973333333335
+        },
+        "center": {
+          "col": 68.92671074721079,
+          "row": 233.30924868623572
+        },
+        "target": {
+          "col": 95.64000000000006,
+          "row": -84.59973333333335
+        }
+      }
+    },
+    {
+      "factory": "item",
+      "type": "hot-rod",
+      "data": {
+        "name": "Rod copy",
+        "isVisible": true,
+        "params": {
+          "thickness": 7,
+          "energy": 1.28,
+          "followSpeed": 0.4,
+          "angle": 143.28336054439305,
+          "delay": 0,
+          "gap": 0,
+          "noiseAmt": 0,
+          "noiseGrain": 4,
+          "noiseFlicker": 1.6
+        },
+        "startAngle": 180,
+        "endAngle": 140,
+        "start": {
+          "col": 64.5,
+          "row": 342.14060444444453
+        },
+        "end": {
+          "col": 95.64000000000006,
+          "row": -163.20979555555553
+        },
+        "center": {
+          "col": 93.0839038161899,
+          "row": -121.72860644422391
+        },
+        "target": {
+          "col": 95.64000000000006,
+          "row": -163.20979555555553
+        }
+      },
+      "shift": {
+        "start": {
+          "x": 5,
+          "y": 5
+        },
+        "end": {
+          "x": 5,
+          "y": 5
+        },
+        "time": 1,
+        "loop": true
+      }
+    }
+  ]
+}

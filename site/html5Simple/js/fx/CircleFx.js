@@ -4,18 +4,18 @@
  * HEAT fills the ring between them. A glisten sweeps around that ring.
  */
 const CIRCLE_FIELD_SPECS = {
-    speed: { min: 0.2, max: 8, step: 0.2 },
-    delay: { min: 0, max: 4, step: 0.1 },
-    gap: { min: 0, max: 4, step: 0.1 },
-    glistenSpeed: { min: 0.2, max: 8, step: 0.2 },
-    glistenDelay: { min: 0, max: 4, step: 0.1 },
-    glistenPower: { min: 0, max: 3, step: 0.1 }
+    speed: { min: 0.1, max: 16, step: 0.2 },
+    delay: { min: 0, max: 20, step: 0.1 },
+    gap: { min: 0, max: 20, step: 0.1 },
+    glistenSpeed: { min: 0.1, max: 16, step: 0.2 },
+    glistenDelay: { min: 0, max: 20, step: 0.1 },
+    glistenPower: { min: 0, max: 6, step: 0.1 }
 };
 
 const CIRCLE_POSE_SPECS = {
-    outer: { min: 4, max: 160, step: 2 },
-    inner: { min: 0, max: 160, step: 2 },
-    heat: { min: 0, max: 3, step: 0.01 }
+    outer: { min: 4, max: 320, step: 2 },
+    inner: { min: 0, max: 320, step: 2 },
+    heat: { min: 0.02, max: 6, step: 0.02 }
 };
 
 const CIRCLE_POSE_KEYS = {
@@ -207,13 +207,13 @@ function createCircleEmitterState(field, options) {
             const poseKey = CIRCLE_POSE_KEYS[name];
             if (poseKey) {
                 const spec = CIRCLE_POSE_SPECS[poseKey.prop];
-                return emitter.setParam(name, emitter[poseKey.group][poseKey.prop] + dir * spec.step);
+                return emitter.setParam(name, stepEditorValue(poseKey.prop, spec, emitter[poseKey.group][poseKey.prop], dir));
             }
             const spec = CIRCLE_FIELD_SPECS[name];
             if (!spec) {
                 return params[name];
             }
-            return emitter.setParam(name, params[name] + dir * spec.step);
+            return emitter.setParam(name, stepEditorValue(name, spec, params[name], dir));
         },
         setCenter: (point) => {
             const next = clampHotRodPoint(emitter, point);

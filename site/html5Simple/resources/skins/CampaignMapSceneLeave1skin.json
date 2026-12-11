@@ -1,0 +1,92 @@
+{
+  "kind": "skin",
+  "version": 1,
+  "frame": {
+    "mode": "window"
+  },
+  "heatMap": {
+    "diffusion": 9,
+    "cooling": 2.56,
+    "viewX": 30,
+    "viewY": 35,
+    "viewZ": 0
+  },
+  "nodes": [
+    {
+      "factory": "item",
+      "type": "hot-rod",
+      "data": {
+        "name": "Hot Rod 1",
+        "isVisible": true,
+        "params": {
+          "thickness": 4,
+          "energy": 1.5,
+          "followSpeed": 0.4,
+          "delay": 4,
+          "gap": 4,
+          "startAngle": 0,
+          "endAngle": 0,
+          "noiseAmt": 0,
+          "noiseGrain": 4,
+          "noiseFlicker": 1.6
+        },
+        "start": {
+          "col": 61,
+          "row": -34.65
+        },
+        "end": {
+          "col": 61,
+          "row": 308
+        },
+        "startAngle": 0,
+        "endAngle": 0,
+        "center": {
+          "col": 61,
+          "row": 308
+        },
+        "target": {
+          "col": 61,
+          "row": 308
+        }
+      }
+    },
+    {
+      "factory": "item",
+      "type": "hot-rod",
+      "data": {
+        "name": "Hot Rod 2",
+        "isVisible": true,
+        "params": {
+          "thickness": 3,
+          "energy": 1.2,
+          "followSpeed": 0.4,
+          "delay": 1.9,
+          "gap": 2.6,
+          "startAngle": 60,
+          "endAngle": 60,
+          "noiseAmt": 0,
+          "noiseGrain": 4,
+          "noiseFlicker": 1.6
+        },
+        "start": {
+          "col": 85.24871130596429,
+          "row": -84
+        },
+        "end": {
+          "col": 36.751288694035715,
+          "row": 434
+        },
+        "startAngle": 60,
+        "endAngle": 60,
+        "center": {
+          "col": 63.367132080445295,
+          "row": 149.7167096387293
+        },
+        "target": {
+          "col": 36.751288694035715,
+          "row": 434
+        }
+      }
+    }
+  ]
+}

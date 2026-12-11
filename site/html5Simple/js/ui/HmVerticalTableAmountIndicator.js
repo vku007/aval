@@ -122,6 +122,12 @@ class HmVerticalTableAmountIndicator extends HmVerticalAmountIndicator {
         if (this.fitGap != null) {
             saved.fitGap = this.fitGap;
         }
+        if (this.fitColumns != null) {
+            saved.fitColumns = this.fitColumns;
+        }
+        if (this.fitRows != null) {
+            saved.fitRows = this.fitRows;
+        }
         return saved;
     }
 
@@ -129,6 +135,12 @@ class HmVerticalTableAmountIndicator extends HmVerticalAmountIndicator {
         const savedRows = data && typeof data.rows === 'number' ? data.rows : null;
         if (data && typeof data.fitGap === 'number' && Number.isFinite(data.fitGap) && data.fitGap >= 0) {
             this.fitGap = data.fitGap;
+        }
+        if (data && typeof data.fitColumns === 'number') {
+            this.fitColumns = fitReference(data.fitColumns);
+        }
+        if (data && typeof data.fitRows === 'number') {
+            this.fitRows = fitReference(data.fitRows);
         }
         if (data && typeof data.columns === 'number') {
             this.columns = amountIndicatorColumns(data.columns, this.columns, AMOUNT_INDICATOR_CAP);
@@ -160,6 +172,8 @@ function tableGridCap(columns, rows) {
 }
 
 heatRegisterComposite('verticalTableAmountIndicator', {
+    label: 'Amount Table',
+    tabs: () => HmVerticalTableAmountIndicator.PROP_TABS,
     create(heatMap, overrides) {
         return new HmVerticalTableAmountIndicator(heatMap, overrides);
     }

@@ -5,6 +5,7 @@
 class AlterSheetScene extends Phaser.Scene {
     constructor() {
         super({ key: 'AlterSheetScene' });
+        SkinHolder.attach(this, { name: 'AlterSheetScene', version: 1, skinned: false });
         console.log('[AlterSheetScene] Constructor called');
     }
 

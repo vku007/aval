@@ -6,6 +6,7 @@
 class SheetScene extends Phaser.Scene {
     constructor() {
         super({ key: 'SheetScene' });
+        SkinHolder.attach(this, { name: 'SheetScene', version: 1, skinned: false });
         console.log('[SheetScene] Constructor called');
     }
 
@@ -107,7 +108,7 @@ class SheetScene extends Phaser.Scene {
             { key: 'skew', label: 'SKEW', decimals: 0 },
             { key: 'bend', label: 'BEND', decimals: 0 },
             { key: 'cosine', label: 'PHASE', decimals: 0 },
-            { key: 'heat', label: 'HEAT', decimals: 1 }
+            { key: 'heat', label: 'HEAT', decimals: 2 }
         ];
         const fieldRows = [
             { key: 'cycling', label: 'CYCLING', type: 'bool' },
@@ -123,7 +124,7 @@ class SheetScene extends Phaser.Scene {
         ];
         const ballRows = [
             { key: 'radius', label: 'DOT SIZE', decimals: 1 },
-            { key: 'energy', label: 'DOT HEAT', decimals: 1 },
+            { key: 'energy', label: 'DOT HEAT', decimals: 2 },
             { key: 'ballSpeed', label: 'SPEED', decimals: 2 },
             { key: 'ballDelta', label: 'DELTA', decimals: 0 }
         ];

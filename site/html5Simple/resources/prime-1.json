@@ -149,7 +149,7 @@
         },
         "to": {
           "radius": 48,
-          "heat": 0.08
+          "heat": 0.0
         },
         "center": {
           "col": 64.5,

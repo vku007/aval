@@ -73,18 +73,18 @@ describe('reduce', () => {
   it('gives an owned tile with no memory difficulty easy and no algorithm, reward, or kit', () => {
     const state = reduce(createEditorState(bundled(), 'bundled'), {
       type: 'setOwner',
-      cells: [{ q: 0, r: 0 }],
+      cells: [{ q: 0, r: 2 }],
       owner: 'neutral'
     });
-    const camp = tileAt(state.doc, 0, 0);
-    expect(camp.owner).toBeUndefined();
-    expect(camp.difficulty).toBe('easy');
-    expect(camp.npcAlgorithmId).toBeUndefined();
-    expect(camp.reward).toBeUndefined();
-    expect(camp.defenderKit).toBeUndefined();
-    expect(camp.label).toBe('camp');
-    expect(camp.product).toBe('copper');
-    expect(state.ownerMemory['0,0']).toBeUndefined();
+    const start = tileAt(state.doc, 0, 2);
+    expect(start.owner).toBeUndefined();
+    expect(start.difficulty).toBe('easy');
+    expect(start.npcAlgorithmId).toBeUndefined();
+    expect(start.reward).toBeUndefined();
+    expect(start.defenderKit).toBeUndefined();
+    expect(start.label).toBe('Start');
+    expect(start.product).toBe('copper');
+    expect(state.ownerMemory['0,2']).toBeUndefined();
   });
 
   it('keeps a stash when the owner changes', () => {
@@ -99,7 +99,7 @@ describe('reduce', () => {
     state = reduce(state, { type: 'setOwner', cells: [{ q: 0, r: 1 }], owner: 'neutral' });
     expect(tileAt(state.doc, 0, 1).stash).toEqual(stash);
     expect(tileAt(state.doc, 0, 1).owner).toBeUndefined();
-    expect(tileAt(state.doc, 0, 1).difficulty).toBe('easy');
+    expect(tileAt(state.doc, 0, 1).difficulty).toBe('normal');
   });
 
   it('copies the difficulty kit and keeps that copy when the difficulty kit changes', () => {
@@ -120,11 +120,11 @@ describe('reduce', () => {
   it('leaves the kit unchanged when copy-difficulty has no difficulty', () => {
     const state = reduce(createEditorState(bundled(), 'bundled'), {
       type: 'setKit',
-      cells: [{ q: 0, r: 0 }],
+      cells: [{ q: 0, r: 2 }],
       kit: 'copy-difficulty'
     });
-    expect(tileAt(state.doc, 0, 0).defenderKit).toBeUndefined();
-    expect(tileAt(state.doc, 0, 0).owner).toBe('player');
+    expect(tileAt(state.doc, 0, 2).defenderKit).toBeUndefined();
+    expect(tileAt(state.doc, 0, 2).owner).toBe('player');
   });
 
   it('removes the other battle-entry field and seeds the new one', () => {
@@ -202,7 +202,7 @@ describe('reduce', () => {
     expect(wall.defenderKit).toBeUndefined();
     expect(wall.stash).toBeUndefined();
     expect(wall.label).toBe('gate');
-    expect(wall.product).toBe('papers');
+    expect(wall.product).toBe('copper');
 
     const camp = reduce(state, { type: 'setUnavailable', cells: [{ q: 0, r: 0 }], unavailable: true });
     expect(tileAt(camp.doc, 0, 0).owner).toBeUndefined();
@@ -216,8 +216,8 @@ describe('reduce', () => {
       difficulty: 'easy',
       mines: 1,
       maxMines: 1,
-      product: 'papers',
-      revealed: true,
+      product: 'copper',
+      revealed: false,
       label: 'gate'
     });
     expect(fight.reward).toBeUndefined();
@@ -227,6 +227,6 @@ describe('reduce', () => {
   it('keeps the baseline independent of the document', () => {
     const state: EditorState = createEditorState(bundled(), 'bundled');
     state.doc.title = 'Changed';
-    expect(state.baseline.title).toBe('Chapter I');
+    expect(state.baseline.title).toBe('Chapter I .4');
   });
 });

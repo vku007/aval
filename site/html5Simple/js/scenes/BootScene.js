@@ -5,6 +5,7 @@
 class BootScene extends Phaser.Scene {
     constructor() {
         super({ key: 'BootScene' });
+        SkinHolder.attach(this, { name: 'BootScene', version: 1, skinned: false });
         console.log('[BootScene] Constructor called');
     }
 
@@ -13,8 +14,12 @@ class BootScene extends Phaser.Scene {
         preloadUiSkin(this);
         preloadCompositeHeatMap(this);
         preloadHmCrossButton(this);
+        preloadHmPlusComposite(this);
         preloadHmPointerButton(this);
         preloadPrimePreset(this);
+        preloadCoinPreset(this);
+        preloadCoin1Preset(this);
+        preloadCoin3Preset(this);
         const width = this.cameras.main.width;
         const height = this.cameras.main.height;
 

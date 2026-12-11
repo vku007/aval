@@ -76,7 +76,7 @@ describe('SelectionKitActions', () => {
       <SelectionKitActions
         settings={settings}
         selection={[
-          { q: 0, r: 0 },
+          { q: 0, r: 2 },
           { q: 0, r: -1 },
           { q: 1, r: -1 }
         ]}

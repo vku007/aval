@@ -17,21 +17,21 @@ const ROTATED_HEAT_TILT_Z_DEG = 0;
 const ROTATED_HEAT_TEX_KEY = 'rotated-heatmap-panel';
 
 const ROTATED_HEAT_FIELD_SPECS = {
-    diffusion: { min: 0, max: 20, step: 0.5 },
-    cooling: { min: 0, max: 4, step: 0.08 },
-    viewX: { min: -180, max: 180, step: 5 },
-    viewY: { min: -180, max: 180, step: 5 },
-    viewZ: { min: -180, max: 180, step: 5 }
+    diffusion: { min: 0, max: 40, step: 0.5 },
+    cooling: { min: 0, max: 8, step: 0.08 },
+    viewX: { min: -360, max: 360, step: 5 },
+    viewY: { min: -360, max: 360, step: 5 },
+    viewZ: { min: -360, max: 360, step: 5 }
 };
 
 const ROTATED_HOT_BALL_SPECS = {
-    radius: { min: 1, max: 10, step: 0.2 },
-    energy: { min: 0.2, max: 3, step: 0.1 },
-    angleSpeed: { min: 0, max: 8, step: 0.2 },
-    orbitRadius: { min: 1, max: 80, step: 1 },
-    tiltX: { min: -180, max: 180, step: 5 },
-    tiltY: { min: -180, max: 180, step: 5 },
-    tiltZ: { min: -180, max: 180, step: 5 }
+    radius: { min: 1, max: 20, step: 0.2 },
+    energy: { min: 0.02, max: 6, step: 0.02 },
+    angleSpeed: { min: 0, max: 16, step: 0.2 },
+    orbitRadius: { min: 1, max: 160, step: 1 },
+    tiltX: { min: -360, max: 360, step: 5 },
+    tiltY: { min: -360, max: 360, step: 5 },
+    tiltZ: { min: -360, max: 360, step: 5 }
 };
 
 const ROTATED_HEAT_PARAM_SPECS = Object.assign({}, ROTATED_HEAT_FIELD_SPECS, ROTATED_HOT_BALL_SPECS);
@@ -76,6 +76,9 @@ function clampNamedParam(specs, name, value) {
     if (!spec) {
         return value;
     }
+    if (isEditorHotKey(name)) {
+        return clampEditorHot(spec, value);
+    }
     const stepped = Math.round(value / spec.step) * spec.step;
     const clamped = Math.max(spec.min, Math.min(spec.max, stepped));
     const decimals = spec.step < 0.1 ? 2 : spec.step < 1 ? 1 : 0;
@@ -100,7 +103,7 @@ function makeParamApi(params, specs) {
             if (!spec) {
                 return params[name];
             }
-            return api.setParam(name, params[name] + dir * spec.step);
+            return api.setParam(name, stepEditorValue(name, spec, params[name], dir));
         }
     };
     return api;
@@ -833,8 +836,8 @@ function attachRotatedHeatMap(scene, x, y, width, height, options) {
                 return params[name];
             }
             return ROTATED_HEAT_FIELD_SPECS[name]
-                ? (params[name] = field.setParam(name, params[name] + dir * spec.step))
-                : (params[name] = ball.setParam(name, params[name] + dir * spec.step));
+                ? (params[name] = field.setParam(name, stepEditorValue(name, spec, params[name], dir)))
+                : (params[name] = ball.setParam(name, stepEditorValue(name, spec, params[name], dir)));
         },
         update: (time, delta) => field.update(time, delta)
     };

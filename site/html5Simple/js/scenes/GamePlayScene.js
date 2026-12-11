@@ -6,6 +6,7 @@
 class GamePlayScene extends Phaser.Scene {
     constructor(config) {
         super(config);
+        SkinHolder.attach(this, { name: 'GamePlayScene', version: 1, skinned: false });
     }
 
     init() {
@@ -269,7 +270,7 @@ class GamePlayScene extends Phaser.Scene {
                 if (!this.sys || !this.sys.isActive()) return;
                 const outcome = result.body && result.body.battleOutcome;
                 if (outcome) {
-                    fxGoTo(this, 'CampaignBattleResultScene', {
+                    fxGoTo(this, CampaignLabels.battleSceneKey(outcome), {
                         instanceId: this.campaignId,
                         battleOutcome: outcome
                     });

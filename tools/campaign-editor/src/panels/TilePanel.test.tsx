@@ -133,9 +133,9 @@ describe('TilePanel', () => {
     open([gate]);
     expect(screen.getByText('(0,-1)')).toBeTruthy();
     expect((screen.getByLabelText('Label') as HTMLInputElement).value).toBe('gate');
-    expect(screen.getByText('Income per turn: 1')).toBeTruthy();
-    expect(screen.getByText('Dig yield: 2')).toBeTruthy();
-    expect(screen.queryByText(/^Dig net:/)).toBeNull();
+    expect(screen.getByText('Income per turn: 2')).toBeTruthy();
+    expect(screen.getByText('Dig yield: 4')).toBeTruthy();
+    expect(screen.getByText('Dig net: 0')).toBeTruthy();
     expect(screen.getByText('Rounds: BO5')).toBeTruthy();
     expect(screen.getByText('Garrison: 9 stones, 4 scissors, 7 papers, 1 NA_effect_stone')).toBeTruthy();
     expect(document.querySelector('[data-slot="simulation"]')).toBeTruthy();
@@ -143,11 +143,11 @@ describe('TilePanel', () => {
 
     open([{ q: 0, r: -2 }]);
     expect(screen.getByText('Income per turn: never pays: taking it ends the chapter')).toBeTruthy();
-    expect(screen.getByText('Rounds: BO7')).toBeTruthy();
+    expect(screen.getByText('Rounds: BO5')).toBeTruthy();
     expect((screen.getByLabelText('Objective') as HTMLInputElement).checked).toBe(true);
     cleanup();
 
-    open([{ q: 0, r: 0 }]);
+    open([{ q: 0, r: 2 }]);
     expect(screen.getByText('Income per turn: 2')).toBeTruthy();
     expect(screen.getByText('Dig yield: 4')).toBeTruthy();
     expect(screen.getByText('Dig net: 0')).toBeTruthy();
