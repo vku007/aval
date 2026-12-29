@@ -30,29 +30,28 @@ describe('skin capture', () => {
         );
     });
 
-    it('keeps balls and rods on results and the campaign map, with no highlights', () => {
-        ['AdvancedGameResultsScene1skin.json', 'CampaignMapScene1skin.json'].forEach((name) => {
-            const doc = loadSkin(name);
-            expect(ofType(doc, 'hot-ball')).toHaveLength(3);
-            expect(ofType(doc, 'hot-rod')).toHaveLength(3);
-            expect(ofType(doc, 'back-highlight')).toHaveLength(0);
-        });
+    it('keeps balls and rods on results, and rods on the campaign map, with no highlights', () => {
+        const results = loadSkin('AdvancedGameResultsScene1skin.json');
+        expect(ofType(results, 'hot-ball')).toHaveLength(3);
+        expect(ofType(results, 'hot-rod')).toHaveLength(3);
+        expect(ofType(results, 'back-highlight')).toHaveLength(0);
+
+        const map = loadSkin('CampaignMapScene1skin.json');
+        expect(ofType(map, 'hot-ball')).toHaveLength(0);
+        expect(ofType(map, 'hot-rod')).toHaveLength(3);
+        expect(ofType(map, 'back-highlight')).toHaveLength(0);
     });
 
-    it('parses game select with two rods, three shards, and the three coin types', () => {
+    it('parses game select with two amount tables', () => {
         const doc = loadSkin('GameSelectScene1skin.json');
-        expect(ofType(doc, 'hot-rod')).toHaveLength(2);
-        expect(ofType(doc, 'shard')).toHaveLength(3);
-        expect(ofType(doc, 'coin')).toHaveLength(1);
-        expect(ofType(doc, 'coin1')).toHaveLength(1);
-        expect(ofType(doc, 'coin3')).toHaveLength(1);
+        expect(ofType(doc, 'verticalTableAmountIndicator')).toHaveLength(2);
     });
 
-    it('parses both outcome files as the same non-empty node list', () => {
+    it('parses both outcome files as non-empty node lists', () => {
         const battle = loadSkin('CampaignBattleResultScene1skin.json');
         const victory = loadSkin('CampaignVictoryScene1skin.json');
         expect(battle.nodes.length).toBeGreaterThan(0);
-        expect(victory.nodes).toEqual(battle.nodes);
+        expect(victory.nodes.length).toBeGreaterThan(0);
     });
 
     it('parses the battle loss skin', () => {
@@ -61,9 +60,9 @@ describe('skin capture', () => {
         expect(loose.nodes.length).toBeGreaterThan(0);
     });
 
-    it('parses a window file in window mode with two hot rods', () => {
+    it('parses a window file in window mode with one hot rod', () => {
         const doc = loadSkin('CampaignMapSceneShop1skin.json');
         expect(doc.frame.mode).toBe('window');
-        expect(ofType(doc, 'hot-rod')).toHaveLength(2);
+        expect(ofType(doc, 'hot-rod')).toHaveLength(1);
     });
 });

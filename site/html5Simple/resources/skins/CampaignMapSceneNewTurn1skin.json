@@ -1,0 +1,141 @@
+{
+  "kind": "skin",
+  "version": 1,
+  "frame": {
+    "mode": "window",
+    "cols": 130,
+    "rows": 281
+  },
+  "heatMap": {
+    "diffusion": 9,
+    "cooling": 0.48,
+    "viewX": 30,
+    "viewY": 35,
+    "viewZ": 0
+  },
+  "nodes": [
+    {
+      "factory": "item",
+      "type": "hot-rod",
+      "data": {
+        "name": "Rod",
+        "isVisible": true,
+        "params": {
+          "thickness": 4,
+          "energy": 1.5,
+          "followSpeed": 1.2,
+          "angle": 90,
+          "delay": 5.6,
+          "gap": 4.3,
+          "noiseAmt": 0,
+          "noiseGrain": 0.5,
+          "noiseFlicker": 1.6
+        },
+        "startAngle": 90,
+        "endAngle": 90,
+        "start": {
+          "col": -39.30000000000001,
+          "row": 140.00044444444447
+        },
+        "end": {
+          "col": 157.92000000000007,
+          "row": 140.5
+        },
+        "center": {
+          "col": 124.66703763211665,
+          "row": 140.41577070231446
+        },
+        "target": {
+          "col": 157.92000000000007,
+          "row": 140.5
+        }
+      }
+    },
+    {
+      "factory": "item",
+      "type": "hot-rod",
+      "data": {
+        "name": "Rod copy",
+        "isVisible": true,
+        "params": {
+          "thickness": 4,
+          "energy": 1.5,
+          "followSpeed": 0.4,
+          "angle": 90,
+          "delay": 1.9,
+          "gap": 2,
+          "noiseAmt": 0,
+          "noiseGrain": 0.5,
+          "noiseFlicker": 1.6
+        },
+        "startAngle": 90,
+        "endAngle": 90,
+        "start": {
+          "col": -39.30000000000001,
+          "row": 140.00044444444447
+        },
+        "end": {
+          "col": 189.06000000000003,
+          "row": 140.5
+        },
+        "center": {
+          "col": 187.67711578210742,
+          "row": 140.4969748314335
+        },
+        "target": {
+          "col": 189.06000000000003,
+          "row": 140.5
+        }
+      },
+      "shift": {
+        "start": {
+          "x": 5,
+          "y": 5
+        },
+        "end": {
+          "x": 5,
+          "y": 5
+        },
+        "time": 1,
+        "loop": true
+      }
+    },
+    {
+      "factory": "item",
+      "type": "hot-rod",
+      "data": {
+        "name": "Rod 2",
+        "isVisible": true,
+        "params": {
+          "thickness": 4,
+          "energy": 1.5,
+          "followSpeed": 0.8,
+          "angle": 90,
+          "delay": 0.4,
+          "gap": 0,
+          "noiseAmt": 0,
+          "noiseGrain": 4,
+          "noiseFlicker": 1.6
+        },
+        "startAngle": 90,
+        "endAngle": 90,
+        "start": {
+          "col": 152.73000000000002,
+          "row": 229.84051555555556
+        },
+        "end": {
+          "col": -49.67999999999997,
+          "row": 38.930364444444415
+        },
+        "center": {
+          "col": 85.98102936342957,
+          "row": 166.8838628667614
+        },
+        "target": {
+          "col": -49.67999999999997,
+          "row": 38.930364444444415
+        }
+      }
+    }
+  ]
+}

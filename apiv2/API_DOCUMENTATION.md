@@ -55,6 +55,13 @@ The API supports CORS with the following configuration:
 | Campaigns | `/apiv2/external/campaigns` | GET, POST | any JWT |
 | Campaign | `/apiv2/external/campaigns/{id}` | GET | any JWT |
 | Campaign actions | `/apiv2/external/campaigns/{id}/actions` | POST | any JWT |
+| Ladder summary | `/apiv2/external/ladders/summary` | GET | any JWT |
+| Ladder chapter | `/apiv2/external/ladders/chapters/{definitionId}` | GET | any JWT |
+| Ladder board | `/apiv2/external/ladders/boards` | GET | any JWT |
+| Ladder records | `/apiv2/external/ladders/records/{definitionId}` | GET | any JWT |
+| Ladder history | `/apiv2/external/ladders/history` | GET | any JWT |
+| Inventory | `/apiv2/external/inventory` | GET | any JWT |
+| Melt | `/apiv2/external/inventory/melt` | POST | any JWT |
 | Finish campaign | `/apiv2/internal/users/{userId}/campaigns/{id}/finish` | POST | admin |
 | **Files** | `/apiv2/internal/files` | GET, POST | admin |
 | **File** | `/apiv2/internal/files/{id}` | GET, PUT, PATCH, DELETE | admin |
@@ -210,7 +217,7 @@ JWT, any role. Header: `Authorization: Bearer <idToken>`.
 
 ### Current user
 
-**GET** `/apiv2/external/me` — user profile for the token `sub` (creates the User entity if missing). The body is `{ id, name, externalId, settings }`. A user with no stored settings returns `settings: {}`. Campaigns are not on this response.
+**GET** `/apiv2/external/me` — user profile for the token `sub` (creates the User entity if missing). The body stays `{ id, name, externalId }`, and includes `settings` (`{}` when none are stored). Ladder coins, medals, and standings are read from the ladder and inventory routes.
 
 **PATCH** `/apiv2/external/me` — merge one player setting. Header `If-Match` is the user-document ETag (the same value campaign GET returns). A missing or stale `If-Match` is `412`. The body may contain only `settings`, and `settings` may contain only `hideAttackFeeNotice` as a boolean. Any other key is `400`. The server writes that one key and leaves every other stored setting. The response is the profile plus the new `ETag`.
 
@@ -403,7 +410,7 @@ If any of those counts is too small, the move is `400` (`Not enough <item> in in
 
 Chapter I (`chapter-i`) is the only definition. Instances are stored on the user document (`users/{id}.json`) in `campaigns`. There is no `campaigns/` prefix. The ETag is that user document. Catalog `GET` creates the user row when it is missing, the same way `GET /apiv2/external/me` does, and returns that ETag so Start can send it as `If-Match`.
 
-A missing `If-Match` on Start, on an action, or on internal finish is `428`. A mismatch is `412`. Success responses send the user ETag.
+A missing `If-Match` on Start, on an action, or on internal finish is `428`. A mismatch is `412`. Success responses send the user ETag. CloudFront may weaken that ETag to `W/"…"` when it compresses the body. The server treats the weak tag as the same user document and writes with the strong S3 ETag.
 
 **GET** `/apiv2/external/campaigns` — catalog. One row per definition: `id`, `title`, `goal`, `currentStatus` (`not_started` or `started`), `instanceId` when a run is started, `bestScore` (highest victory `total`, or null), and `history` of finished runs newest first (`instanceId`, `finishedAt`, `finishReason`, `score` or null).
 
@@ -449,11 +456,87 @@ Success body:
 }
 ```
 
-`gameId` is present on Attack. `battleOutcome` is present on Autobattle when the match finished as a win or a loss, and on `GET /apiv2/external/campaigns/{id}` while that result is still stored. The next accepted command clears it. A defeat adds `battleOutcome.garrison` as `{ npcAlgorithmId, inventory }`, the NPC stock left on that tile. `npcAlgorithmId` is `npc-v1` (throw size 1 through the turn cap) or `npc-greed-v1` (throw size 1). A victory omits it. `reward` is the victory reward, or null on a defeat. `spent.items` is the items thrown in the match. `found` is present on Search and is not repeated on later reads. It is the stash. `lost` is present on that same response when an item did not fit, and on a victory `battleOutcome` when the reward did not fit. A victory `reward` is what landed in the purse. `campaign` is the instance view: rules (`digCost`, `searchCost`, `increaseMinesCost`, `battleEntry`, `attackFee` on a fee chapter, `battleKit` on a wager chapter, `marketplace`, `scoreWeights`, `maxStonePerTurn`, `maxScissorsPerTurn`, `maxPaperPerTurn`, `inventoryCaps`; a stored run that omits a turn cap publishes 9, 4, or 7, and a stored run that omits an inventory cap publishes 24, 24, 24, 8, 8, 8, or 6), inventory, 19 tile views, `activeBattle` as `{ gameId, q, r }` or null, `blockedReasons`, the last 20 log entries newest first, and `score` only after victory. Chapter I is `battleEntry` `fee` with `attackFee` 10 copper. Attack moves every campaign item into the match and the tile garrison onto the NPC. Cancel before a throw returns those items, the fee, and the action point. BACK inside the match surrenders: the items still in the game return, and the fee stays spent. A finished extended match where neither side reached the best-of wins is a defeat: the items still in the game return, and the fee stays spent. A seen tile includes `garrison` only after a lost battle there; that object is the stock the next attack uses. `turns` is `turnNumber + 1`.
+`gameId` is present on Attack. `battleOutcome` is present on Autobattle when the match finished as a win or a loss, and on `GET /apiv2/external/campaigns/{id}` while that result is still stored. The next accepted command clears it. A defeat adds `battleOutcome.garrison` as `{ npcAlgorithmId, inventory }`, the NPC stock left on that tile. `npcAlgorithmId` is `npc-v1` (throw size 1 through the turn cap) or `npc-greed-v1` (throw size 1). A victory omits it. `reward` is the victory reward, or null on a defeat. `spent.items` is the items thrown in the match. `found` is present on Search and is not repeated on later reads. It is the stash. `lost` is present on that same response when an item did not fit, and on a victory `battleOutcome` when the reward did not fit. A victory `reward` is what landed in the purse. `campaign` is the instance view: rules (`digCost`, `searchCost`, `increaseMinesCost`, `battleEntry`, `attackFee` on a fee chapter, `battleKit` on a wager chapter, `marketplace`, `scoreWeights`, `maxStonePerTurn`, `maxScissorsPerTurn`, `maxPaperPerTurn`, `inventoryCaps`; a stored run that omits a turn cap publishes 9, 4, or 7, and a stored run that omits an inventory cap publishes 24, 24, 24, 8, 8, 8, or 6), inventory, 19 tile views, `activeBattle` as `{ gameId, q, r }` or null, `blockedReasons`, the last 20 log entries newest first, and `score` only after victory. Chapter I is `battleEntry` `fee` with `attackFee` 10 copper. Attack moves every campaign item into the match and the tile garrison onto the NPC. Cancel before a throw returns those items, the fee, and the action point. BACK inside the match surrenders: the items still in the game return, and the fee stays spent. A finished extended match where neither side reached the best-of wins is a defeat: the items still in the game return, and the fee stays spent. A seen tile includes `garrison` only after a lost battle there; that object is the stock the next attack uses. `turns` is `turnNumber + 1`. An owned tile includes `paysThisTurn`: true when this End Turn will add that tile's `income.perTurn`, false when the tile was taken this turn or `perTurn` is 0.
 
 Map commands, Buy, buy_cart, and Leave during an open battle are `409` and include `gameId` when the linked game id is known. A command on a finished instance is `409`. Autobattle with no open battle, or after a throw exists, is `409`.
 
 **POST** `/apiv2/internal/users/{userId}/campaigns/{id}/finish` — admin. Body `{ "reason": "external" }`. Any other reason is `400`. Rejected while a battle is open (`409`) and when the instance is already finished (`409`). No score is stored.
+
+### Ladders
+
+The caller is the token subject (`request.user.userId`). Paths do not take a player id. **GET** `/apiv2/external/me` stays `{ id, name, externalId }`.
+
+Ladder GETs may close an elapsed period before the body is built. Summary, chapter, board, records, and history send `Cache-Control: no-store`. They ignore `If-None-Match` and do not answer `304`. Errors are RFC 7807. An unknown `period` is `400`. An unknown board id or chapter definition is `404`. A request with no caller is `404`.
+
+`period` is `day`, `week`, or `season`.
+
+**GET** `/apiv2/external/ladders/summary` — menu and Choose a game. `standing` is null when the player has no rewarded entry. `closestChase.kind` is `bracket`, `lead`, `ahead`, `next`, or `empty`. With no score entry, `closestChase` is `empty` on the week clock and still has `resetAt`. `weeklyChase` is the global score week board. `activity` is the day campaigns board and is present when `count` is 0. `valuableMedal` is the highest-ranked medal, or null.
+
+```json
+{
+  "serverNow": 1760000000000,
+  "standing": {
+    "boardId": "score/global",
+    "period": "season",
+    "topPercent": 8,
+    "definitionId": null,
+    "rank": 4,
+    "n": 40,
+    "tied": false
+  },
+  "closestChase": {
+    "kind": "bracket",
+    "period": "week",
+    "resetAt": 1764547200000,
+    "gap": 12,
+    "boardId": "score/global",
+    "bracket": 10
+  },
+  "weeklyChase": {
+    "kind": "bracket",
+    "period": "week",
+    "resetAt": 1764547200000,
+    "gap": 12,
+    "boardId": "score/global",
+    "bracket": 10
+  },
+  "activity": {
+    "count": 3,
+    "topPercent": 40,
+    "tied": false,
+    "resetAt": 1760000000000
+  },
+  "valuableMedal": {
+    "type": "ladder",
+    "madeOf": "Gold",
+    "periodKey": "2026-W50",
+    "boardId": "score/global",
+    "definitionId": null,
+    "metric": null,
+    "threshold": null,
+    "count": 1
+  }
+}
+```
+
+**GET** `/apiv2/external/ladders/chapters/{definitionId}` — one chapter block. `records` has one row per metric (`time`, `score`, `silver`, `copper`). `you` is the lifetime best, or null. `seasonBest` is this player's value on the open season record board, or null. `held` is `Gold`, `Silver`, or null. `weekly` is the chapter score week board, or null when the player has no fact this week. When `weekly` is null the body also has `weeklyResetAt`. An unknown definition is `404`.
+
+**GET** `/apiv2/external/ladders/boards?id=score/global&period=week` — one open board window. `id` is a query parameter because board ids contain slashes (`score/global`, `record/chapter/chapter-i/time`) and the router captures one path segment. There is no `/boards/{boardId}` route. `id` is the board id without a clock. Omit `period` for `week`. The body is `resetAt`, `serverNow`, `rank`, `n`, `topPercent`, `tied`, `value`, `rewarded`, `chase` or null, and `neighbors` (at most five rows: `playerId`, `name`, `value`, `rank`, with the player in the middle). No facts returns `n: 0` and `neighbors: []`. An unknown `id` is `404`.
+
+**GET** `/apiv2/external/ladders/records/{definitionId}` — the four record metrics for the requested period. Query `period`, same enum. Omit it for `season`. `you` stays the lifetime best. `seasonBest` is the value on the requested period's record board. An unknown definition is `404`.
+
+**GET** `/apiv2/external/ladders/history` — the caller's stored result rows, `endedAt` descending, then `ladderId` ascending. A null `bracket` is included. Each row has `playerId`, `ladderId`, `periodKey`, `endedAt`, `rank`, `n`, `topPercent`, `bracket` (`top10`, `top50`, or null), and `granted`.
+
+**GET** `/apiv2/external/inventory` — the stored inventory and nothing derived: `gold`, `silver`, `copper`, `items`, and `medals`. This read does not close a period and does not send `Cache-Control: no-store`. The user-document `ETag` is on the response so melt can send it as `If-Match`. A missing user document is `404`.
+
+**POST** `/apiv2/external/inventory/melt` — requires `If-Match` (the user-document ETag). A missing `If-Match` is `428`. A stale ETag is `412`. The body is exactly one of these. Unknown keys are `400`.
+
+```json
+{ "medalId": "medal-1" }
+{ "stack": "campaign:chapter-i", "count": 3 }
+```
+
+`medalId` and `stack` are non-empty strings. `count` is a positive integer. `{ "medalId" }` removes that medal and adds its `weight` of `madeOf`. `{ "stack", "count" }` removes the oldest medals in that stack. Stack keys are `campaign:{definitionId}` and `match:copper`. An unknown stack key, an unknown medal id, or a count above the stack is `400`. Ladder and mastery medals melt only by `medalId`. The response body is the inventory. The new user-document ETag is the `ETag` header.
 
 ## Files API (`/apiv2/internal/files`)
 

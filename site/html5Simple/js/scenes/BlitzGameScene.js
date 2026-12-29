@@ -13,6 +13,7 @@
  * Sending an NT turn keeps that Core up and the selected stack hidden. The result takes balls off the Core.
  * A finished lobby match opens AdvancedGameResultsScene. OK there returns to the main menu.
  * A campaign match returns to the map when it finishes or breaks, and BACK surrenders.
+ * BACK is the UiBack pictogram, the same size as Cancel.
  * Each gesture storage panel shows two tables. The items sit on the left. The default
  * grid is 4 columns by 6 rows of descending rectangles. That gesture's NA effects sit
  * on the right: 2 columns by 4 rows of ascending rounds. The NT panel shows 2 columns
@@ -1834,6 +1835,9 @@ class BlitzGameScene extends Phaser.Scene {
         if (this.goButton && typeof this.goButton.update === 'function') {
             this.goButton.update(time, delta);
         }
+        if (this.backMark && typeof this.backMark.update === 'function') {
+            this.backMark.update(time, delta);
+        }
         (this.effectButtons || []).forEach((btn) => {
             if (btn instanceof HmSkinnedButton && typeof btn.update === 'function') {
                 btn.update(time, delta);
@@ -1842,32 +1846,44 @@ class BlitzGameScene extends Phaser.Scene {
     }
 
     createBackButton(x, y) {
-        const width = UI.backW;
-        const height = UI.backH;
-        const btn = this.add.container(x, y);
-        btn.setDepth(1100);
-        const bg = this.add.graphics();
-        bg.lineStyle(2, 0x00ff66, 1);
-        bg.strokeRect(-width / 2, -height / 2, width, height);
-        const text = this.add.text(0, 0, 'BACK', {
-            font: `${UI.body}px monospace`,
-            fill: '#00ff66'
-        }).setOrigin(0.5);
-        btn.add([bg, text]);
-
-        const hitArea = new Phaser.Geom.Rectangle(-width / 2, -height / 2, width, height);
-        btn.setInteractive(hitArea, Phaser.Geom.Rectangle.Contains, { useHandCursor: true });
-        bindPress(this, btn, {
-            tapFx: 'none',
-            onClick: () => {
-                if (this.campaignId) {
-                    this.forfeitCampaignMatch();
-                    return;
-                }
-                fxGoTo(this, 'GameSelectScene');
+        const size = LOCAL_ADVANCED_CANCEL_BUTTON;
+        const press = () => {
+            if (this.campaignId) {
+                this.forfeitCampaignMatch();
+                return;
             }
+            fxGoTo(this, 'GameSelectScene');
+        };
+        if (typeof UiBack !== 'function' || typeof UiHeatMap !== 'function') {
+            const width = UI.backW;
+            const height = UI.backH;
+            const btn = this.add.container(x, y);
+            btn.setDepth(1100);
+            const bg = this.add.graphics();
+            bg.lineStyle(2, 0x00ff66, 1);
+            bg.strokeRect(-width / 2, -height / 2, width, height);
+            const text = this.add.text(0, 0, 'BACK', {
+                font: `${UI.body}px monospace`,
+                fill: '#00ff66'
+            }).setOrigin(0.5);
+            btn.add([bg, text]);
+            const hitArea = new Phaser.Geom.Rectangle(-width / 2, -height / 2, width, height);
+            btn.setInteractive(hitArea, Phaser.Geom.Rectangle.Contains, { useHandCursor: true });
+            bindPress(this, btn, { tapFx: 'none', onClick: press });
+            return btn;
+        }
+        const mark = new UiBack(this, size);
+        if (mark.image) mark.image.setDepth(1100);
+        mark.place(x - size / 2, y - size / 2);
+        this.backMark = mark;
+        const hit = this.add.rectangle(x, y, size, size, 0x000000, 0).setDepth(1101);
+        hit.setInteractive({ useHandCursor: true });
+        bindPress(this, hit, { tapFx: 'none', onClick: press });
+        this.events.once('shutdown', () => {
+            if (this.backMark && this.backMark.destroy) this.backMark.destroy();
+            this.backMark = null;
         });
-        return btn;
+        return hit;
     }
 }
 

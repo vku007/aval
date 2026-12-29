@@ -326,7 +326,7 @@ A 400 or 409 leaves the document as it was, apart from a repair that was already
 - Hidden: `q`, `r`, `visibility: hidden`.
 - Blocked: revealed and disabled. Chapter I authors none. The branch still exists.
 - Seen: `difficulty`, `rounds` (`BO5` or `BO7`), `objective`. No income, no mines, no stash.
-- Owned: `income` is `{ product, perTurn }` with `perTurn = mines × unit`. Unit is 1 for a gesture and 2 for copper. Flags and `searchAvailable` are on this view only.
+- Owned: `income` is `{ product, perTurn }` with `perTurn = mines × unit`. Unit is 1 for a gesture and 2 for copper. `paysThisTurn` is true when this End Turn will add that income. Flags and `searchAvailable` are on this view only.
 - `blockedReasons` is computed, not stored. Codes: `cannot_afford_battle`, `no_attack_target`, `battle_in_progress`. An action point of 0 is not a code.
 - `searchAvailable` can be true while `searchedThisTurn` is true.
 - The client flag on a request is ignored. Every check is server-side.

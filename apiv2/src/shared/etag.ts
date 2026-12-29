@@ -6,6 +6,11 @@ export function etagsEqual(a: string, b: string): boolean {
   return etagToken(a) === etagToken(b);
 }
 
+/** S3 If-Match wants the strong quoted tag. CloudFront may have added W/. */
+export function strongEtag(value: string): string {
+  return `"${etagToken(value)}"`;
+}
+
 function etagToken(value: string): string {
   return value.trim().replace(/^W\//i, '').replace(/"/g, '');
 }

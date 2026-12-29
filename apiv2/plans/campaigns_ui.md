@@ -168,8 +168,8 @@ y = size * (sqrt(3) / 2 * q + sqrt(3) * r)
 
 | View | Mark on the cell |
 |---|---|
-| `hidden` | Gray stroke, no text. |
-| `blocked` | Gray fill, no letter. The sheet says **Unavailable**. Chapter I authors none. |
+| `hidden` | Black plate, gray stroke, no text. |
+| `blocked` | Dark glowing red fill, no letter. The sheet says **Unavailable**. Chapter I authors none. |
 | `seen` | `E`, `N`, or `H`. An objective cell adds `*`. |
 | `owned` | `St`, `Sc`, `Pa`, or `C`, then `mines/maxMines`. The camp at one of three copper mines is `C 1/3`. |
 
@@ -197,7 +197,7 @@ Seen cell, started, no battle:
 
 The sheet shows the difficulty and the length. **Best of 5** for `BO5`, **Best of 7** for `BO7`. **Attack** is offered only when the cell shares a side with an owned cell, `actionPoints >= 1`, `cannot_afford_battle` is absent, and the inventory holds at least one Stone, Scissors, or Paper. NA effects and Core do not count. On a fee chapter the button names the length and the copper price (**Attack · Best of 5 · 10 copper**). That tap opens a card on the map, **This attack costs {attackFee.copper} copper.** Under the sentence is a checkbox, **do not show this window**, starting clear. **ATTACK** sends the command. **BACK**, or a tap on the dim layer, closes the card and leaves the wallet as it is. Closing the card with the box checked stores `settings.hideAttackFeeNotice` on the player (`PATCH /apiv2/external/me` with the map's user-document `If-Match`, then the map keeps the returned ETag). A failed write still closes the card, and **ATTACK** still sends. The next Attack on a fee chapter skips the card when that flag is strictly `true`. A clear close writes nothing. On a wager chapter the button lists `rules.battleKit` with the display words (**8 Stone, 5 Scissors, …**) and the first tap sends the command. Otherwise the length is shown and Attack is absent. A hidden cell's sheet says **Hidden**. A blocked cell's sheet says **Unavailable**. Neither offers an action.
 
-END TURN is legal with the point spent or unspent. The label is **End turn**, with no amount. Owned tiles already show `income.perTurn`, including a tile taken this turn, and the server skips that tile until the next End Turn. `acquiredTurn` is not on the view, so a sum would overstate the payday. The log line after the command is the amount that was paid. The button is hidden while a battle is open or the run is finished.
+END TURN is legal with the point spent or unspent. The label is **End turn**, with no amount. Owned tiles show `income.perTurn` and `paysThisTurn`. A tile taken this turn has `paysThisTurn` false until the next End Turn. After the command succeeds, the map flies each paying hex's payday, then a **New turn** card names the new `turns` and what landed. The log line after the command is the amount that was paid. The button is hidden while a battle is open or the run is finished. The beat is [campaign_end_turn_animation.md](./campaign_end_turn_animation.md).
 
 ### Shop
 
@@ -278,7 +278,7 @@ All of these are on the response. None of them read a stash, an unknown garrison
 - Price phrases: `rules.attackFee.copper` on a fee chapter, keys in `rules.battleKit` on a wager chapter, and keys in `rules.marketplace` with a count above zero.
 - Score lines: `score` and `rules.scoreWeights` only.
 
-End Turn has no derived amount. The payday depends on `acquiredTurn`, and the view does not include it.
+End Turn still shows no amount on the button. The fly-up reads `paysThisTurn` and `income.perTurn`. The card reads the inventory delta.
 
 `blockedReasons` and the button rules are display. The server checks again. A 400 or 409 leaves the last good view on screen and shows `detail`.
 

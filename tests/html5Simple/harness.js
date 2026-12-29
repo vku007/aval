@@ -19,8 +19,11 @@ const HEAT_SCRIPTS = [
     'js/fx/RotatedHeatMapFx.js',
     'js/fx/HotRodFx.js',
     'js/fx/BackHighlightFx.js',
+    'js/fx/ChessSplineShapes.js',
+    'js/fx/SplineHighlightFx.js',
     'js/fx/PointerFx.js',
     'js/fx/RoundFx.js',
+    'js/fx/HexHighlightFx.js',
     'js/fx/CircleFx.js',
     'js/fx/SheetFx.js',
     'js/heat/anim/easing.js',
@@ -48,9 +51,14 @@ const HEAT_SCRIPTS = [
     'js/ui/VictoryPulse.js',
     'js/ui/VerticalPulse.js',
     'js/ui/UiBackHighlighter.js',
+    'js/ui/UiSplineHighlight.js',
+    'js/ui/PawnPict.js',
     'js/ui/UiShard.js',
     'js/ui/UiPointer.js',
     'js/ui/UiRound.js',
+    'js/ui/RoundHighlight.js',
+    'js/ui/UiHex.js',
+    'js/ui/HexHighlight.js',
     'js/ui/UiCircle.js',
     'js/ui/UiSheet.js',
     'js/ui/UiNewSheet.js',
@@ -123,6 +131,13 @@ const EXPORTED = [
     'scissorDrama',
     'projectBackHighlightTilt',
     'stampBackHighlightRect',
+    'stampSplineHighlight',
+    'SPLINE_MASK_CACHE',
+    'sampleClosedCubicSpline',
+    'splinePointAt',
+    'PAWN_SPLINE_POINTS',
+    'CHESS_SPLINE_SHAPES',
+    'CHESS_SPLINE_NAMES',
     'stampHotRodLine',
     'stoneEnter',
     'stoneSpread',
@@ -138,9 +153,25 @@ const EXPORTED = [
     'UiHotBall',
     'UiHotRod',
     'UiBackHighlighter',
+    'UiSplineHighlight',
+    'PawnPict',
+    'RookPict',
+    'KnightPict',
+    'BishopPict',
+    'QueenPict',
+    'KingPict',
+    'SearchPict',
+    'DonePict',
+    'LackPict',
+    'HistoryPict',
+    'MinePict',
+    'ChessPict',
     'UiShard',
     'UiPointer',
     'UiRound',
+    'RoundHighlight',
+    'UiHex',
+    'HexHighlight',
     'UiCircle',
     'UiCore',
     'UiPrime',
@@ -182,6 +213,8 @@ const EXPORTED = [
     'skinProjectWindows',
     'applySkinNodes',
     'mountSkin',
+    'skinHeatCell',
+    'skinHeatSpan',
     'SkinHolder',
     'amountIndicatorMeasure',
     'amountIndicatorRole',
@@ -236,6 +269,9 @@ const COIN1_PRESET_FILE = JSON.parse(
 const COIN3_PRESET_FILE = JSON.parse(
     fs.readFileSync(path.join(SITE_ROOT, 'resources/coin3.json'), 'utf8')
 );
+const POWN_SKIN_FILE = JSON.parse(
+    fs.readFileSync(path.join(SITE_ROOT, 'resources/skins/sets/pownSkin.json'), 'utf8')
+);
 
 function createSceneStub() {
     const zone = {
@@ -248,7 +284,7 @@ function createSceneStub() {
         cache: {
             json: {
                 exists(key) {
-                    return key === 'primePreset' || key === 'coinPreset' || key === 'coin1Preset' || key === 'coin3Preset';
+                    return key === 'primePreset' || key === 'coinPreset' || key === 'coin1Preset' || key === 'coin3Preset' || key === 'pownSkin';
                 },
                 get(key) {
                     if (key === 'primePreset') {
@@ -262,6 +298,9 @@ function createSceneStub() {
                     }
                     if (key === 'coin3Preset') {
                         return COIN3_PRESET_FILE;
+                    }
+                    if (key === 'pownSkin') {
+                        return POWN_SKIN_FILE;
                     }
                     return null;
                 }
@@ -293,7 +332,16 @@ function createSceneStub() {
         add: {
             image() {
                 return {
-                    setDisplaySize() { return this; },
+                    setDisplaySize(width, height) {
+                        this.displayWidth = width;
+                        this.displayHeight = height;
+                        return this;
+                    },
+                    setCrop(x, y, width, height) {
+                        this.crop = { x: x, y: y, width: width, height: height };
+                        this.isCropped = true;
+                        return this;
+                    },
                     setPosition(x, y) {
                         this.x = x;
                         this.y = y;

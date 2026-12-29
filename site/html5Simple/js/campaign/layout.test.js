@@ -173,3 +173,14 @@ test('the 12px clearance and an empty map keep their thresholds', () => {
   const tight = CampaignLayout.leaveSlot(map, [{ x: 299, y: 22 }], 20);
   assert.equal(tight.place, 'session');
 });
+
+test('leave clearance uses the drawn hex, so a smaller plate can free the gutter', () => {
+  const { CampaignLayout, CampaignHex } = loadLayout();
+  const map = { x: 0, y: 0, w: 374, h: 480 };
+  const layoutSize = 20;
+  const drawn = CampaignHex.drawSize(layoutSize);
+  const tight = CampaignLayout.leaveSlot(map, [{ x: 299, y: 22 }], layoutSize);
+  const clear = CampaignLayout.leaveSlot(map, [{ x: 299, y: 22 }], drawn);
+  assert.equal(tight.place, 'session');
+  assert.equal(clear.place, 'gutter');
+});

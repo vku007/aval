@@ -113,8 +113,10 @@ See [`lambda/README.md`](lambda/README.md).
 ### 3. Deploy Static Website
 
 ```bash
-# Sync site content to S3
-aws s3 sync site/ s3://vkp-consulting.fr/
+# Stamp the html5Simple menu footer, then sync site content to S3
+./scripts/stamp-html5-build.sh
+aws s3 sync site/ s3://vkp-consulting.fr/ --exclude ".DS_Store" --exclude "editor/*"
+aws s3 cp site/html5Simple/resources/build.json s3://vkp-consulting.fr/html5Simple/resources/build.json --cache-control "no-cache"
 
 # Invalidate CloudFront cache
 aws cloudfront create-invalidation \

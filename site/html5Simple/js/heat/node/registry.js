@@ -59,6 +59,24 @@ function createItem(name, fieldOrMap, fields) {
     if (name === 'round') {
         return new UiRound(heatMap, values);
     }
+    if (name === 'round-highlight' || name === 'RoundHighlight') {
+        return new RoundHighlight(heatMap, values);
+    }
+    if (name === 'hex') {
+        return new UiHex(heatMap, values);
+    }
+    if (name === 'hex-highlight' || name === 'HexHighlight') {
+        return new HexHighlight(heatMap, values);
+    }
+    if (name === 'spline-highlight') {
+        return new UiSplineHighlight(heatMap, values);
+    }
+    if (CHESS_SPLINE_SHAPES[name]) {
+        return new UiSplineHighlight(heatMap, Object.assign({}, values, {
+            shape: name,
+            points: values.points || CHESS_SPLINE_SHAPES[name]
+        }));
+    }
     if (name === 'circle') {
         return new UiCircle(heatMap, values);
     }

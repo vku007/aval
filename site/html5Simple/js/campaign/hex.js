@@ -4,6 +4,7 @@
  */
 const CampaignHex = {
   RADIUS: 2,
+  GAP: 4,
 
   NEIGHBORS: [
     { q: 1, r: -1 },
@@ -72,6 +73,11 @@ const CampaignHex = {
       points.push(size * Math.cos(angle), size * Math.sin(angle));
     }
     return points;
+  },
+
+  drawSize(layoutSize) {
+    if (!(layoutSize > 0) || !Number.isFinite(layoutSize)) return 0;
+    return Math.max(0, layoutSize - this.GAP / Math.sqrt(3));
   },
 
   layout(tiles, maxWidth, maxHeight) {

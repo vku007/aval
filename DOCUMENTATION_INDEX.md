@@ -27,6 +27,8 @@ Living documentation for the VKP Consulting infrastructure and APIs.
 - [apiv2/TESTING_GUIDE.md](apiv2/TESTING_GUIDE.md) — Vitest and live Cognito checks
 - [apiv2/plans/](apiv2/plans/) — design notes, not ops docs
 - [apiv2/plans/chapter_i_gameplay.md](apiv2/plans/chapter_i_gameplay.md) — Chapter I, as a run plays
+- [apiv2/plans/ladders.md](apiv2/plans/ladders.md) — ladders for published chapter finishes (design only)
+- [apiv2/plans/ladders_implementation.md](apiv2/plans/ladders_implementation.md) — ladder build order (not implemented)
 - [apiv2/plans/local_dev.md](apiv2/plans/local_dev.md) — local HTTP host and filesystem store
 - [tools/campaign-editor/README.md](tools/campaign-editor/README.md) — local Chapter I editor
 - [apiv2/plans/campaign_editor.md](apiv2/plans/campaign_editor.md) — campaign editor design
@@ -37,6 +39,7 @@ Living documentation for the VKP Consulting infrastructure and APIs.
 ## Operations
 
 - [scripts/README.md](scripts/README.md) — Cognito user and test helpers
+- [utils/README.md](utils/README.md) — local and cloud ladder seed users
 - [scripts/INTEGRATION_TEST_QUICKSTART.md](scripts/INTEGRATION_TEST_QUICKSTART.md) — auth/authorization test walkthrough
 - [site/README.md](site/README.md) — static site map, auth pages, deploy
 - [site/html5Simple/SCENES.md](site/html5Simple/SCENES.md) — Phaser scene copy and transitions

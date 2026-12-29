@@ -290,7 +290,7 @@ function heatMapRegistration(object) {
     if (object.kind === 'hot-rod' && object.emitter) {
         return { list: 'rods', item: object.emitter };
     }
-    if ((object.kind === 'back-highlight' || object.kind === 'shard' || object.kind === 'sheet') && object.emitter) {
+    if ((object.kind === 'back-highlight' || object.kind === 'round-highlight' || object.kind === 'spline-highlight' || object.kind === 'shard' || object.kind === 'sheet') && object.emitter) {
         return { list: 'highlighters', item: object.emitter };
     }
     if (object.kind === 'new-sheet' || object.kind === 'hot-map-new-paper') {

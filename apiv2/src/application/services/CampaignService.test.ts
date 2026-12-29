@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CampaignService } from './CampaignService.js';
 import { GameProcessorService } from './GameProcessorService.js';
 import { loadConfig } from '../../config/environment.js';
@@ -11,7 +11,10 @@ import { GameStatus } from '../../domain/value-object/GameStatus.js';
 import { GamePlayerInventory } from '../../domain/value-object/GamePlayerInventory.js';
 import { Round } from '../../domain/value-object/Round.js';
 import { RoundStatus } from '../../domain/value-object/RoundStatus.js';
+import { periodAt } from '../../domain/ladder/Period.js';
+import { medalId } from '../../domain/player/PlayerMedal.js';
 import { FileGameRepository } from '../../infrastructure/persistence/FileGameRepository.js';
+import { FileLadderRepository } from '../../infrastructure/persistence/FileLadderRepository.js';
 import { FileUserRepository } from '../../infrastructure/persistence/FileUserRepository.js';
 import { LocalJsonStore } from '../../infrastructure/persistence/LocalJsonStore.js';
 import { Logger } from '../../shared/logging/Logger.js';
@@ -22,9 +25,11 @@ import chapterI from '../../domain/campaign/chapter-i.json';
 import { Action } from '../../domain/value-object/Action.js';
 import { ActionType } from '../../domain/value-object/ActionType.js';
 import { ActionContext } from '../../domain/value-object/ActionContext.js';
+import type { Game } from '../../domain/entity/Game.js';
 
 describe('CampaignService', () => {
   afterEach(async () => {
+    vi.restoreAllMocks();
     if (dir) {
       await rm(dir, { recursive: true, force: true });
     }
@@ -410,7 +415,12 @@ describe('CampaignService', () => {
     const row = (listed.body.definitions as Array<{ currentStatus: string; bestScore: number; history: Array<{ finishReason: string; score: { total: number } | null }> }>)[0];
     expect(row.currentStatus).toBe('not_started');
     expect(row.bestScore).toBe(finalView.score.total);
-    expect(row.history[0]).toMatchObject({ finishReason: 'victory', score: { total: finalView.score.total } });
+    expect(row.history[0]).toMatchObject({
+      finishReason: 'victory',
+      score: { total: finalView.score.total },
+      coins: { gold: 0, silver: 3 },
+      medal: true
+    });
   });
 
   it('cancels an attack that has no move and returns the items and the fee', async () => {
@@ -604,6 +614,374 @@ describe('CampaignService', () => {
     expect(after?.campaigns.find(item => item.id === startedId)?.finishReason).toBe('abandoned');
     expect(after?.campaigns.find(item => item.id === againId)?.status).toBe('started');
   });
+
+  it('settles a published victory onto the day, week, and season', async () => {
+    const { campaigns, games, users, ladders } = await boot();
+    const started = await open('player-clear', campaigns);
+    const before = await users.findById('player-clear');
+    expect(before?.campaigns[0].origin).toBe('published');
+    const pending = await reachCitadel(campaigns, games, users, 'player-clear', started.id, started.etag);
+    const done = await campaigns.get('player-clear', started.id);
+    const view = done.body.campaign as CampaignView;
+    const stored = await users.findById('player-clear');
+    const run = stored?.campaigns.find(item => item.id === started.id);
+    expect(done.body).not.toHaveProperty('ladder');
+    expect(view.status).toBe('finished');
+    expect(view.finishReason).toBe('victory');
+    expect(view.inventory.currencies.gold).toBe(0);
+    expect(view.inventory.currencies.silver).toBe(0);
+    expect(view.inventory.currencies.copper).toBe(pending.coins.copper);
+    expect(view.inventory.items.stones).toBeGreaterThan(0);
+    expect(view.score?.silver).toBe(pending.coins.silver);
+    expect(view.ladder?.coins).toEqual({ gold: pending.coins.gold, silver: pending.coins.silver });
+    expect(view.ladder?.medal).toBe(true);
+    expect(view.ladder?.weekly).toEqual({ after: expect.any(Number) });
+    expect(view.ladder?.weekly).not.toHaveProperty('before');
+    expect(view.ladder?.mastery.every(grant => !view.ladder?.records.some(record => record.metric === grant.metric))).toBe(true);
+    expect(stored?.inventory.gold).toBe(pending.coins.gold);
+    expect(stored?.inventory.silver).toBe(pending.coins.silver);
+    expect(stored?.inventory.copper).toBe(0);
+    expect(stored?.inventory.items.stones).toBe(0);
+    expect(run?.score?.silver).toBe(pending.coins.silver);
+    expect(run?.inventory.currencies.copper).toBe(pending.coins.copper);
+    const campaignMedals = stored?.inventory.medals.filter(medal => medal.source.type === 'campaign') ?? [];
+    expect(campaignMedals).toHaveLength(1);
+    expect(campaignMedals[0]).toMatchObject({
+      id: medalId(started.id),
+      madeOf: 'Silver',
+      weight: 1,
+      source: { type: 'campaign', definitionId: 'chapter-i', instanceId: started.id }
+    });
+    const files = await periodFacts(ladders, run?.finishedAt ?? 0);
+    for (const file of files) {
+      expect(file.facts).toHaveLength(1);
+      expect(file.facts[0]).toMatchObject({
+        instanceId: started.id,
+        playerId: 'player-clear',
+        name: 'Ada Lovelace',
+        definitionId: 'chapter-i',
+        finishedAt: run?.finishedAt,
+        total: run?.score?.total,
+        turns: run?.score?.turns,
+        victories: run?.score?.victories,
+        silver: run?.score?.silver,
+        copper: run?.score?.copper
+      });
+    }
+    expect(pending.coins.silver).toBe(3);
+    expect(pending.coins.gold).toBe(0);
+
+    await campaigns.resolveFromGame(pending.game);
+    await campaigns.get('player-clear', started.id);
+    const again = await users.findById('player-clear');
+    expect(again?.inventory.silver).toBe(pending.coins.silver);
+    expect(again?.inventory.gold).toBe(pending.coins.gold);
+    expect(again?.inventory.medals.filter(medal => medal.source.type === 'campaign')).toHaveLength(1);
+    const replay = await periodFacts(ladders, run?.finishedAt ?? 0);
+    for (const file of replay) {
+      expect(file.facts).toHaveLength(1);
+    }
+  });
+
+  it('moves a file victory and writes no fact and no medal', async () => {
+    const { campaigns, games, users, ladders } = await boot();
+    const catalog = await campaigns.catalog('player-file', { name: 'Ada Lovelace', externalId: 17 });
+    const started = await campaigns.startFromFile('player-file', editorFile(), catalog.etag!);
+    const viewStart = started.body.campaign as { id: string; origin: string };
+    expect(viewStart.origin).toBe('file');
+    const pending = await reachCitadel(campaigns, games, users, 'player-file', viewStart.id, started.etag!);
+    const done = await campaigns.get('player-file', viewStart.id);
+    const view = done.body.campaign as CampaignView;
+    const stored = await users.findById('player-file');
+    const run = stored?.campaigns.find(item => item.id === viewStart.id);
+    expect(view.origin).toBe('file');
+    expect(view.finishReason).toBe('victory');
+    expect(view.score?.silver).toBe(pending.coins.silver);
+    expect(view.inventory.currencies.silver).toBe(0);
+    expect(view.inventory.currencies.gold).toBe(0);
+    expect(view.inventory.currencies.copper).toBe(pending.coins.copper);
+    expect(view.ladder).toMatchObject({
+      coins: { gold: pending.coins.gold, silver: pending.coins.silver },
+      medal: false,
+      mastery: [],
+      records: []
+    });
+    expect(view.ladder?.weekly).toBeUndefined();
+    expect(stored?.inventory.silver).toBe(pending.coins.silver);
+    expect(stored?.inventory.medals).toEqual([]);
+    expect(stored?.personalBests).toEqual({});
+    expect(run?.score?.silver).toBe(pending.coins.silver);
+    const files = await periodFacts(ladders, run?.finishedAt ?? 0);
+    for (const file of files) {
+      expect(file.present).toBe(false);
+    }
+  });
+
+  it('moves silver on leave, stores no score, and writes no fact', async () => {
+    const { campaigns, users, ladders } = await boot();
+    const started = await open('player-leave', campaigns);
+    const user = await users.findById('player-leave');
+    const raw = user!.campaigns[0].toJSON() as {
+      inventory: { currencies: { gold: number; silver: number; copper: number }; items: { stones: number } };
+    };
+    const copper = raw.inventory.currencies.copper;
+    const stones = raw.inventory.items.stones;
+    raw.inventory.currencies.gold = 0;
+    raw.inventory.currencies.silver = 5;
+    const saved = await users.save(user!.withCampaigns([Campaign.fromJSON(raw)]), { ifMatch: user!.metadata?.etag });
+    const left = await campaigns.act('player-leave', started.id, { type: 'leave' }, saved.metadata!.etag!);
+    const view = left.body.campaign as CampaignView;
+    expect(left.body).not.toHaveProperty('ladder');
+    expect(view.score).toBeUndefined();
+    expect(view.finishReason).toBe('abandoned');
+    expect(view.ladder?.coins).toEqual({ gold: 0, silver: 5 });
+    expect(view.ladder?.medal).toBe(false);
+    expect(view.inventory.currencies.silver).toBe(0);
+    expect(view.inventory.currencies.gold).toBe(0);
+    expect(view.inventory.currencies.copper).toBe(copper);
+    expect(view.inventory.items.stones).toBe(stones);
+    const stored = await users.findById('player-leave');
+    expect(stored?.inventory.silver).toBe(5);
+    expect(stored?.inventory.gold).toBe(0);
+    expect(stored?.inventory.medals).toEqual([]);
+    const finishedAt = stored?.campaigns[0].finishedAt ?? 0;
+    const files = await periodFacts(ladders, finishedAt);
+    for (const file of files) {
+      expect(file.present).toBe(false);
+    }
+  });
+
+  it('moves the replaced run silver before the file run exists', async () => {
+    const { campaigns, users, ladders } = await boot();
+    const catalog = await campaigns.catalog('player-sup', { name: 'Ada Lovelace', externalId: 17 });
+    const started = await campaigns.start('player-sup', 'chapter-i', catalog.etag!);
+    const startedId = (started.body.campaign as { id: string }).id;
+    const user = await users.findById('player-sup');
+    const raw = user!.campaigns[0].toJSON() as { inventory: { currencies: { gold: number; silver: number } } };
+    raw.inventory.currencies.gold = 2;
+    raw.inventory.currencies.silver = 4;
+    const seeded = await users.save(user!.withCampaigns([Campaign.fromJSON(raw)]), { ifMatch: user!.metadata?.etag });
+    const snapshots: Array<{ origins: string[]; campaignSilver: number | undefined; playerSilver: number; count: number }> = [];
+    const save = users.save.bind(users);
+    vi.spyOn(users, 'save').mockImplementation(async (next, opts) => {
+      const saved = await save(next, opts);
+      const replaced = saved.campaigns.find(item => item.id === startedId);
+      snapshots.push({
+        origins: saved.campaigns.map(item => `${item.origin}:${item.status}`),
+        campaignSilver: replaced?.inventory.currencies.silver,
+        playerSilver: saved.inventory.silver,
+        count: saved.campaigns.length
+      });
+      return saved;
+    });
+    const replaced = await campaigns.startFromFile('player-sup', editorFile(), seeded.metadata!.etag!);
+    const fileView = replaced.body.campaign as { id: string; origin: string; status: string };
+    expect(fileView.origin).toBe('file');
+    expect(fileView.status).toBe('started');
+    expect(fileView.id).not.toBe(startedId);
+    expect(snapshots[0]).toMatchObject({
+      origins: ['published:finished'],
+      campaignSilver: 0,
+      playerSilver: 4,
+      count: 1
+    });
+    expect(snapshots.at(-1)?.origins).toContain('file:started');
+    expect(snapshots.at(-1)?.playerSilver).toBe(4);
+    const stored = await users.findById('player-sup');
+    const old = stored?.campaigns.find(item => item.id === startedId);
+    expect(old?.finishReason).toBe('abandoned');
+    expect(old?.score).toBeUndefined();
+    expect(old?.inventory.currencies.silver).toBe(0);
+    expect(old?.inventory.currencies.gold).toBe(0);
+    expect(old?.ladder?.coins).toEqual({ gold: 2, silver: 4 });
+    expect(stored?.inventory.gold).toBe(2);
+    expect(stored?.inventory.silver).toBe(4);
+    expect(stored?.inventory.medals).toEqual([]);
+    const files = await periodFacts(ladders, old?.finishedAt ?? 0);
+    for (const file of files) {
+      expect(file.present).toBe(false);
+    }
+  });
+
+  it('resolveFromGame on a citadel win writes one fact and stores the notice', async () => {
+    const { campaigns, games, users, ladders } = await boot();
+    const started = await open('player-resolve', campaigns);
+    const pending = await reachCitadel(campaigns, games, users, 'player-resolve', started.id, started.etag);
+    await expect(campaigns.resolveFromGame(pending.game)).resolves.toBeUndefined();
+    const stored = await users.findById('player-resolve');
+    const run = stored?.campaigns.find(item => item.id === started.id);
+    expect(run?.status).toBe('finished');
+    expect(run?.finishReason).toBe('victory');
+    expect(run?.ladder?.medal).toBe(true);
+    expect(run?.ladder?.coins.silver).toBe(pending.coins.silver);
+    expect(stored?.inventory.silver).toBe(pending.coins.silver);
+    const files = await periodFacts(ladders, run?.finishedAt ?? 0);
+    for (const file of files) {
+      expect(file.facts.map(fact => fact.instanceId)).toEqual([started.id]);
+    }
+    await campaigns.resolveFromGame(pending.game);
+    const again = await users.findById('player-resolve');
+    expect(again?.inventory.silver).toBe(pending.coins.silver);
+    const replay = await periodFacts(ladders, run?.finishedAt ?? 0);
+    for (const file of replay) {
+      expect(file.facts).toHaveLength(1);
+    }
+  });
+
+  it('repairs a started run whose battle already finished the chapter once', async () => {
+    const { campaigns, games, users, ladders } = await boot();
+    const started = await open('player-repair', campaigns);
+    const pending = await reachCitadel(campaigns, games, users, 'player-repair', started.id, started.etag);
+    const first = await campaigns.get('player-repair', started.id);
+    const view = first.body.campaign as CampaignView;
+    expect(view.status).toBe('finished');
+    expect(view.ladder?.medal).toBe(true);
+    const stored = await users.findById('player-repair');
+    const finishedAt = stored?.campaigns[0].finishedAt ?? 0;
+    const files = await periodFacts(ladders, finishedAt);
+    for (const file of files) {
+      expect(file.facts).toHaveLength(1);
+    }
+    await campaigns.get('player-repair', started.id);
+    const again = await users.findById('player-repair');
+    expect(again?.inventory.silver).toBe(stored?.inventory.silver);
+    expect(again?.inventory.medals.filter(medal => medal.source.type === 'campaign')).toHaveLength(1);
+    const replay = await periodFacts(ladders, finishedAt);
+    for (const file of replay) {
+      expect(file.facts).toHaveLength(1);
+    }
+  });
+
+  it('writes nothing for a game with no campaignId', async () => {
+    const { campaigns, games, users, ladders } = await boot();
+    const started = await open('player-lobby', campaigns);
+    const user = await users.findById('player-lobby');
+    const withSilver = user!.withInventory(user!.inventory.addCoins({ silver: 7, gold: 1 }));
+    const seeded = await users.save(withSilver, { ifMatch: user!.metadata?.etag });
+    const { GameCreateContext } = await import('../dto/processor/GameCreateContext.js');
+    const lobby = await games.createGame({
+      userId: 'player-lobby',
+      gameCreateContext: GameCreateContext.fromJSON({
+        gameType: 'PVE',
+        rounds: 'BO3',
+        kind: 'classic',
+        level: { name: 'Level1' },
+        campaign: { name: 'Episode1' }
+      })
+    } as never);
+    const loaded = await games.load(lobby.gameId);
+    expect(loaded?.game.campaignId).toBeUndefined();
+    await campaigns.resolveFromGame(loaded!.game);
+    const stored = await users.findById('player-lobby');
+    expect(stored?.inventory.silver).toBe(7);
+    expect(stored?.inventory.gold).toBe(1);
+    expect(stored?.inventory.medals).toEqual([]);
+    expect(stored?.campaigns[0].status).toBe('started');
+    expect(stored?.campaigns[0].id).toBe(started.id);
+    expect(stored?.campaigns[0].ladder).toBeUndefined();
+    expect(stored?.metadata?.etag).toBe(seeded.metadata?.etag);
+    const files = await periodFacts(ladders, Date.now());
+    for (const file of files) {
+      expect(file.present).toBe(false);
+    }
+  });
+
+  it('still saves when the day period is already closed', async () => {
+    const now = Date.parse('2026-12-13T12:00:00.000Z');
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    const { campaigns, games, users, ladders } = await boot();
+    const day = periodAt(now, 'day');
+    await ladders.savePeriod({
+      periodKey: day.periodKey,
+      clock: 'day',
+      endAt: day.endAt,
+      facts: [],
+      closed: true,
+      results: []
+    });
+    const started = await open('player-closed', campaigns);
+    const pending = await reachCitadel(campaigns, games, users, 'player-closed', started.id, started.etag);
+    const done = await campaigns.get('player-closed', started.id);
+    const view = done.body.campaign as CampaignView;
+    const stored = await users.findById('player-closed');
+    const run = stored?.campaigns.find(item => item.id === started.id);
+    expect(run?.status).toBe('finished');
+    expect(run?.finishedAt).toBe(now);
+    expect(view.ladder?.skippedClocks).toEqual(['day']);
+    expect(view.ladder?.weekly).toEqual({ after: expect.any(Number) });
+    expect(stored?.inventory.silver).toBe(pending.coins.silver);
+    expect(stored?.inventory.medals.filter(medal => medal.source.type === 'campaign')).toHaveLength(1);
+    const files = await periodFacts(ladders, now);
+    expect(files.find(file => file.clock === 'day')).toMatchObject({ present: true, closed: true, facts: [] });
+    expect(files.find(file => file.clock === 'week')?.facts.map(fact => fact.instanceId)).toEqual([started.id]);
+    expect(files.find(file => file.clock === 'season')?.facts.map(fact => fact.instanceId)).toEqual([started.id]);
+  });
+
+  it('grants one campaign medal when a victory banks no gold and no silver', async () => {
+    const { campaigns, games, users } = await boot();
+    const started = await open('player-zero', campaigns);
+    const user = await users.findById('player-zero');
+    const raw = user!.campaigns[0].toJSON() as {
+      tiles: Array<{ q: number; r: number; objective?: boolean; victoryReward?: { currencies: { silver?: number; gold?: number } } }>;
+      inventory: { currencies: { gold: number; silver: number } };
+    };
+    const south = raw.tiles.find(tile => tile.q === 0 && tile.r === 1);
+    if (!south) {
+      throw new Error('missing south');
+    }
+    south.objective = true;
+    if (south.victoryReward) {
+      south.victoryReward.currencies.silver = 0;
+      south.victoryReward.currencies.gold = 0;
+    }
+    raw.inventory.currencies.gold = 0;
+    raw.inventory.currencies.silver = 0;
+    const seeded = await users.save(user!.withCampaigns([Campaign.fromJSON(raw)]), { ifMatch: user!.metadata?.etag });
+    await takeTile(campaigns, games, 'player-zero', started.id, seeded.metadata!.etag!, 0, 1, { q: 0, r: 2 });
+    const stored = await users.findById('player-zero');
+    const campaignMedals = stored?.inventory.medals.filter(medal => medal.source.type === 'campaign') ?? [];
+    expect(campaignMedals).toHaveLength(1);
+    expect(campaignMedals[0]?.id).toBe(medalId(started.id));
+    expect(stored?.inventory.silver).toBe(0);
+    expect(stored?.inventory.gold).toBe(0);
+    const medalCount = stored?.inventory.medals.length ?? 0;
+    await campaigns.get('player-zero', started.id);
+    const again = await users.findById('player-zero');
+    expect(again?.inventory.medals).toHaveLength(medalCount);
+    expect(again?.inventory.silver).toBe(0);
+    expect(again?.inventory.gold).toBe(0);
+  });
+
+  it('does not settle an already finished campaign that has no notice', async () => {
+    const { campaigns, users, ladders } = await boot();
+    await campaigns.catalog('player-old', { name: 'Ada Lovelace', externalId: 17 });
+    const user = await users.findById('player-old');
+    const raw = Campaign.start(CHAPTER_I, 1_700_000_000_000, 'old-run').toJSON() as Record<string, unknown>;
+    raw.status = 'finished';
+    raw.finishReason = 'victory';
+    raw.finishedAt = 1_700_000_000_000;
+    raw.score = { total: 10, turns: 2, victories: 1, silver: 4, copper: 0 };
+    const inventory = raw.inventory as { currencies: { silver: number; gold: number } };
+    inventory.currencies.silver = 4;
+    inventory.currencies.gold = 1;
+    const finished = Campaign.fromJSON(raw);
+    const saved = await users.save(user!.withCampaigns([finished]), { ifMatch: user!.metadata?.etag });
+    const read = await campaigns.get('player-old', 'old-run');
+    const view = read.body.campaign as CampaignView;
+    expect(view.status).toBe('finished');
+    expect(view.ladder).toBeUndefined();
+    expect(view.inventory.currencies.silver).toBe(4);
+    expect(view.inventory.currencies.gold).toBe(1);
+    expect(read.etag).toBe(saved.metadata?.etag);
+    const stored = await users.findById('player-old');
+    expect(stored?.inventory.silver).toBe(0);
+    expect(stored?.inventory.gold).toBe(0);
+    expect(stored?.inventory.medals).toEqual([]);
+    const files = await periodFacts(ladders, 1_700_000_000_000);
+    for (const file of files) {
+      expect(file.present).toBe(false);
+    }
+  });
 });
 
 async function boot() {
@@ -617,9 +995,10 @@ async function boot() {
     GameEntity.create(id, usersIds, rounds, isFinished ? GameStatus.Finished : GameStatus.Created, etag, metadata)
   );
   const processor = new GameProcessorService(games);
-  const campaigns = new CampaignService(users, processor, new Logger());
+  const ladders = new FileLadderRepository(store, config);
+  const campaigns = new CampaignService(users, processor, ladders, new Logger());
   processor.setBattleSink(campaigns);
-  return { campaigns, users, games: processor, store };
+  return { campaigns, users, games: processor, store, ladders };
 }
 
 let dir: string;
@@ -663,6 +1042,116 @@ async function winGame(games: GameProcessorService, gameId: string, userId: stri
   }
   loaded.game.setStatus(GameStatus.Finished);
   await games.save(loaded.game, loaded.etag);
+}
+
+interface CampaignView {
+  status: string;
+  origin?: string;
+  finishReason?: string;
+  score?: { total: number; turns: number; victories: number; silver: number; copper: number };
+  inventory: {
+    currencies: { gold: number; silver: number; copper: number };
+    items: { stones: number };
+  };
+  ladder?: {
+    coins: { gold: number; silver: number };
+    medal: boolean;
+    mastery: Array<{ metric: string }>;
+    records: Array<{ metric: string }>;
+    weekly?: { before?: number; after: number };
+    skippedClocks: string[];
+  };
+}
+
+const CHAPTER_PATH = [
+  { q: 0, r: 1, from: { q: 0, r: 2 } },
+  { q: 1, r: 0, from: { q: 0, r: 1 } },
+  { q: 1, r: -1, from: { q: 1, r: 0 } },
+  { q: 0, r: -1, from: { q: 1, r: -1 } },
+  { q: 0, r: -2, from: { q: 0, r: -1 } }
+] as const;
+
+async function reachCitadel(
+  campaigns: CampaignService,
+  games: GameProcessorService,
+  users: FileUserRepository,
+  userId: string,
+  id: string,
+  etag: string
+) {
+  let token = etag;
+  for (const tile of CHAPTER_PATH.slice(0, -1)) {
+    const taken = await takeTile(campaigns, games, userId, id, token, tile.q, tile.r, tile.from);
+    token = taken.etag!;
+  }
+  const citadel = CHAPTER_PATH[CHAPTER_PATH.length - 1];
+  const opened = await attackWin(campaigns, games, userId, id, token, citadel.q, citadel.r, citadel.from);
+  const pending = await users.findById(userId);
+  const run = pending?.campaigns.find(item => item.id === id);
+  if (!run || !pending) {
+    throw new Error('missing run');
+  }
+  return { ...opened, coins: walletAfterBattle(run, opened.game, userId, citadel.q, citadel.r), run };
+}
+
+async function attackWin(
+  campaigns: CampaignService,
+  games: GameProcessorService,
+  userId: string,
+  id: string,
+  etag: string,
+  q: number,
+  r: number,
+  from: { q: number; r: number }
+) {
+  let token = etag;
+  for (let guard = 0; guard < 12; guard += 1) {
+    try {
+      const attacked = await campaigns.act(userId, id, { type: 'attack', q, r, from }, token);
+      const gameId = String(attacked.body.gameId);
+      await winGame(games, gameId, userId, 3);
+      const loaded = await games.load(gameId);
+      if (!loaded) {
+        throw new Error(`missing ${gameId}`);
+      }
+      return { etag: attacked.etag!, game: loaded.game, gameId };
+    } catch (error) {
+      if (!(error instanceof ValidationError)) {
+        throw error;
+      }
+      const paid = await campaigns.act(userId, id, { type: 'end_turn' }, token);
+      token = paid.etag!;
+    }
+  }
+  throw new Error(`could not attack ${q},${r}`);
+}
+
+function walletAfterBattle(run: Campaign, game: Game, userId: string, q: number, r: number) {
+  const tile = run.tiles.find(item => item.q === q && item.r === r);
+  const human = game.inventories.find(row => row.userId === userId);
+  const reward = tile?.victoryReward.currencies ?? {};
+  return {
+    gold: run.inventory.currencies.gold + (human?.currencies.gold ?? 0) + (reward.gold ?? 0),
+    silver: run.inventory.currencies.silver + (human?.currencies.silver ?? 0) + (reward.silver ?? 0),
+    copper: run.inventory.currencies.copper + (human?.currencies.copper ?? 0) + (reward.copper ?? 0)
+  };
+}
+
+async function periodFacts(ladders: FileLadderRepository, finishedAt: number) {
+  const clocks = ['day', 'week', 'season'] as const;
+  const rows = [];
+  for (const clock of clocks) {
+    const window = periodAt(finishedAt, clock);
+    const loaded = await ladders.loadPeriod(window.periodKey);
+    rows.push({
+      clock,
+      periodKey: window.periodKey,
+      facts: loaded?.file.facts ?? [],
+      closed: loaded?.file.closed ?? false,
+      present: Boolean(loaded)
+    });
+  }
+  return rows;
 }
 
 async function open(userId: string, campaigns: CampaignService) {

@@ -252,13 +252,13 @@ Every response that includes the map sends all 19 tile views, including fog, so 
 | Hidden | `revealed` is false | `q`, `r`, `visibility: hidden` |
 | Blocked | Revealed and disabled | `q`, `r`, `visibility: blocked` |
 | Seen | Revealed, enabled, not owned | `q`, `r`, `visibility: seen`, `owner: neutral`, `difficulty`, `rounds`, `objective`, and `garrison` only after a loss on that tile |
-| Owned | The player owns it | `q`, `r`, `visibility: owned`, `owner: player`, `difficulty`, `objective`, `income`, `mines`, `maxMines`, `dugThisTurn`, `searchedThisTurn`, `increasedThisTurn`, `searchAvailable` |
+| Owned | The player owns it | `q`, `r`, `visibility: owned`, `owner: player`, `difficulty`, `objective`, `income`, `paysThisTurn`, `mines`, `maxMines`, `dugThisTurn`, `searchedThisTurn`, `increasedThisTurn`, `searchAvailable` |
 
 `rounds` is only on a seen tile. In Chapter I it is `BO5` or `BO7`. The client shows it before Attack. An owned tile has already been taken, so it does not repeat `rounds`.
 
 `garrison` on a seen tile is `{ npcAlgorithmId, inventory }` and only appears after a resolved loss against that tile. `inventory` is what the NPC had left, and it is the stock the next attack copies onto `NPC_1`. A later loss replaces it. Hidden tiles never include it. An open battle does not change it until the match resolves. The stored `known` flag is not sent.
 
-`income` is only on an owned tile: `{ product, perTurn }`. `perTurn` is what End Turn will add from this tile, `mines × unit` of `product` (unit 1 for a gesture, 2 for copper). A seen tile does not include it. The player learns the pay by owning the hex. The client shows `mines` of `maxMines` and offers upgrade only when `mines < maxMines` and `increasedThisTurn` is false. At the cap the server still rejects another upgrade.
+`income` is only on an owned tile: `{ product, perTurn }`. `perTurn` is `mines × unit` of `product` (unit 1 for a gesture, 2 for copper). `paysThisTurn` is true when this End Turn will add that amount. It is false on a tile taken this turn, and false when `perTurn` is 0. A seen tile does not include either field. The player learns the pay by owning the hex. The client shows `mines` of `maxMines` and offers upgrade only when `mines < maxMines` and `increasedThisTurn` is false. At the cap the server still rejects another upgrade.
 
 `dugThisTurn`, `searchedThisTurn`, and `increasedThisTurn` are only on an owned tile. Each is true after that action has already been accepted on this tile during the current turn. They are false at the start of a turn, including the turn the tile is captured. The client uses them to show the action as spent. They are not a permission. Dig, search, and upgrade are checked again on the server, and a second use in the same turn is rejected with no write.
 

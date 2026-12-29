@@ -16,6 +16,12 @@
  *
  * applySkinNodes builds items and composites in heat-map cells.
  * mountSkin is the host applier. The editor does not call it.
+ *
+ * A window file with cols and rows is the editor's frame. The host field is
+ * the same 4× world, nodes are shifted into it, and the image shows that
+ * frame scaled into the host rectangle. Heat outside the frame still reaches
+ * the picture. A scene file, or a window file with no size, stays on the
+ * host rectangle in frame cells.
  */
 const SKIN_SCENE_PX_W = 390;
 const SKIN_SCENE_PX_H = 844;
@@ -47,10 +53,24 @@ const SKIN_ELEMENTS = [
     ['shard', 'Shard'],
     ['pointer', 'Pointer'],
     ['round', 'Round'],
+    ['round-highlight', 'RoundHighlight'],
+    ['hex', 'Hex'],
+    ['hex-highlight', 'HexHighlight'],
     ['circle', 'Circle'],
     ['core', 'Core'],
     ['sheet', 'Sheet'],
-    ['disk', 'Disk']
+    ['disk', 'Disk'],
+    ['pawn', 'Pawn'],
+    ['rook', 'Rook'],
+    ['knight', 'Knight'],
+    ['bishop', 'Bishop'],
+    ['queen', 'Queen'],
+    ['king', 'King'],
+    ['search', 'Search'],
+    ['done', 'Done'],
+    ['lack', 'Lack'],
+    ['history', 'History'],
+    ['mine', 'Mine']
 ];
 
 function skinClampCount(value, min, max) {
@@ -602,12 +622,95 @@ function applySkinNodes(heatMap, nodes) {
     return created;
 }
 
+function skinAuthoredWindow(frame) {
+    return !!frame
+        && frame.mode === 'window'
+        && typeof frame.cols === 'number'
+        && Number.isFinite(frame.cols)
+        && typeof frame.rows === 'number'
+        && Number.isFinite(frame.rows);
+}
+
+function presentSkinFrame(view, geom, bounds) {
+    if (!view || !geom || !bounds) {
+        return null;
+    }
+    const scaleX = bounds.width / geom.framePxW;
+    const scaleY = bounds.height / geom.framePxH;
+    const cropX = geom.originPxX * geom.fieldCols / geom.fieldPxW;
+    const cropY = geom.originPxY * geom.fieldRows / geom.fieldPxH;
+    view.setDisplaySize(geom.fieldPxW * scaleX, geom.fieldPxH * scaleY);
+    view.setPosition(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+    if (typeof view.setCrop === 'function') {
+        view.setCrop(cropX, cropY, geom.frameCols, geom.frameRows);
+    }
+    return {
+        col: cropX,
+        row: cropY,
+        cols: geom.frameCols,
+        rows: geom.frameRows
+    };
+}
+
+function skinHeatCell(heatMap, x, y) {
+    const field = heatMap && heatMap.field;
+    const bounds = heatMap && heatMap.bounds;
+    if (!field || !bounds) {
+        return { col: 0, row: 0 };
+    }
+    const u = (x - bounds.x) / Math.max(bounds.width, 1);
+    const v = (y - bounds.y) / Math.max(bounds.height, 1);
+    const frame = field.viewFrame;
+    if (!frame) {
+        return {
+            col: u * (field.cols - 1),
+            row: v * (field.rows - 1)
+        };
+    }
+    return {
+        col: frame.col + u * (frame.cols - 1),
+        row: frame.row + v * (frame.rows - 1)
+    };
+}
+
+function skinHeatSpan(heatMap, pixels, axis) {
+    const field = heatMap && heatMap.field;
+    const bounds = heatMap && heatMap.bounds;
+    if (!field || !bounds) {
+        return 0;
+    }
+    const frame = field.viewFrame;
+    const vertical = axis === 'row';
+    const cells = frame
+        ? (vertical ? frame.rows : frame.cols)
+        : (vertical ? field.rows : field.cols);
+    const span = Math.max(1, cells - 1);
+    const size = vertical ? bounds.height : bounds.width;
+    return (Math.max(0, pixels || 0) / Math.max(size, 1)) * span;
+}
+
 function mountSkin(scene, bounds, doc) {
-    const heatMap = new UiHeatMap(scene, bounds, {
+    const host = bounds || { x: 0, y: 0, width: 0, height: 0 };
+    const authored = skinAuthoredWindow(doc && doc.frame);
+    const geom = authored ? skinFieldGeometry(doc.frame) : null;
+    const heatMap = new UiHeatMap(scene, {
+        x: authored ? 0 : host.x,
+        y: authored ? 0 : host.y,
+        width: authored ? geom.fieldPxW : host.width,
+        height: authored ? geom.fieldPxH : host.height
+    }, {
         interactive: false,
         minCols: 1,
         minRows: 1
     });
+    if (authored) {
+        heatMap.bounds = {
+            x: host.x,
+            y: host.y,
+            width: host.width,
+            height: host.height
+        };
+    }
     const src = doc && doc.heatMap && typeof doc.heatMap === 'object' ? doc.heatMap : {};
     const heat = {};
     SKIN_HEAT_KEYS.forEach((key) => {
@@ -616,7 +719,16 @@ function mountSkin(scene, bounds, doc) {
         }
     });
     heatMap.applySerialized(heat);
-    const nodes = applySkinNodes(heatMap, doc && Array.isArray(doc.nodes) ? doc.nodes : []);
+    const sourceNodes = doc && Array.isArray(doc.nodes) ? doc.nodes : [];
+    const shifted = authored
+        ? skinShiftDocument({ nodes: sourceNodes }, (col, row) => (
+            skinFrameToField(geom, geom, col, row)
+        ))
+        : null;
+    const nodes = applySkinNodes(heatMap, shifted ? shifted.nodes : sourceNodes);
+    if (authored && heatMap.field) {
+        heatMap.field.viewFrame = presentSkinFrame(heatMap.field.view, geom, host);
+    }
     return {
         heatMap,
         nodes,

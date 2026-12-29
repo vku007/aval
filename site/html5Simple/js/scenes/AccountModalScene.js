@@ -605,20 +605,15 @@ class AccountModalScene extends Phaser.Scene {
         const heatMap = host && host.heatMap;
         const field = heatMap && heatMap.field;
         if (!heatMap || !field || field.destroyed || typeof UiBackHighlighter !== 'function') return;
-        const bounds = heatMap.bounds;
         const worldX = this.viewW / 2 + btn.x;
         const worldY = this.viewH / 2 + btn.y;
-        const cell = {
-            col: ((worldX - bounds.x) / Math.max(bounds.width, 1)) * (field.cols - 1),
-            row: ((worldY - bounds.y) / Math.max(bounds.height, 1)) * (field.rows - 1)
-        };
-        const span = (px, total) => (px / Math.max(total, 1)) * Math.max(1, field.cols - 1);
+        const cell = skinHeatCell(heatMap, worldX, worldY);
         const even = (value) => {
             const size = Math.max(4, Math.round(value));
             return size - (size % 2);
         };
-        const fromW = even(span(btn.buttonWidth, bounds.width));
-        const fromH = even((btn.buttonHeight / Math.max(bounds.height, 1)) * Math.max(1, field.rows - 1));
+        const fromW = even(skinHeatSpan(heatMap, btn.buttonWidth, 'col'));
+        const fromH = even(skinHeatSpan(heatMap, btn.buttonHeight, 'row'));
         const highlight = new UiBackHighlighter(heatMap, {
             name: name,
             cycling: false,

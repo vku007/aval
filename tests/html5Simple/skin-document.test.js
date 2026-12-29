@@ -214,7 +214,7 @@ describe('skin document', () => {
         ], 'Coin')).toBe('Coin 3');
     });
 
-    it('lists the ten elements and every registered composite', () => {
+    it('lists the elements and every registered composite', () => {
         const elements = ctx.skinElementTypes();
         expect(elements).toEqual([
             { factory: 'item', type: 'hot-ball', label: 'Ball' },
@@ -223,10 +223,24 @@ describe('skin document', () => {
             { factory: 'item', type: 'shard', label: 'Shard' },
             { factory: 'item', type: 'pointer', label: 'Pointer' },
             { factory: 'item', type: 'round', label: 'Round' },
+            { factory: 'item', type: 'round-highlight', label: 'RoundHighlight' },
+            { factory: 'item', type: 'hex', label: 'Hex' },
+            { factory: 'item', type: 'hex-highlight', label: 'HexHighlight' },
             { factory: 'item', type: 'circle', label: 'Circle' },
             { factory: 'item', type: 'core', label: 'Core' },
             { factory: 'item', type: 'sheet', label: 'Sheet' },
-            { factory: 'item', type: 'disk', label: 'Disk' }
+            { factory: 'item', type: 'disk', label: 'Disk' },
+            { factory: 'item', type: 'pawn', label: 'Pawn' },
+            { factory: 'item', type: 'rook', label: 'Rook' },
+            { factory: 'item', type: 'knight', label: 'Knight' },
+            { factory: 'item', type: 'bishop', label: 'Bishop' },
+            { factory: 'item', type: 'queen', label: 'Queen' },
+            { factory: 'item', type: 'king', label: 'King' },
+            { factory: 'item', type: 'search', label: 'Search' },
+            { factory: 'item', type: 'done', label: 'Done' },
+            { factory: 'item', type: 'lack', label: 'Lack' },
+            { factory: 'item', type: 'history', label: 'History' },
+            { factory: 'item', type: 'mine', label: 'Mine' }
         ]);
         elements.forEach((entry) => {
             expect(entry.label.length).toBeGreaterThan(0);
@@ -609,5 +623,44 @@ describe('skin document', () => {
         moving.update(0, 16);
         expect(traveler.channels.combined().offset.col).toBeCloseTo(moved, 8);
         expect(traveler.motion.orbitCenter).toEqual(orbitCenter);
+    });
+
+    it('mounts an authored window on the editor field and shows the frame', () => {
+        const host = createHeatMap(ctx);
+        const cell = { col: 4, row: 5 };
+        const bounds = { x: 12, y: 20, width: 90, height: 48 };
+        const mounted = ctx.mountSkin(host.scene, bounds, {
+            frame: { mode: 'window', cols: 20, rows: 12 },
+            heatMap: { diffusion: 4, cooling: 0.8, viewX: 10, viewY: 15, viewZ: 5 },
+            nodes: [{
+                factory: 'item',
+                type: 'hot-ball',
+                data: { orbitCenter: cell }
+            }]
+        });
+        const geom = ctx.skinFieldGeometry({ mode: 'window', cols: 20, rows: 12 });
+        const shifted = ctx.skinFrameToField(geom, geom, cell.col, cell.row);
+        const view = mounted.heatMap.field.view;
+        expect(mounted.heatMap.field.cols).toBe(geom.fieldCols);
+        expect(mounted.heatMap.field.rows).toBe(geom.fieldRows);
+        expect(mounted.heatMap.bounds).toEqual(bounds);
+        expect(mounted.nodes[0].motion.orbitCenter.col).toBeCloseTo(shifted.col, 6);
+        expect(mounted.nodes[0].motion.orbitCenter.row).toBeCloseTo(shifted.row, 6);
+        expect(mounted.heatMap.field.viewFrame.cols).toBe(20);
+        expect(mounted.heatMap.field.viewFrame.rows).toBe(12);
+        expect(view.crop).toEqual({
+            x: mounted.heatMap.field.viewFrame.col,
+            y: mounted.heatMap.field.viewFrame.row,
+            width: 20,
+            height: 12
+        });
+        expect(view.displayWidth).toBeCloseTo(geom.fieldPxW * bounds.width / geom.framePxW, 6);
+        expect(view.displayHeight).toBeCloseTo(geom.fieldPxH * bounds.height / geom.framePxH, 6);
+        expect(view.x).toBe(bounds.x + bounds.width / 2);
+        expect(view.y).toBe(bounds.y + bounds.height / 2);
+        const edge = ctx.skinHeatCell(mounted.heatMap, bounds.x, bounds.y);
+        expect(edge.col).toBeCloseTo(mounted.heatMap.field.viewFrame.col, 6);
+        expect(edge.row).toBeCloseTo(mounted.heatMap.field.viewFrame.row, 6);
+        expect(ctx.skinHeatSpan(mounted.heatMap, bounds.width, 'col')).toBeCloseTo(19, 6);
     });
 });

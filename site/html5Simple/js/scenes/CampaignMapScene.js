@@ -3,17 +3,44 @@
  * Title, turn and stock pictures, hexes, tile dock, hint, message, and
  * session. The shop is a modal visit with OK and CANCEL, no close glyph,
  * and the basket is sent only on OK. + and − write the order, one
- * at a time, starting at 0. There is no Buy. The unit price is a
+ * at a time, starting at 0. There is no Buy. A row whose stack
+ * cannot take another unit lights a RoundHighlight behind its
+ * picture: heat 0 while there is room, heat 1 when the purse is
+ * full, and back to 0 when room returns. The unit price is a
  * numeral and a run of the wallet's copper picture. Chosen goods
  * and the total sit under the price list. Log, found, and the fee card are
- * dim-layer panels. Dig and leave confirm on a heat-field card before the
+ * dim-layer panels. Next Turn locks the map, flies each paying hex's payday,
+ * then opens the new-turn card on its own heat field, centered on the frame.
+ * The card names the turn on a heat disk and each landed resource as +N
+ * with its word. OK closes it, with no close glyph, and OK has a back
+ * highlight on the card. Dig and leave confirm on a heat-field card before the
  * command is sent. Dig and leave offer OK and Cancel, with no close glyph.
- * Those buttons are solid, and each sits on a back highlight. A finished
+ * Those buttons are solid, and each sits on a back highlight. The fee card
+ * offers ATTACK and BACK the same way: solid, each on a back highlight. A finished
  * run with a score opens CampaignVictoryScene instead of a score card.
  * The history log is that same heat field. Its events scroll. OK closes it,
- * with no close glyph. Each of
- * those buttons has a back highlight on the card.
+ * with no close glyph, and OK has a back highlight on the card. Each row
+ * names the action in words. A resource name in that line is the outcome
+ * picture for that resource.
+ * History is HistoryPict, the three-bar spline from
+ * resources/shapes/history.json, in the same heat style as the chess
+ * pictograms, drawn square with no black round. The history
+ * stroke remains the fallback when that picture cannot be created.
+ * Mine marks are MinePict, the rounded-square spline from
+ * resources/shapes/mine.json, in that same heat style. Filled mines
+ * stay bright and empty slots fade. The mine stroke remains the
+ * fallback when that picture cannot be created.
+ * The title back control is UiBack: the Go triangle turned −90° so it
+ * points left, with the glisten still running vertically, on a black
+ * round the same size as Cancel. The triangle is inset so its corners
+ * stay inside. The coin row is centered between those two rounds.
+ * The stroke glyph remains the fallback.
  * The map sits on the main-scene heat field and its hot rods.
+ * Hexes are opaque plates with a 4px gap: owned land is black
+ * inside with a bright red glow, a seen fight is black, an
+ * unavailable hex is dark glowing red, and fog
+ * is a black plate with a faint stroke. The selected hex lights a
+ * HexHighlight fitted to that hex.
  * The shop panel and the dig card fit that same heat field to their rectangle.
  * Each shop resource is the outcome scene's animated picture,
  * scaled to the row. The player's stock uses those same pictures
@@ -23,18 +50,46 @@
  * Each effect count has a two-column round amount table just to
  * its right, with enough rows for that stack's cap, sized so four
  * fit on the row. The stock row height stays as it is.
+ * A stack at its cap lights a RoundHighlight behind its picture.
+ * That disk is placed at heat 0, eases to heat 1 while the
+ * count stays at the cap, and eases back to 0 when the count drops.
  * Tile products and the other
- * stack icons use those pictures too. A seen tile's attack control,
+ * stack icons use those pictures too. A seen fight shows PawnPict.
+ * The citadel, the objective hex, shows KingPict. Heat pips under
+ * that piece are the wins needed: 3 for
+ * best of 5, 4 for best of 7. The letter remains the fallback when
+ * that picture cannot be created. A seen tile's attack control,
  * in the dock, is the Go pictogram from the game scene, drawn on a
- * black round the same way Leave is. An owned tile's upgrade control
+ * black round the same size as Leave. An owned tile's upgrade control
  * is the Cross from resources/Plus_composite.json, the animated plus
  * on that composite, on a black round the same way Leave is. The mine outline and the
- * plus stroke remain the fallback when that file is not loaded. An owned
+ * plus stroke remain the fallback when that file is not loaded. A full mine
+ * lights a RoundHighlight on that control: heat 0 until the mine count
+ * reaches its max, then heat 0.25, and back to 0 if the count drops.
+ * That same full mine fades the upgrade control. An owned
  * tile's dig control is the skin editor's Disk: the round disk and
- * its four balls, fitted into the button. The pick stroke remains
- * the fallback when that Disk cannot be created. The turn counter is a solid
- * black rectangle on the upper-left of the map, one tile down, over
- * the hexes. It reads "{n} Turns". The attack action is the prime
+ * its four balls, fitted into the button. A dig that will not fit
+ * lights a RoundHighlight on that control: heat 0 while the yield
+ * fits, heat 1 when the purse cannot take it, and back to 0 when
+ * there is room again. The pick stroke remains
+ * the fallback when that Disk cannot be created. An owned tile's
+ * search control is SearchPict, the magnifier spline from
+ * resources/shapes/search.json, in the same heat style as the chess
+ * pictograms, fitted to the same dock slot as Dig and Upgrade,
+ * on a black round the same way Leave is.
+ * The search stroke remains the fallback when that picture cannot
+ * be created. A spent dock action, and a shop row that cannot add,
+ * overlay DonePict, the checkmark spline from
+ * resources/shapes/done.json, in that same heat style. The check
+ * stroke remains the fallback when that picture cannot be created.
+ * A dock action or shop row the wallet cannot pay overlays LackPict,
+ * the slash spline from resources/shapes/lack.json, in that same
+ * heat style. The lack stroke remains the fallback when that
+ * picture cannot be created.
+ * The turn counter is a heat disk on a black round, the same size as
+ * Leave, on the upper-left of the map, one tile down, over the hexes.
+ * The disk carries a white turn number on a black well. The old "{n} Turns" plate remains
+ * the fallback when that disk cannot be created. The attack action is the prime
  * pictogram from the extended game, the same height as that counter,
  * on the upper-right of the map. When the action is already used,
  * only the glistening ring remains. Leave uses the game scene's cancel
@@ -60,7 +115,8 @@ class CampaignMapScene extends Phaser.Scene {
             ['leave', 'CampaignMapSceneLeave'],
             ['score', 'CampaignMapSceneScore'],
             ['dig', 'CampaignMapSceneDig'],
-            ['attack', 'CampaignMapSceneAttack']
+            ['attack', 'CampaignMapSceneAttack'],
+            ['newTurn', 'CampaignMapSceneNewTurn']
         ].forEach(([key, name]) => {
             this.windowSkins[key] = new SkinHolder(this, {
                 name: name,
@@ -79,6 +135,7 @@ class CampaignMapScene extends Phaser.Scene {
     preload() {
         this.skinHolder.preload(this);
         this.eachWindowHolder((holder) => holder.preload(this));
+        if (typeof preloadPawnPict === 'function') preloadPawnPict(this);
     }
 
     create(data) {
@@ -90,6 +147,7 @@ class CampaignMapScene extends Phaser.Scene {
         this.etag = null;
         this.notice = null;
         this.sheet = null;
+        this.departed = null;
         this.selected = null;
         this.focusId = null;
         this.shopFocus = null;
@@ -104,6 +162,7 @@ class CampaignMapScene extends Phaser.Scene {
         this.paintingLeave = false;
         this.paintingScore = false;
         this.paintingLog = false;
+        this.paintingNewTurn = false;
         this.logScroll = 0;
         this.shopDrawn = false;
         this.digDrawn = false;
@@ -111,6 +170,8 @@ class CampaignMapScene extends Phaser.Scene {
         this.leaveDrawn = false;
         this.scoreDrawn = false;
         this.logDrawn = false;
+        this.newTurnDrawn = false;
+        this.newTurnDiskUsed = false;
         this.releaseShopMarks();
         this.releaseShopReceipts();
         this.releaseShopCopper();
@@ -122,20 +183,36 @@ class CampaignMapScene extends Phaser.Scene {
         this.releaseLeaveSkin();
         this.releaseScoreSkin();
         this.releaseLogSkin();
+        this.releaseNewTurnSkin();
+        this.releaseNewTurnDisk();
+        this.releaseLogPictures();
         this.releaseMapSkin();
         this.releaseAttackPrime();
+        this.releaseTurnDisk();
         this.releaseDockGo();
         this.releaseMineUpgrade();
         this.releaseDigDisk();
+        this.releaseSearchPict();
+        this.releaseDonePicts();
+        this.releaseLackPicts();
+        this.releaseHistoryPict();
+        this.releaseMinePicts();
+        this.releaseWinPicts();
         this.releaseBattleGo();
         this.releaseBattleAutobattle();
         this.releaseBattleCancel();
         this.releaseLeaveCross();
+        this.releaseTitleBack();
         this.errorText = null;
         this.showReload = false;
         this.busy = false;
         this.attackConfirm = null;
         this.digConfirm = null;
+        this.endTurnHold = null;
+        this.endTurnFly = null;
+        this.endTurnCard = null;
+        this.hexDraw = null;
+        this.releaseEndTurnFly();
         this.hideAttackFeeNotice = false;
         this.uiObjects = [];
         this.hoverHint = '';
@@ -162,15 +239,27 @@ class CampaignMapScene extends Phaser.Scene {
             this.releaseLeaveSkin();
             this.releaseScoreSkin();
             this.releaseLogSkin();
+            this.releaseNewTurnSkin();
+            this.releaseNewTurnDisk();
+            this.releaseLogPictures();
             this.releaseMapSkin();
             this.releaseAttackPrime();
+            this.releaseTurnDisk();
             this.releaseDockGo();
             this.releaseMineUpgrade();
             this.releaseDigDisk();
+            this.releaseSearchPict();
+            this.releaseDonePicts();
+            this.releaseLackPicts();
+            this.releaseHistoryPict();
+            this.releaseMinePicts();
+            this.releaseWinPicts();
             this.releaseBattleGo();
             this.releaseBattleAutobattle();
             this.releaseBattleCancel();
             this.releaseLeaveCross();
+            this.releaseTitleBack();
+            this.releaseEndTurnFly();
             if (this.generation === generation) this.alive = false;
         });
         this.readCampaignSkins();
@@ -256,6 +345,7 @@ class CampaignMapScene extends Phaser.Scene {
     }
 
     applyGet(result) {
+        this.clearEndTurnBeat();
         this.view = result.body.campaign;
         this.etag = result.etag;
         this.notice = null;
@@ -368,6 +458,10 @@ class CampaignMapScene extends Phaser.Scene {
             this.refresh();
             return;
         }
+        if (action.id === 'end_turn') {
+            this.beginEndTurn(action.body);
+            return;
+        }
         this.post(action.body);
     }
 
@@ -401,7 +495,7 @@ class CampaignMapScene extends Phaser.Scene {
     }
 
     blockingCard() {
-        return !!(this.attackConfirm || this.digConfirm);
+        return !!(this.attackConfirm || this.digConfirm || this.departed || this.endTurnHold || this.endTurnFly || this.endTurnCard);
     }
 
     async confirmAttack() {
@@ -491,7 +585,9 @@ class CampaignMapScene extends Phaser.Scene {
         this.left = true;
         fxGoTo(this, 'CampaignVictoryScene', {
             score: view.score,
-            scoreWeights: view.rules && view.rules.scoreWeights
+            scoreWeights: view.rules && view.rules.scoreWeights,
+            ladder: view.ladder,
+            definitionId: view.definitionId || 'chapter-i'
         });
         return true;
     }
@@ -648,21 +744,28 @@ class CampaignMapScene extends Phaser.Scene {
 
     onBack() {
         if (this.left || this.blockingCard()) return;
-        this.left = true;
-        fxGoTo(this, 'CampaignCatalogScene');
+        this.goChapter();
     }
 
     leaveToCatalog(body) {
         if (this.left || !body || body.type !== 'leave') return;
-        if (this.view && this.view.status === 'finished' && this.view.finishReason === 'abandoned') {
-            this.goCatalog();
-        }
+        if (!(this.view && this.view.status === 'finished' && this.view.finishReason === 'abandoned')) return;
+        const coins = this.view.ladder && this.view.ladder.coins;
+        this.sheet = null;
+        this.departed = (typeof LadderCopy !== 'undefined' && LadderCopy.leaveSheet)
+            ? LadderCopy.leaveSheet(coins)
+            : ['Left. No score.'];
     }
 
     goCatalog() {
+        this.goChapter();
+    }
+
+    goChapter() {
         if (this.left) return;
         this.left = true;
-        fxGoTo(this, 'CampaignCatalogScene');
+        const definitionId = (this.view && this.view.definitionId) || 'chapter-i';
+        fxGoTo(this, 'ChapterScene', { definitionId: definitionId });
     }
 
     selectedTile() {
@@ -682,8 +785,15 @@ class CampaignMapScene extends Phaser.Scene {
         if (this.shopCopper && this.shopCopper.update) this.shopCopper.update(time, delta);
         this.tickPictures(this.stockMarks, time, delta);
         this.tickPictures(this.stackMarks, time, delta);
+        this.tickPictures(this.logMarks, time, delta);
         if (this.attackPrime && this.attackPrime.update) {
             this.attackPrime.update(time, delta);
+        }
+        if (this.turnDisk && this.turnDisk.update) {
+            this.turnDisk.update(time, delta);
+        }
+        if (this.newTurnDisk && this.newTurnDisk.update) {
+            this.newTurnDisk.update(time, delta);
         }
         if (this.dockGo && this.dockGo.update) {
             this.dockGo.update(time, delta);
@@ -694,6 +804,16 @@ class CampaignMapScene extends Phaser.Scene {
         if (this.digDisk && this.digDisk.update) {
             this.digDisk.update(time, delta);
         }
+        if (this.searchPict && this.searchPict.update) {
+            this.searchPict.update(time, delta);
+        }
+        this.tickPictures(this.donePicts, time, delta);
+        this.tickPictures(this.lackPicts, time, delta);
+        if (this.historyPict && this.historyPict.update) {
+            this.historyPict.update(time, delta);
+        }
+        this.tickPictures(this.minePicts, time, delta);
+        this.tickPictures(this.winPicts, time, delta);
         if (this.battleGo && this.battleGo.update) {
             this.battleGo.update(time, delta);
         }
@@ -706,7 +826,12 @@ class CampaignMapScene extends Phaser.Scene {
         if (this.leaveCross && this.leaveCross.update) {
             this.leaveCross.update(time, delta);
         }
+        if (this.titleBack && this.titleBack.update) {
+            this.titleBack.update(time, delta);
+        }
         this.tickPictures(this.itemAmounts, time, delta);
+        this.tickPictures(this.pawnPicts, time, delta);
+        this.tickEndTurnFly(time, delta);
     }
 
     tickPictures(marks, time, delta) {
@@ -728,19 +853,32 @@ class CampaignMapScene extends Phaser.Scene {
         this.leaveDrawn = false;
         this.scoreDrawn = false;
         this.logDrawn = false;
+        this.newTurnDrawn = false;
+        this.newTurnDiskUsed = false;
+        this.pawnPictsUsed = {};
         this.shopMarksUsed = {};
         this.shopReceiptMarksUsed = {};
         this.stockMarksUsed = {};
+        this.stockFullMarksUsed = {};
+        this.shopFullMarksUsed = {};
         this.itemAmountsUsed = {};
         this.stackMarkCursor = 0;
         this.attackPrimeUsed = false;
+        this.turnDiskUsed = false;
         this.dockGoUsed = false;
         this.mineUpgradeUsed = false;
         this.digDiskUsed = false;
+        this.searchPictUsed = false;
+        this.donePictsUsed = {};
+        this.lackPictsUsed = {};
+        this.historyPictUsed = false;
+        this.minePictsUsed = {};
+        this.winPictsUsed = {};
         this.battleGoUsed = false;
         this.battleAutobattleUsed = false;
         this.battleCancelUsed = false;
         this.leaveCrossUsed = false;
+        this.titleBackUsed = false;
         this.clearingUi = true;
         this.hoverHint = '';
         this.hoverToken = null;
@@ -752,6 +890,7 @@ class CampaignMapScene extends Phaser.Scene {
         const width = this.cameras.main.width;
         const height = this.cameras.main.height;
         const view = this.view;
+        const rails = this.endTurnHold || view;
         if (!view) {
             this.drawLoading(width, height);
             return;
@@ -774,13 +913,15 @@ class CampaignMapScene extends Phaser.Scene {
             return;
         }
         this.drawTitleText(bands.title, view);
-        this.drawStatus(bands.status, view);
-        this.drawStock(bands.stock, view);
+        this.drawStatus(bands.status, rails);
+        this.drawStock(bands.stock, rails);
         const field = CampaignLayout.hexField(width, height);
+        if (!this.selectedTile()) this.hideSelectHighlight();
         const hexes = this.drawHexes(field);
-        const plate = this.measureTurnPlate(field, view, hexes && hexes.size);
+        this.drawEndTurnFly();
+        const plate = this.measureTurnPlate(field, rails, hexes && hexes.size);
         this.drawTurn(field, plate);
-        this.drawAttack(field, view, plate);
+        this.drawAttack(field, rails, plate);
         const historyPlace = this.placeHistory(bands, hexes);
         if (dock) this.drawDock(bands.dock, tile);
         if (garrison) this.drawGarrison(bands.garrison, tile);
@@ -799,20 +940,35 @@ class CampaignMapScene extends Phaser.Scene {
             if (!this.attackDrawn) this.releaseAttackSkin();
             if (!this.leaveDrawn) this.releaseLeaveSkin();
             if (!this.scoreDrawn) this.releaseScoreSkin();
-            if (!this.logDrawn) this.releaseLogSkin();
+            if (!this.logDrawn) {
+                this.releaseLogSkin();
+                this.releaseLogPictures();
+            }
+            if (!this.newTurnDrawn) this.releaseNewTurnSkin();
+            if (!this.newTurnDiskUsed) this.releaseNewTurnDisk();
             this.releaseUnusedShopMarks();
             this.releaseUnusedShopReceipts();
             this.releaseUnusedStockMarks();
+            this.hideUnusedStockFullMarks();
             this.releaseUnusedItemAmounts();
             this.releaseUnusedStackMarks();
             if (!this.attackPrimeUsed) this.releaseAttackPrime();
+            if (!this.turnDiskUsed) this.releaseTurnDisk();
             if (!this.dockGoUsed) this.releaseDockGo();
             if (!this.mineUpgradeUsed) this.releaseMineUpgrade();
             if (!this.digDiskUsed) this.releaseDigDisk();
+            if (!this.searchPictUsed) this.releaseSearchPict();
+            this.releaseUnusedDonePicts();
+            this.releaseUnusedLackPicts();
             if (!this.battleGoUsed) this.releaseBattleGo();
             if (!this.battleAutobattleUsed) this.releaseBattleAutobattle();
             if (!this.battleCancelUsed) this.releaseBattleCancel();
             if (!this.leaveCrossUsed) this.hideLeaveCross();
+            if (!this.historyPictUsed) this.releaseHistoryPict();
+            this.releaseUnusedMinePicts();
+            this.releaseUnusedWinPicts();
+            if (!this.titleBackUsed) this.releaseTitleBack();
+            this.hideUnusedPawnPicts();
         }
     }
 
@@ -911,8 +1067,9 @@ class CampaignMapScene extends Phaser.Scene {
         if (!band || !(band.h > 0)) return;
         const battle = !!(view && view.activeBattle);
         const leaveInTitle = !!(view && !battle && CampaignOffers.chrome(view).leave);
-        const left = battle ? 8 : 50;
-        const right = leaveInTitle ? campaignLeaveCrossSize() + 2 : (view ? 50 : 8);
+        const control = campaignLeaveCrossSize();
+        const left = battle ? 8 : control;
+        const right = leaveInTitle ? control : (view ? 50 : 8);
         const maxW = Math.max(0, band.w - left - right);
         const title = view && view.title ? String(view.title) : '';
         const shown = this.ellipsis(title, maxW, 16);
@@ -933,7 +1090,8 @@ class CampaignMapScene extends Phaser.Scene {
         const size = Math.min(44, band.h);
         const battle = !!(view && view.activeBattle);
         if (!battle) {
-            this.drawGlyphButton('back', band.x + 2, band.y, size, size, () => this.onBack(), this.elementLine('back'));
+            const shown = campaignLeaveCrossSize();
+            this.placeTitleBack(band.x, band.y, shown, () => this.onBack(), this.elementLine('back'));
         }
         if (!view) return;
         const leave = !battle && CampaignOffers.chrome(view).leave;
@@ -942,8 +1100,7 @@ class CampaignMapScene extends Phaser.Scene {
             this.placeLeaveCross(band.x + band.w - cross, band.y);
             return;
         }
-        this.drawGlyphButton(
-            'history',
+        this.drawHistoryButton(
             band.x + band.w - size - 2,
             band.y,
             size,
@@ -967,42 +1124,88 @@ class CampaignMapScene extends Phaser.Scene {
 
     measureTurnPlate(rect, view, tileSize) {
         if (!rect || !(rect.w > 0) || !(rect.h > 0) || !view) return null;
-        const label = `${view.turns} Turns`;
-        const font = 16;
-        const padX = 10;
-        const padY = 6;
-        const made = this.add.text(0, 0, label, {
-            font: `${font}px monospace`,
-            fill: '#ffffff'
-        }).setOrigin(0.5, 0.5);
-        const w = Math.min(Math.max(0, rect.w - 4), Math.ceil(made.width + padX * 2));
-        const h = Math.ceil(made.height + padY * 2);
+        const turns = typeof view.turns === 'number' ? view.turns : 0;
+        const size = Math.min(campaignLeaveCrossSize(), Math.max(0, rect.w - 4), Math.max(0, rect.h - 4));
         const tile = typeof tileSize === 'number' && tileSize > 0 ? tileSize * Math.sqrt(3) : 0;
         let y = rect.y + 2 + tile;
-        const maxY = rect.y + Math.max(0, rect.h - h);
+        const maxY = rect.y + Math.max(0, rect.h - size);
         if (y > maxY) y = maxY;
-        return { made: made, w: w, h: h, y: y };
+        return { turns: turns, w: size, h: size, y: y };
     }
 
     drawTurn(rect, plate) {
-        if (!rect || !plate) {
-            if (plate && plate.made && plate.made.destroy) plate.made.destroy();
-            return;
-        }
+        if (!rect || !plate) return;
         const x = rect.x + 2;
         const y = plate.y;
-        const w = plate.w;
-        const h = plate.h;
+        const size = plate.h;
+        if (this.placeTurnDisk(x, y, size, plate.turns)) {
+            this.hoverZone(x, y, size, size, this.elementLine('turn'));
+            return;
+        }
+        const label = `${plate.turns} Turns`;
+        const made = this.text(x + size / 2, y + size / 2, label, 16, 0.5, 0.5);
+        const w = Math.min(Math.max(0, rect.w - 4), Math.ceil(made.width + 20));
+        const h = Math.ceil(made.height + 12);
+        made.setPosition(x + w / 2, y + h / 2);
         const box = this.add.graphics();
         box.fillStyle(0x000000, 1);
         box.fillRect(x, y, w, h);
         box.lineStyle(2, 0xffffff, 1);
         box.strokeRect(x + 1, y + 1, Math.max(0, w - 2), Math.max(0, h - 2));
         this.track(box);
-        plate.made.setPosition(x + w / 2, y + h / 2);
-        this.children.bringToTop(plate.made);
-        this.track(plate.made);
+        this.children.bringToTop(made);
         this.hoverZone(x, y, w, h, this.elementLine('turn'));
+    }
+
+    placeTurnDisk(x, y, size, turns) {
+        if (!(size > 0) || typeof UiRound !== 'function' || typeof UiHeatMap !== 'function') {
+            return false;
+        }
+        this.turnDiskUsed = true;
+        const mark = this.turnDisk;
+        if (!mark || mark.size !== size) {
+            if (mark && mark.destroy) mark.destroy();
+            this.turnDisk = new CampaignTurnDisk(this, size);
+        }
+        if (!this.turnDisk || !this.turnDisk.image) {
+            this.releaseTurnDisk();
+            return false;
+        }
+        this.turnDisk.place(x, y, turns);
+        return true;
+    }
+
+    releaseTurnDisk() {
+        const mark = this.turnDisk;
+        this.turnDisk = null;
+        this.turnDiskUsed = false;
+        if (mark && mark.destroy) mark.destroy();
+    }
+
+    placeNewTurnDisk(x, y, size, turns) {
+        if (!(size > 0) || typeof UiRound !== 'function' || typeof UiHeatMap !== 'function') {
+            return false;
+        }
+        this.newTurnDiskUsed = true;
+        const mark = this.newTurnDisk;
+        if (!mark || mark.size !== size) {
+            if (mark && mark.destroy) mark.destroy();
+            this.newTurnDisk = new CampaignTurnDisk(this, size);
+        }
+        if (!this.newTurnDisk || !this.newTurnDisk.image) {
+            this.releaseNewTurnDisk();
+            return false;
+        }
+        this.newTurnDisk.place(x, y, turns);
+        this.raisePicture(this.newTurnDisk);
+        return true;
+    }
+
+    releaseNewTurnDisk() {
+        const mark = this.newTurnDisk;
+        this.newTurnDisk = null;
+        this.newTurnDiskUsed = false;
+        if (mark && mark.destroy) mark.destroy();
     }
 
     drawAttack(rect, view, plate) {
@@ -1045,7 +1248,7 @@ class CampaignMapScene extends Phaser.Scene {
         this.dockGo.place(x, y);
     }
 
-    placeMineUpgrade(x, y, size) {
+    placeMineUpgrade(x, y, size, faded) {
         if (!(size > 0) || typeof createComposite !== 'function' || typeof UiHeatMap !== 'function') {
             return false;
         }
@@ -1063,7 +1266,7 @@ class CampaignMapScene extends Phaser.Scene {
             this.releaseMineUpgrade();
             return false;
         }
-        this.mineUpgrade.place(x, y);
+        this.mineUpgrade.place(x, y, faded);
         return true;
     }
 
@@ -1092,10 +1295,283 @@ class CampaignMapScene extends Phaser.Scene {
         if (mark && mark.destroy) mark.destroy();
     }
 
+    placeSearchPict(x, y, size) {
+        if (!(size > 0) || typeof SearchPict !== 'function') {
+            return false;
+        }
+        this.searchPictUsed = true;
+        const mark = this.searchPict;
+        if (!mark || mark.size !== size || !mark.ready) {
+            if (mark && mark.destroy) mark.destroy();
+            this.searchPict = new SearchPict(this, size);
+            if (this.searchPict && typeof this.searchPict.fitToSlot === 'function') {
+                this.searchPict.fitToSlot();
+            }
+        }
+        if (!this.searchPict || !this.searchPict.ready) {
+            this.releaseSearchPict();
+            return false;
+        }
+        this.searchPict.blackRound = true;
+        return this.searchPict.place(x + size / 2, y + size / 2);
+    }
+
+    releaseSearchPict() {
+        const mark = this.searchPict;
+        this.searchPict = null;
+        this.searchPictUsed = false;
+        if (mark && mark.destroy) mark.destroy();
+    }
+
+    placeDonePict(key, x, y, size) {
+        if (!(size > 0) || typeof DonePict !== 'function') {
+            return false;
+        }
+        if (!this.donePicts) this.donePicts = {};
+        if (!this.donePictsUsed) this.donePictsUsed = {};
+        this.donePictsUsed[key] = true;
+        let pict = this.donePicts[key];
+        if (!pict || pict.size !== size || !pict.ready) {
+            if (pict && pict.destroy) pict.destroy();
+            pict = new DonePict(this, size);
+            if (pict && typeof pict.fitToSlot === 'function') pict.fitToSlot();
+            this.donePicts[key] = pict;
+        }
+        if (!pict || !pict.ready) {
+            return false;
+        }
+        return pict.place(x + size / 2, y + size / 2);
+    }
+
+    releaseUnusedDonePicts() {
+        const marks = this.donePicts || {};
+        const used = this.donePictsUsed || {};
+        Object.keys(marks).forEach((key) => {
+            if (!used[key] && marks[key] && marks[key].destroy) {
+                marks[key].destroy();
+                delete marks[key];
+            }
+        });
+    }
+
+    releaseDonePicts() {
+        const marks = this.donePicts || {};
+        Object.keys(marks).forEach((key) => {
+            if (marks[key] && marks[key].destroy) marks[key].destroy();
+        });
+        this.donePicts = {};
+        this.donePictsUsed = {};
+    }
+
+    placeLackPict(key, x, y, size) {
+        if (!(size > 0) || typeof LackPict !== 'function') {
+            return false;
+        }
+        if (!this.lackPicts) this.lackPicts = {};
+        if (!this.lackPictsUsed) this.lackPictsUsed = {};
+        this.lackPictsUsed[key] = true;
+        let pict = this.lackPicts[key];
+        if (!pict || pict.size !== size || !pict.ready) {
+            if (pict && pict.destroy) pict.destroy();
+            pict = new LackPict(this, size);
+            if (pict && typeof pict.fitToSlot === 'function') pict.fitToSlot();
+            this.lackPicts[key] = pict;
+        }
+        if (!pict || !pict.ready) {
+            return false;
+        }
+        return pict.place(x + size / 2, y + size / 2);
+    }
+
+    releaseUnusedLackPicts() {
+        const marks = this.lackPicts || {};
+        const used = this.lackPictsUsed || {};
+        Object.keys(marks).forEach((key) => {
+            if (!used[key] && marks[key] && marks[key].destroy) {
+                marks[key].destroy();
+                delete marks[key];
+            }
+        });
+    }
+
+    releaseLackPicts() {
+        const marks = this.lackPicts || {};
+        Object.keys(marks).forEach((key) => {
+            if (marks[key] && marks[key].destroy) marks[key].destroy();
+        });
+        this.lackPicts = {};
+        this.lackPictsUsed = {};
+    }
+
+    drawHistoryButton(x, y, w, h, onClick, line) {
+        const size = Math.min(w, h);
+        const px = x + (w - size) / 2;
+        const py = y + (h - size) / 2;
+        if (!this.placeHistoryPict(px, py, size)) {
+            this.drawGlyphButton('history', x, y, w, h, onClick, line);
+            return;
+        }
+        this.hit(x, y, w, h, onClick, line);
+    }
+
+    placeHistoryPict(x, y, size) {
+        if (!(size > 0) || typeof HistoryPict !== 'function') {
+            return false;
+        }
+        this.historyPictUsed = true;
+        const mark = this.historyPict;
+        if (!mark || mark.size !== size || !mark.ready) {
+            if (mark && mark.destroy) mark.destroy();
+            this.historyPict = new HistoryPict(this, size);
+            if (this.historyPict && typeof this.historyPict.fitToSlot === 'function') {
+                this.historyPict.fitToSlot();
+            }
+        }
+        if (!this.historyPict || !this.historyPict.ready) {
+            this.releaseHistoryPict();
+            return false;
+        }
+        return this.historyPict.place(x + size / 2, y + size / 2);
+    }
+
+    releaseHistoryPict() {
+        const mark = this.historyPict;
+        this.historyPict = null;
+        this.historyPictUsed = false;
+        if (mark && mark.destroy) mark.destroy();
+    }
+
+    drawMinePict(key, x, y, size, filled) {
+        if (!this.placeMinePict(key, x, y, size, filled)) {
+            return this.drawGlyph('mine', x, y, size, { filled: !!filled });
+        }
+        const pict = this.minePicts && this.minePicts[key];
+        return pict && pict.image;
+    }
+
+    placeMinePict(key, x, y, size, filled) {
+        if (!(size > 0) || typeof MinePict !== 'function') {
+            return false;
+        }
+        if (!this.minePicts) this.minePicts = {};
+        if (!this.minePictsUsed) this.minePictsUsed = {};
+        this.minePictsUsed[key] = true;
+        const slot = Math.max(8, Math.round(size));
+        let pict = this.minePicts[key];
+        if (!pict || pict.size !== slot || !pict.ready) {
+            if (pict && pict.destroy) pict.destroy();
+            pict = new MinePict(this, slot);
+            if (pict && typeof pict.fitToSlot === 'function') pict.fitToSlot();
+            this.minePicts[key] = pict;
+        }
+        if (!pict || !pict.ready) {
+            return false;
+        }
+        if (!pict.place(x + size / 2, y + size / 2)) {
+            return false;
+        }
+        if (pict.image && pict.image.setAlpha) {
+            pict.image.setAlpha(filled ? 1 : 0.4);
+        }
+        return true;
+    }
+
+    releaseUnusedMinePicts() {
+        const marks = this.minePicts || {};
+        const used = this.minePictsUsed || {};
+        Object.keys(marks).forEach((key) => {
+            if (!used[key] && marks[key] && marks[key].destroy) {
+                marks[key].destroy();
+                delete marks[key];
+            }
+        });
+    }
+
+    releaseMinePicts() {
+        const marks = this.minePicts || {};
+        Object.keys(marks).forEach((key) => {
+            if (marks[key] && marks[key].destroy) marks[key].destroy();
+        });
+        this.minePicts = {};
+        this.minePictsUsed = {};
+    }
+
+    drawWinPict(key, x, y, size) {
+        if (!this.placeWinPict(key, x, y, size)) {
+            const pip = this.add.graphics();
+            pip.fillStyle(0xff7a32, 1);
+            pip.fillCircle(x + size / 2, y + size / 2, size / 2);
+            this.track(pip);
+        }
+    }
+
+    placeWinPict(key, x, y, size) {
+        if (!(size > 0) || typeof UiRound !== 'function' || typeof UiHeatMap !== 'function') {
+            return false;
+        }
+        if (!this.winPicts) this.winPicts = {};
+        if (!this.winPictsUsed) this.winPictsUsed = {};
+        this.winPictsUsed[key] = true;
+        const slot = Math.max(8, Math.round(size));
+        let pict = this.winPicts[key];
+        if (!pict || pict.size !== slot) {
+            if (pict && pict.destroy) pict.destroy();
+            pict = new CampaignWinPip(this, slot);
+            this.winPicts[key] = pict;
+        }
+        if (!pict || !pict.image) {
+            return false;
+        }
+        pict.place(x, y);
+        return true;
+    }
+
+    releaseUnusedWinPicts() {
+        const marks = this.winPicts || {};
+        const used = this.winPictsUsed || {};
+        Object.keys(marks).forEach((key) => {
+            if (!used[key] && marks[key] && marks[key].destroy) {
+                marks[key].destroy();
+                delete marks[key];
+            }
+        });
+    }
+
+    releaseWinPicts() {
+        const marks = this.winPicts || {};
+        Object.keys(marks).forEach((key) => {
+            if (marks[key] && marks[key].destroy) marks[key].destroy();
+        });
+        this.winPicts = {};
+        this.winPictsUsed = {};
+    }
+
     releaseMineUpgrade() {
         const mark = this.mineUpgrade;
         this.mineUpgrade = null;
         this.mineUpgradeUsed = false;
+        if (mark && mark.destroy) mark.destroy();
+    }
+
+    placeTitleBack(x, y, size, onClick, line) {
+        if (!(size > 0) || typeof UiBack !== 'function' || typeof UiHeatMap !== 'function') {
+            this.drawGlyphButton('back', x, y, size, size, onClick, line);
+            return;
+        }
+        this.titleBackUsed = true;
+        const mark = this.titleBack;
+        if (!mark || mark.size !== size) {
+            if (mark && mark.destroy) mark.destroy();
+            this.titleBack = new UiBack(this, size);
+        }
+        this.titleBack.place(x, y);
+        this.hit(x, y, size, size, onClick, line);
+    }
+
+    releaseTitleBack() {
+        const mark = this.titleBack;
+        this.titleBack = null;
+        this.titleBackUsed = false;
         if (mark && mark.destroy) mark.destroy();
     }
 
@@ -1239,14 +1715,22 @@ class CampaignMapScene extends Phaser.Scene {
         if (!rect || !(rect.h > 0) || !view) return;
         const icon = Math.min(26, Math.max(16, rect.h - 10));
         const currencies = (view.inventory && view.inventory.currencies) || {};
+        const battle = !!view.activeBattle;
+        const leave = !battle && CampaignOffers.chrome(view).leave;
+        const button = campaignLeaveCrossSize();
+        const gapX = leave ? rect.x + button : rect.x + 6;
+        const gapW = leave
+            ? Math.max(0, rect.w - button * 2)
+            : Math.max(0, rect.w - 6);
         this.drawCountRow(
-            { x: rect.x + 6, y: rect.y, w: Math.max(0, rect.w - 6), h: rect.h },
+            { x: gapX, y: rect.y, w: gapW, h: rect.h },
             CampaignLabels.CURRENCY_ORDER,
             (key) => this.countOf(currencies, key),
             null,
             null,
             icon,
-            (key) => this.elementLine(key)
+            (key) => this.elementLine(key),
+            leave ? 'center' : null
         );
     }
 
@@ -1291,8 +1775,9 @@ class CampaignMapScene extends Phaser.Scene {
             const iconX = x;
             this.placeStockResource(key, x, y, icon);
             const count = countOf(key);
-            const full = !!(caps && typeof caps[key] === 'number' && count >= caps[key]);
-            if (full) this.drawGlyph('cap', x, y, icon);
+            const cap = caps && caps[key];
+            const full = typeof cap === 'number' && count >= cap;
+            if (typeof cap === 'number') this.placeFullValueHighlight(key, x, y, icon, full);
             const label = this.text(x + icon + 2, y + icon / 2, String(count), font, 0, 0.5);
             let span = icon + 2 + label.width;
             if (tableBox) {
@@ -1389,13 +1874,23 @@ class CampaignMapScene extends Phaser.Scene {
         });
     }
 
-    drawCountRow(rect, keys, countOf, caps, gapIndex, iconSize, describe) {
+    drawCountRow(rect, keys, countOf, caps, gapIndex, iconSize, describe, align) {
         if (!rect || !(rect.h > 0) || !(rect.w > 0) || !keys || !keys.length) return;
         const icon = Math.min(iconSize || 22, Math.max(12, rect.h - 8));
         const font = icon <= 16 ? 11 : 19.5;
         const pad = icon <= 16 ? 3 : 6;
         const y = rect.y + (rect.h - icon) / 2;
         let x = rect.x + 4;
+        if (align === 'center') {
+            let width = 0;
+            for (let index = 0; index < keys.length; index += 1) {
+                if (gapIndex != null && index === gapIndex) width += 12;
+                const count = countOf(keys[index]);
+                width += icon + 2 + this.amountNumberWidth(String(count), font);
+                if (index < keys.length - 1) width += pad;
+            }
+            x = rect.x + Math.max(0, (rect.w - width) / 2);
+        }
         for (let index = 0; index < keys.length; index += 1) {
             if (gapIndex != null && index === gapIndex) x += 12;
             if (x > rect.x + rect.w - 12) break;
@@ -1403,8 +1898,9 @@ class CampaignMapScene extends Phaser.Scene {
             const iconX = x;
             this.drawStackIcon(key, x, y, icon);
             const count = countOf(key);
-            const full = !!(caps && typeof caps[key] === 'number' && count >= caps[key]);
-            if (full) this.drawGlyph('cap', x, y, icon);
+            const cap = caps && caps[key];
+            const full = typeof cap === 'number' && count >= cap;
+            if (typeof cap === 'number') this.placeFullValueHighlight(key, x, y, icon, full);
             const label = this.text(x + icon + 2, y + icon / 2, String(count), font, 0, 0.5);
             const span = icon + 2 + label.width;
             if (typeof describe === 'function') {
@@ -1432,60 +1928,93 @@ class CampaignMapScene extends Phaser.Scene {
         if (!rect || !(rect.w > 0) || !(rect.h > 0)) return { centers: [], size: 0 };
         const layout = CampaignHex.layout(tiles, rect.w, rect.h);
         if (!layout.size) return { centers: [], size: 0 };
+        const drawSize = CampaignHex.drawSize(layout.size);
         const ox = rect.x + (rect.w - layout.width) / 2 - layout.minX;
         const oy = rect.y + (rect.h - layout.height) / 2 - layout.minY;
         const centers = [];
         tiles.forEach((tile) => {
             const at = CampaignHex.center(tile.q, tile.r, layout.size);
-            const center = { x: ox + at.x, y: oy + at.y };
-            centers.push(center);
-            this.drawHex(tile, center.x, center.y, layout.size);
+            centers.push({ x: ox + at.x, y: oy + at.y });
         });
-        return { centers: centers, size: layout.size };
+        this.placeSelectHighlight(tiles, centers, drawSize);
+        tiles.forEach((tile, index) => {
+            const center = centers[index];
+            this.drawHex(tile, center.x, center.y, layout.size, drawSize);
+        });
+        this.hexDraw = { centers: centers, size: layout.size, drawSize: drawSize, tiles: tiles };
+        return { centers: centers, size: layout.size, drawSize: drawSize };
     }
 
-    drawHex(tile, cx, cy, size) {
-        const selected = this.selected && this.selected.q === tile.q && this.selected.r === tile.r;
-        const battle = this.view.activeBattle;
-        const isBattle = battle && battle.q === tile.q && battle.r === tile.r;
-        const attackable = CampaignHex.adjacentToOwned(tile, this.view.tiles);
-        const lit = this.lightInk();
-        let lineWidth = 1;
-        let lineColor = lit ? 0xffffff : 0x000000;
-        let fill = null;
-        let fillAlpha = 1;
-        if (tile.visibility === 'hidden') {
-            lineColor = lit ? 0x888888 : 0x999999;
-        } else if (tile.visibility === 'blocked') {
-            lineColor = lit ? 0xbbbbbb : 0x999999;
-            fill = lit ? 0x000000 : 0xcccccc;
-            fillAlpha = lit ? 0.35 : 1;
-        } else if (tile.visibility === 'owned') {
-            lineWidth = 2;
-            fill = lit ? 0xffffff : 0xf3f3f3;
-            fillAlpha = lit ? 0.14 : 1;
-        }
-        if (attackable) lineWidth = 3;
-        if (selected || isBattle) lineWidth = 4;
-
+    hexPoints(size) {
         const raw = CampaignHex.localPoints(size);
         const points = [];
         for (let i = 0; i < raw.length; i += 2) {
             points.push(new Phaser.Geom.Point(raw[i], raw[i + 1]));
         }
-        const g = this.add.graphics();
-        g.lineStyle(lineWidth, lineColor, 1);
+        return points;
+    }
+
+    traceHex(g, points) {
         g.beginPath();
         g.moveTo(points[0].x, points[0].y);
         for (let i = 1; i < points.length; i += 1) g.lineTo(points[i].x, points[i].y);
         g.closePath();
+    }
+
+    drawHex(tile, cx, cy, size, drawSize) {
+        const selected = this.selected && this.selected.q === tile.q && this.selected.r === tile.r;
+        const battle = this.view.activeBattle;
+        const isBattle = battle && battle.q === tile.q && battle.r === tile.r;
+        const attackable = CampaignHex.adjacentToOwned(tile, this.view.tiles);
+        const vis = tile.visibility;
+        let lineWidth = vis === 'owned' ? 2 : 1;
+        let lineColor = 0xffffff;
+        let fill = null;
+        if (vis === 'hidden') {
+            lineColor = 0x888888;
+            fill = 0x000000;
+        } else if (vis === 'blocked') {
+            lineColor = 0xe05050;
+            fill = 0x3a0a0a;
+        } else if (vis === 'owned') {
+            lineColor = 0xff8a3a;
+            fill = 0xff5a18;
+        } else if (vis === 'seen') {
+            lineColor = 0xffffff;
+            fill = 0x000000;
+        }
+        if (attackable) lineWidth = 3;
+        if (isBattle) lineWidth = 4;
+
+        const plate = Math.max(8, (drawSize || size) - (selected ? 6 : 0));
+        const drawPoints = this.hexPoints(plate);
+        const hitPoints = this.hexPoints(size);
+        const g = this.add.graphics();
+        this.traceHex(g, drawPoints);
         if (fill !== null) {
-            g.fillStyle(fill, fillAlpha);
+            g.fillStyle(fill, 1);
             g.fillPath();
         }
-        g.strokePath();
+        if (vis === 'blocked') {
+            const inner = this.hexPoints(plate * 0.72);
+            this.traceHex(g, inner);
+            g.fillStyle(0x6b1414, 1);
+            g.fillPath();
+        } else if (vis === 'owned') {
+            const inner = this.hexPoints(plate * 0.74);
+            this.traceHex(g, inner);
+            g.fillStyle(0x000000, 1);
+            g.fillPath();
+        }
         const holder = this.add.container(cx, cy, [g]);
-        holder.setInteractive(new Phaser.Geom.Polygon(points), Phaser.Geom.Polygon.Contains);
+        if (vis === 'blocked') this.glowHex(holder, plate, 0xc43030, 0.45);
+        if (vis === 'owned') this.glowHex(holder, plate, 0xff6a20, 1, 10);
+        const stroke = this.add.graphics();
+        this.traceHex(stroke, drawPoints);
+        stroke.lineStyle(lineWidth, lineColor, 1);
+        stroke.strokePath();
+        holder.add(stroke);
+        holder.setInteractive(new Phaser.Geom.Polygon(hitPoints), Phaser.Geom.Polygon.Contains);
         holder.on('pointerup', () => this.onCell(tile));
         this.armHover(holder, this.elementLine('hex', {
             tile: tile,
@@ -1494,50 +2023,89 @@ class CampaignMapScene extends Phaser.Scene {
         }));
         this.track(holder);
 
-        if (tile.visibility === 'owned') this.drawOwnedMark(cx, cy, size, tile);
-        else if (tile.visibility === 'seen') this.drawSeenMark(cx, cy, size, tile);
+        if (vis === 'owned') {
+            this.hexInk = 'light';
+            this.drawOwnedMark(cx, cy, plate, tile);
+            this.hexInk = null;
+        } else if (vis === 'seen') {
+            this.hexInk = 'light';
+            this.drawSeenMark(cx, cy, plate, tile);
+            this.hexInk = null;
+        }
     }
 
     drawOwnedMark(cx, cy, size, tile) {
         const product = tile.income && tile.income.product;
-        const icon = Math.min(18, size * 0.4);
+        const icon = Math.min(36, size * 0.8);
         const select = () => this.onCell(tile);
+        const max = tile.maxMines;
+        const mines = typeof tile.mines === 'number' ? tile.mines : 0;
+        const mineLine = this.elementLine('mines', { mines: mines, max: max });
+        const pip = typeof max === 'number' && max > 0 && max <= 5
+            ? Math.min(8, Math.max(6, size * 0.16))
+            : 0;
+        const extra = typeof max === 'number' && max > 5 ? 12 : pip;
+        const gap = product && extra ? 3 : 0;
+        const block = (product ? icon : 0) + gap + extra;
+        const top = product || extra ? cy - block / 2 : cy;
         if (product) {
-            this.drawStackIcon(product, cx - icon / 2, cy - icon - 1, icon);
+            this.drawStackIcon(product, cx - icon / 2, top, icon);
             this.hoverZone(
                 cx - icon / 2,
-                cy - icon - 1,
+                top,
                 icon,
                 icon,
                 this.elementLine('product', { key: product }),
                 select
             );
         }
-        const max = tile.maxMines;
-        const mines = typeof tile.mines === 'number' ? tile.mines : 0;
-        const mineLine = this.elementLine('mines', { mines: mines, max: max });
         if (typeof max === 'number' && max > 5) {
-            const made = this.text(cx, cy + 6, `${mines}/${max}`, 11, 0.5, 0.5);
+            const made = this.text(cx, top + (product ? icon + gap : 0) + 6, `${mines}/${max}`, 11, 0.5, 0.5);
             this.hoverZone(made.x - made.width / 2, made.y - made.height / 2, made.width, made.height, mineLine, select);
         } else if (typeof max === 'number' && max > 0) {
-            const pip = Math.min(8, Math.max(6, size * 0.16));
             const rowW = max * pip + Math.max(0, max - 1);
             let px = cx - rowW / 2;
-            const py = cy + 2;
+            const py = top + (product ? icon + gap : 0);
             for (let i = 0; i < max; i += 1) {
-                this.drawGlyph('mine', px, py, pip, { filled: i < mines });
+                this.drawMinePict(tile.q + ',' + tile.r + ',' + i, px, py, pip, i < mines);
                 px += pip + 1;
             }
             this.hoverZone(cx - rowW / 2, py, rowW, pip, mineLine, select);
         }
-        if (tile.objective) this.drawCornerObjective(cx, cy, size, select);
+        if (tile.objective && !this.placeKingPict(tile, cx, cy + size * 0.06, size * 0.96)) {
+            this.drawCornerObjective(cx, cy, size, select);
+        }
     }
 
     drawSeenMark(cx, cy, size, tile) {
         const letter = this.difficultyLetter(tile.difficulty);
         const select = () => this.onCell(tile);
-        if (letter) {
-            const made = this.text(cx, cy + size * 0.06, letter, Math.max(13, Math.floor(size * 0.4)), 0.5, 0.5);
+        const wins = this.winsNeeded(tile.rounds);
+        const pip = wins ? Math.min(10, Math.max(8, size * 0.18)) : 0;
+        const pieceY = wins ? cy - pip * 0.55 : cy + size * 0.06;
+        const pieceSize = tile.objective ? size * 0.72 : size * 0.58;
+        if (tile.objective && this.placeKingPict(tile, cx, pieceY, pieceSize)) {
+            const mark = Math.max(13, Math.floor(size * 0.4));
+            this.hoverZone(
+                cx - mark / 2,
+                pieceY - mark / 2,
+                mark,
+                mark,
+                this.elementLine('objective'),
+                select
+            );
+        } else if (this.placeFightPict(tile, cx, pieceY, pieceSize)) {
+            const mark = Math.max(13, Math.floor(size * 0.4));
+            this.hoverZone(
+                cx - mark / 2,
+                pieceY - mark / 2,
+                mark,
+                mark,
+                this.elementLine('difficulty', { value: tile.difficulty }),
+                select
+            );
+        } else if (letter) {
+            const made = this.text(cx, pieceY, letter, Math.max(13, Math.floor(size * 0.4)), 0.5, 0.5);
             this.hoverZone(
                 made.x - made.width / 2,
                 made.y - made.height / 2,
@@ -1547,7 +2115,98 @@ class CampaignMapScene extends Phaser.Scene {
                 select
             );
         }
+        if (wins) {
+            this.drawWinPips(tile.q + ',' + tile.r, cx, cy + size * 0.30, pip, wins, select);
+        }
         if (tile.objective) this.drawCornerObjective(cx, cy, size, select);
+    }
+
+    glowHex(holder, plate, color, alpha, width) {
+        const glow = this.add.graphics();
+        this.traceHex(glow, this.hexPoints(plate + 1.5));
+        glow.lineStyle(width || 5, color, alpha);
+        glow.strokePath();
+        holder.add(glow);
+    }
+
+    placeSelectHighlight(tiles, centers, drawSize) {
+        const selected = this.selectedTile();
+        if (!selected || !(drawSize > 0)) {
+            this.hideSelectHighlight();
+            return;
+        }
+        const index = (tiles || []).findIndex((tile) => tile && tile.q === selected.q && tile.r === selected.r);
+        const center = index >= 0 ? centers[index] : null;
+        if (!center) {
+            this.hideSelectHighlight();
+            return;
+        }
+        const host = this.skinHolder && this.skinHolder.mounted;
+        const heatMap = host && host.heatMap;
+        const field = heatMap && heatMap.field;
+        if (!heatMap || !field || field.destroyed || typeof HexHighlight !== 'function') {
+            this.hideSelectHighlight();
+            const ring = this.add.graphics();
+            const ink = selected.visibility === 'owned' ? 0xff8a3a : 0xffffff;
+            ring.lineStyle(3, ink, 1);
+            ring.strokePoints(this.hexPoints(drawSize).map((point) => ({ x: center.x + point.x, y: center.y + point.y })), true);
+            this.track(ring);
+            return;
+        }
+        const cell = this.heatCell(heatMap, center.x, center.y);
+        const spanW = skinHeatSpan(heatMap, drawSize, 'col');
+        const spanH = skinHeatSpan(heatMap, drawSize, 'row');
+        const radius = Math.max(2, Math.min(spanW, spanH));
+        let highlight = this.selectHighlight;
+        const owned = highlight
+            && highlight.kind === 'hex-highlight'
+            && typeof heatMapOwns === 'function'
+            && heatMapOwns(heatMap, highlight);
+        if (!owned) {
+            if (highlight && typeof highlight.detach === 'function') highlight.detach();
+            highlight = new HexHighlight(heatMap, {
+                name: 'hexSelect',
+                cycling: false,
+                center: cell,
+                target: { col: cell.col, row: cell.row },
+                params: { speed: 6, delay: 0, gap: 0 },
+                from: { radius: radius, heat: 0.02 },
+                to: { radius: radius, heat: 1 }
+            });
+            const emitter = highlight.emitter;
+            emitter.from.heat = 0;
+            emitter.to.heat = 1;
+            emitter.from.radius = radius;
+            emitter.to.radius = radius;
+            highlight.armHover();
+            this.selectHighlight = highlight;
+            if (host.highlighters) host.highlighters.push(highlight);
+        } else {
+            const emitter = highlight.emitter;
+            emitter.from.radius = radius;
+            emitter.to.radius = radius;
+            emitter.current.radius = radius;
+            emitter.from.heat = 0;
+            emitter.to.heat = 1;
+            emitter.setCenter(cell);
+            emitter.center.col = cell.col;
+            emitter.center.row = cell.row;
+        }
+        highlight.isVisible = true;
+        highlight.setHovered(true);
+    }
+
+    hideSelectHighlight() {
+        const highlight = this.selectHighlight;
+        if (!highlight) return;
+        highlight.isVisible = true;
+        if (typeof highlight.setHovered === 'function') highlight.setHovered(false);
+    }
+
+    releaseSelectHighlight() {
+        const highlight = this.selectHighlight;
+        this.selectHighlight = null;
+        if (highlight && typeof highlight.detach === 'function') highlight.detach();
     }
 
     drawCornerObjective(cx, cy, size, onClick) {
@@ -1556,6 +2215,89 @@ class CampaignMapScene extends Phaser.Scene {
         const y = cy - size * 0.62;
         this.drawGlyph('objective', x, y, mark);
         this.hoverZone(x, y, mark, mark, this.elementLine('objective'), onClick);
+    }
+
+    placeKingPict(tile, x, y, pixelSize) {
+        return this.placeChessPict(tile, typeof KingPict === 'function' ? KingPict : null, x, y, pixelSize);
+    }
+
+    placePawnPict(tile, x, y, pixelSize) {
+        return this.placeChessPict(tile, typeof PawnPict === 'function' ? PawnPict : null, x, y, pixelSize);
+    }
+
+    fightPictCtor(tile) {
+        if (!tile) return null;
+        if (tile.objective) return typeof KingPict === 'function' ? KingPict : null;
+        return typeof PawnPict === 'function' ? PawnPict : null;
+    }
+
+    placeFightPict(tile, x, y, pixelSize) {
+        return this.placeChessPict(tile, this.fightPictCtor(tile), x, y, pixelSize);
+    }
+
+    placeDockFightPict(tile, x, y, pixelSize) {
+        if (!tile) return false;
+        const dockTile = { q: 'dock-' + tile.q, r: tile.r };
+        return this.placeChessPict(dockTile, this.fightPictCtor(tile), x, y, pixelSize);
+    }
+
+    winsNeeded(rounds) {
+        if (rounds === 'BO5') return 3;
+        if (rounds === 'BO7') return 4;
+        return 0;
+    }
+
+    drawWinPips(prefix, cx, cy, pip, wins, onClick) {
+        if (!(wins > 0) || !(pip > 0)) return;
+        const rowW = wins * pip + Math.max(0, wins - 1);
+        let px = cx - rowW / 2;
+        const py = cy - pip / 2;
+        for (let i = 0; i < wins; i += 1) {
+            this.drawWinPict(prefix + ',win,' + i, px, py, pip);
+            px += pip + 1;
+        }
+        this.hoverZone(cx - rowW / 2, py, rowW, pip, this.elementLine('rounds', {
+            value: wins === 4 ? 'BO7' : 'BO5'
+        }), onClick);
+    }
+
+    placeChessPict(tile, Ctor, x, y, pixelSize) {
+        if (!tile || typeof Ctor !== 'function') {
+            return false;
+        }
+        if (!this.pawnPicts) this.pawnPicts = {};
+        const size = Math.max(8, Math.round(pixelSize));
+        const key = tile.q + ',' + tile.r;
+        let pict = this.pawnPicts[key];
+        if (!pict || pict.size !== size || pict.constructor !== Ctor || !pict.ready) {
+            if (pict && pict.destroy) pict.destroy();
+            pict = new Ctor(this, size);
+            this.pawnPicts[key] = pict;
+        }
+        pict.rim = true;
+        if (!pict.place(x, y)) {
+            return false;
+        }
+        if (!this.pawnPictsUsed) this.pawnPictsUsed = {};
+        this.pawnPictsUsed[key] = true;
+        return true;
+    }
+
+    hideUnusedPawnPicts() {
+        const marks = this.pawnPicts || {};
+        const used = this.pawnPictsUsed || {};
+        Object.keys(marks).forEach((key) => {
+            if (!used[key] && marks[key]) marks[key].hide();
+        });
+    }
+
+    releasePawnPicts() {
+        const marks = this.pawnPicts || {};
+        Object.keys(marks).forEach((key) => {
+            if (marks[key] && marks[key].destroy) marks[key].destroy();
+        });
+        this.pawnPicts = {};
+        this.pawnPictsUsed = {};
     }
 
     difficultyLetter(value) {
@@ -1579,14 +2321,13 @@ class CampaignMapScene extends Phaser.Scene {
         }
         let slot = null;
         try {
-            slot = CampaignLayout.leaveSlot(bands.map, hexes && hexes.centers, hexes && hexes.size);
+            slot = CampaignLayout.leaveSlot(bands.map, hexes && hexes.centers, hexes && (hexes.drawSize || hexes.size));
         } catch (error) {
             return 'session';
         }
         if (slot && slot.place === 'gutter' && slot.rect) {
             const rect = slot.rect;
-            this.drawGlyphButton(
-                'history',
+            this.drawHistoryButton(
                 rect.x,
                 rect.y,
                 rect.w,
@@ -1603,14 +2344,17 @@ class CampaignMapScene extends Phaser.Scene {
         if (!rect || !(rect.h > 0) || !tile) return;
         const actions = CampaignOffers.tileSheet(this.view, tile).actions;
         const size = Math.min(48, rect.h - 8);
+        const leave = Math.min(campaignLeaveCrossSize(), Math.max(0, rect.h - 4));
         const gap = 6;
-        const rowW = actions.length ? actions.length * size + (actions.length - 1) * gap : 0;
+        const sizes = actions.map((action) => action.id === 'attack' ? leave : size);
+        const rowW = sizes.reduce((sum, btn) => sum + btn, 0) + Math.max(0, actions.length - 1) * gap;
         let ax = rect.x + rect.w - 6 - rowW;
-        const ay = rect.y + (rect.h - size) / 2;
         this.drawDockInfo(rect.x + 4, rect.y, Math.max(0, ax - rect.x - 10), rect.h, tile);
-        actions.forEach((action) => {
-            this.drawTileAction(action, ax, ay, size);
-            ax += size + gap;
+        actions.forEach((action, index) => {
+            const btn = sizes[index];
+            const ay = rect.y + (rect.h - btn) / 2;
+            this.drawTileAction(action, ax, ay, btn);
+            ax += btn + gap;
         });
     }
 
@@ -1627,17 +2371,32 @@ class CampaignMapScene extends Phaser.Scene {
         if (tile.visibility === 'blocked') return;
         let cursor = x + 4;
         if (tile.visibility === 'seen') {
-            const letter = this.difficultyLetter(tile.difficulty);
-            if (letter) {
-                const made = this.text(cursor, y + h / 2, letter, 20, 0, 0.5);
-                this.hoverZone(made.x, made.y - made.height / 2, made.width, made.height, this.elementLine('difficulty', { value: tile.difficulty }));
-                cursor += made.width + 8;
+            const piece = Math.min(32, h - 16);
+            const py = y + (h - piece) / 2;
+            if (this.placeDockFightPict(tile, cursor + piece / 2, y + h / 2, piece)) {
+                this.hoverZone(
+                    cursor,
+                    py,
+                    piece,
+                    piece,
+                    tile.objective
+                        ? this.elementLine('objective')
+                        : this.elementLine('difficulty', { value: tile.difficulty })
+                );
+                cursor += piece + 8;
+            } else {
+                const letter = this.difficultyLetter(tile.difficulty);
+                if (letter) {
+                    const made = this.text(cursor, y + h / 2, letter, 20, 0, 0.5);
+                    this.hoverZone(made.x, made.y - made.height / 2, made.width, made.height, this.elementLine('difficulty', { value: tile.difficulty }));
+                    cursor += made.width + 8;
+                }
             }
-            const length = this.lengthNumeral(tile.rounds);
-            if (length) {
-                const made = this.text(cursor, y + h / 2, length, 18, 0, 0.5);
-                this.hoverZone(made.x, made.y - made.height / 2, made.width, made.height, this.elementLine('rounds', { value: tile.rounds }));
-                cursor += made.width + 8;
+            const wins = this.winsNeeded(tile.rounds);
+            if (wins) {
+                const pip = 10;
+                this.drawWinPips('dock-' + tile.q + ',' + tile.r, cursor + (wins * pip + Math.max(0, wins - 1)) / 2, y + h / 2, pip, wins);
+                cursor += wins * pip + Math.max(0, wins - 1) + 8;
             }
             if (tile.objective) {
                 const oy = y + (h - 22) / 2;
@@ -1687,7 +2446,7 @@ class CampaignMapScene extends Phaser.Scene {
         const py = y + (h - pip) / 2;
         let cursor = x;
         for (let i = 0; i < max; i += 1) {
-            this.drawGlyph('mine', cursor, py, pip, { filled: i < filledCount });
+            this.drawMinePict('dock-' + i, cursor, py, pip, i < filledCount);
             cursor += pip + 2;
         }
         const width = Math.max(0, cursor - x - (max ? 2 : 0));
@@ -1724,8 +2483,7 @@ class CampaignMapScene extends Phaser.Scene {
         let right = band.x + band.w - edge;
         if (historyPlace === 'session' && chrome.leave) {
             right -= size;
-            this.drawGlyphButton(
-                'history',
+            this.drawHistoryButton(
                 right,
                 y,
                 size,
@@ -1930,19 +2688,12 @@ class CampaignMapScene extends Phaser.Scene {
     }
 
     heatCell(heatMap, x, y) {
-        const field = heatMap.field;
-        const bounds = heatMap.bounds;
-        return {
-            col: ((x - bounds.x) / Math.max(bounds.width, 1)) * (field.cols - 1),
-            row: ((y - bounds.y) / Math.max(bounds.height, 1)) * (field.rows - 1)
-        };
+        return skinHeatCell(heatMap, x, y);
     }
 
     sessionPose(heatMap, width, height) {
-        const field = heatMap.field;
-        const bounds = heatMap.bounds;
-        const cellW = (width / Math.max(bounds.width, 1)) * Math.max(1, field.cols - 1);
-        const cellH = (height / Math.max(bounds.height, 1)) * Math.max(1, field.rows - 1);
+        const cellW = skinHeatSpan(heatMap, width, 'col');
+        const cellH = skinHeatSpan(heatMap, height, 'row');
         const fromW = this.evenCell(cellW);
         const fromH = this.evenCell(cellH);
         return {
@@ -1969,13 +2720,19 @@ class CampaignMapScene extends Phaser.Scene {
         const glyph = numeral ? size - 16 : size - 4;
         const gx = x + (numeral ? 1 : (size - glyph) / 2);
         const gy = y + (size - glyph) / 2;
+        const tile = action.id === 'upgrade' ? this.selectedTile() : null;
+        const mines = tile && typeof tile.mines === 'number' ? tile.mines : 0;
+        const maxMines = tile && typeof tile.maxMines === 'number' ? tile.maxMines : 0;
+        const mineFull = action.id === 'upgrade' && maxMines > 0 && mines >= maxMines;
         if (action.id === 'attack') {
-            this.placeDockGo(gx, gy, glyph);
+            this.placeDockGo(x, y, size);
         } else if (action.id === 'upgrade') {
-            if (!this.placeMineUpgrade(gx, gy, glyph)) {
+            if (!this.placeMineUpgrade(gx, gy, glyph, mineFull)) {
                 if (this.glyphPaths('mine')) {
-                    this.drawGlyph('mine', gx, gy, glyph);
-                    this.drawGlyph('plus', gx, gy, glyph);
+                    const mineGlyph = this.drawMinePict('upgrade', gx, gy, glyph, true);
+                    const plusGlyph = this.drawGlyph('plus', gx, gy, glyph);
+                    if (mineFull && mineGlyph && mineGlyph.setAlpha) mineGlyph.setAlpha(0.55);
+                    if (mineFull && plusGlyph) plusGlyph.setAlpha(0.55);
                 } else {
                     this.fitWord('Upgrade', x, y, size);
                 }
@@ -1987,31 +2744,75 @@ class CampaignMapScene extends Phaser.Scene {
             if (!this.placeDigDisk(dx, dy, disk)) {
                 this.drawGlyph(action.glyph, gx, gy, glyph);
             }
+        } else if (action.id === 'search') {
+            const slot = size - 4;
+            const sx = x + (size - slot) / 2;
+            const sy = y + (size - slot) / 2;
+            if (!this.placeSearchPict(sx, sy, slot)) {
+                this.drawGlyph(action.glyph, gx, gy, glyph);
+            }
         } else {
             this.drawGlyph(action.glyph, gx, gy, glyph);
         }
         if (numeral) this.text(x + size - 1, y + size - 1, String(action.subscript), 11, 1, 1);
+        if (action.id === 'upgrade') {
+            this.placeFullValueHighlight('mine-full', x, y, size, mineFull, null, 0.25);
+        }
+        if (action.id === 'dig') {
+            this.placeFullValueHighlight('dig-full', x, y, size, this.digCarryFull());
+        }
         const overlay = this.reasonOverlay(action.reason);
-        if (overlay) this.drawGlyph(overlay, gx, gy, glyph);
+        if (overlay && !(action.id === 'dig' && action.reason === 'inventory_full')) {
+            if (overlay === 'done' || overlay === 'lack') {
+                const slot = action.id === 'attack' ? size : size - 4;
+                const sx = x + (size - slot) / 2;
+                const sy = y + (size - slot) / 2;
+                const placed = overlay === 'done'
+                    ? this.placeDonePict(action.id, sx, sy, slot)
+                    : this.placeLackPict(action.id, sx, sy, slot);
+                if (!placed) {
+                    this.drawGlyph(overlay, action.id === 'attack' ? x : gx, action.id === 'attack' ? y : gy, action.id === 'attack' ? size : glyph);
+                }
+            } else {
+                this.drawGlyph(overlay, action.id === 'attack' ? x : gx, action.id === 'attack' ? y : gy, action.id === 'attack' ? size : glyph);
+            }
+        }
         this.hit(x, y, size, size, () => this.onTileAction(action), this.actionLine(action));
     }
 
     drawPanels(width, height) {
-        if (this.attackConfirm) {
-            this.drawAttackConfirm(width, height);
-            return;
+        this.popupPaint = true;
+        try {
+            if (this.departed) {
+                this.drawDepartedPanel(width, height);
+                return;
+            }
+            if (this.attackConfirm) {
+                this.drawAttackConfirm(width, height);
+                return;
+            }
+            if (this.digConfirm) {
+                this.drawDigConfirm(width, height);
+                return;
+            }
+            if (this.endTurnFly) {
+                this.drawEndTurnSkip();
+                return;
+            }
+            if (this.endTurnCard) {
+                this.drawNewTurnPanel();
+                return;
+            }
+            if (this.notice) {
+                this.drawCardPanel(() => this.drawFoundPanel());
+                return;
+            }
+            const name = this.panelName();
+            if (name === 'log') this.drawLogPanel();
+            else if (name === 'leave') this.drawLeavePanel(width, height);
+        } finally {
+            this.popupPaint = false;
         }
-        if (this.digConfirm) {
-            this.drawDigConfirm(width, height);
-            return;
-        }
-        if (this.notice) {
-            this.drawCardPanel(() => this.drawFoundPanel());
-            return;
-        }
-        const name = this.panelName();
-        if (name === 'log') this.drawLogPanel();
-        else if (name === 'leave') this.drawLeavePanel(width, height);
     }
 
     drawCardPanel(draw) {
@@ -2024,7 +2825,7 @@ class CampaignMapScene extends Phaser.Scene {
     }
 
     lightInk() {
-        if (this.paintingDig || this.paintingAttack || this.paintingLeave || this.paintingScore || this.paintingLog) return true;
+        if (this.paintingDig || this.paintingAttack || this.paintingLeave || this.paintingScore || this.paintingLog || this.paintingNewTurn) return true;
         if (this.paintingCard) return false;
         return !!this.paintingShop || !!this.mapSkin;
     }
@@ -2045,6 +2846,9 @@ class CampaignMapScene extends Phaser.Scene {
     }
 
     releaseMapSkin() {
+        this.releasePawnPicts();
+        this.releaseStockFullMarks();
+        this.releaseSelectHighlight();
         if (this.skinHolder) this.skinHolder.release();
         this.mapSkin = null;
         this.sessionHighlights = null;
@@ -2078,6 +2882,8 @@ class CampaignMapScene extends Phaser.Scene {
             && host.rect.w === next.w
             && host.rect.h === next.h;
         if (same && field && !field.destroyed && host.heatMap.scene === this) {
+            const view = field.view;
+            if (view && typeof view.setDepth === 'function') view.setDepth(CAMPAIGN_POPUP_DEPTH);
             this.raiseWindowSkin(host);
             return host;
         }
@@ -2091,7 +2897,7 @@ class CampaignMapScene extends Phaser.Scene {
         if (!mounted) return null;
         mounted.rect = next;
         const view = mounted.heatMap && mounted.heatMap.field && mounted.heatMap.field.view;
-        if (view && typeof view.setDepth === 'function') view.setDepth(0);
+        if (view && typeof view.setDepth === 'function') view.setDepth(CAMPAIGN_POPUP_DEPTH);
         this.raiseWindowSkin(mounted);
         return mounted;
     }
@@ -2148,6 +2954,21 @@ class CampaignMapScene extends Phaser.Scene {
         return { x: margin, y: top, w: Math.max(40, width - margin * 2), h: h };
     }
 
+    newTurnRect(wanted) {
+        const width = this.cameras.main.width;
+        const height = this.cameras.main.height;
+        const cardW = Math.min(340, width - 32);
+        const margin = 16;
+        const maxH = Math.max(96, height - margin * 2);
+        const h = Math.min(maxH, Math.max(160, wanted));
+        return {
+            x: Math.round((width - cardW) / 2),
+            y: Math.max(margin, Math.round((height - h) / 2)),
+            w: cardW,
+            h: h
+        };
+    }
+
     shopClearance() {
         const bands = this.bandLayout(this.cameras.main.width, this.cameras.main.height, {
             dock: false,
@@ -2174,7 +2995,12 @@ class CampaignMapScene extends Phaser.Scene {
     drawShopSheet() {
         if (this.attackConfirm || this.digConfirm || this.notice) return;
         if (this.panelName() !== 'shop') return;
-        this.drawShopPanel();
+        this.popupPaint = true;
+        try {
+            this.drawShopPanel();
+        } finally {
+            this.popupPaint = false;
+        }
     }
 
     drawShopPanel() {
@@ -2223,6 +3049,7 @@ class CampaignMapScene extends Phaser.Scene {
     }
 
     releaseShopSkin() {
+        this.releaseFullMarks('shopFullMarks');
         this.releaseWindowHolder('shop');
         this.shopSkin = null;
     }
@@ -2248,9 +3075,11 @@ class CampaignMapScene extends Phaser.Scene {
         if (!mark || mark.size !== size || mark.kind !== key) {
             if (mark && mark.destroy) mark.destroy();
             marks[key] = new ResultResourcePicture(this, key, x, y, size);
+            this.raisePicture(marks[key]);
             return;
         }
         mark.place(x, y);
+        this.raisePicture(mark);
     }
 
     releaseUnusedStockMarks() {
@@ -2259,6 +3088,91 @@ class CampaignMapScene extends Phaser.Scene {
 
     releaseStockMarks() {
         this.releasePictures('stockMarks');
+    }
+
+    placeFullValueHighlight(key, x, y, size, full, mountedHost, heat) {
+        const store = mountedHost ? 'shopFullMarks' : 'stockFullMarks';
+        const usedName = store + 'Used';
+        if (!this[store]) this[store] = {};
+        if (!this[usedName]) this[usedName] = {};
+        this[usedName][key] = true;
+        const host = mountedHost || (this.skinHolder && this.skinHolder.mounted);
+        const heatMap = host && host.heatMap;
+        const field = heatMap && heatMap.field;
+        if (!heatMap || !field || field.destroyed || typeof RoundHighlight !== 'function') return;
+        const toHeat = typeof heat === 'number' ? heat : 1;
+        const cell = this.heatCell(heatMap, x + size / 2, y + size / 2);
+        const spanW = skinHeatSpan(heatMap, size, 'col');
+        const spanH = skinHeatSpan(heatMap, size, 'row');
+        const radius = Math.max(2, Math.min(spanW, spanH) / 2);
+        let highlight = this[store][key];
+        const owned = highlight
+            && highlight.kind === 'round-highlight'
+            && typeof heatMapOwns === 'function'
+            && heatMapOwns(heatMap, highlight);
+        if (!owned) {
+            if (highlight && typeof highlight.detach === 'function') highlight.detach();
+            highlight = new RoundHighlight(heatMap, {
+                name: key,
+                cycling: false,
+                center: cell,
+                target: { col: cell.col, row: cell.row },
+                params: { speed: 6, delay: 0, gap: 0 },
+                from: { radius: radius, heat: 0.02 },
+                to: { radius: radius, heat: toHeat }
+            });
+            const emitter = highlight.emitter;
+            emitter.from.heat = 0;
+            emitter.to.heat = toHeat;
+            emitter.from.radius = radius;
+            emitter.to.radius = radius;
+            highlight.armHover();
+            this[store][key] = highlight;
+            if (host.highlighters) host.highlighters.push(highlight);
+        } else {
+            const emitter = highlight.emitter;
+            emitter.from.radius = radius;
+            emitter.to.radius = radius;
+            emitter.current.radius = radius;
+            emitter.from.heat = 0;
+            emitter.to.heat = toHeat;
+            emitter.setCenter(cell);
+            emitter.center.col = cell.col;
+            emitter.center.row = cell.row;
+        }
+        highlight.isVisible = true;
+        highlight.setHovered(!!full);
+    }
+
+    hideUnusedStockFullMarks() {
+        this.hideUnusedFullMarks('stockFullMarks');
+        this.hideUnusedFullMarks('shopFullMarks');
+    }
+
+    hideUnusedFullMarks(store) {
+        const used = this[store + 'Used'] || {};
+        const marks = this[store] || {};
+        Object.keys(marks).forEach((key) => {
+            if (used[key]) return;
+            const mark = marks[key];
+            if (!mark) return;
+            mark.isVisible = false;
+            if (typeof mark.setHovered === 'function') mark.setHovered(false);
+        });
+    }
+
+    releaseStockFullMarks() {
+        this.releaseFullMarks('stockFullMarks');
+    }
+
+    releaseFullMarks(store) {
+        const marks = this[store] || {};
+        this[store] = {};
+        this[store + 'Used'] = {};
+        Object.keys(marks).forEach((key) => {
+            const mark = marks[key];
+            if (mark && typeof mark.detach === 'function') mark.detach();
+        });
     }
 
     releaseUnusedShopMarks() {
@@ -2327,6 +3241,7 @@ class CampaignMapScene extends Phaser.Scene {
         image.setVisible(true);
         image.setPosition(x, y);
         image.setDisplaySize(size, size);
+        this.raisePicture(image);
         if (this.children && typeof this.children.bringToTop === 'function') {
             this.children.bringToTop(image);
         }
@@ -2418,9 +3333,20 @@ class CampaignMapScene extends Phaser.Scene {
         const iconY = y + (h - icon) / 2;
         this.placeShopResource(row.item, x, iconY, icon);
         const closed = row.amount < 1 && !row.canAdd;
-        if (closed) {
+        const shopHost = this.shopSkin || (this.windowHolder('shop') && this.windowHolder('shop').mounted);
+        if (shopHost) this.placeFullValueHighlight(row.item, x, iconY, icon, row.reason === 'no_room', shopHost);
+        if (closed && row.reason !== 'no_room') {
             const overlay = this.reasonOverlay(row.reason);
-            if (overlay) this.drawGlyph(overlay, x, iconY, icon);
+            if (overlay === 'done' || overlay === 'lack') {
+                const placed = overlay === 'done'
+                    ? this.placeDonePict('shop-' + row.item, x, iconY, icon)
+                    : this.placeLackPict('shop-' + row.item, x, iconY, icon);
+                if (!placed) {
+                    this.drawGlyph(overlay, x, iconY, icon);
+                }
+            } else if (overlay) {
+                this.drawGlyph(overlay, x, iconY, icon);
+            }
         }
         const step = Math.min(32, h - 8);
         let right = x + w;
@@ -2603,6 +3529,7 @@ class CampaignMapScene extends Phaser.Scene {
     }
 
     drawLogList(x, y, w, h) {
+        this.releaseLogPictures();
         const entries = (this.view && this.view.log) || [];
         const rowH = 36;
         const contentH = entries.length ? entries.length * rowH : rowH;
@@ -2722,35 +3649,101 @@ class CampaignMapScene extends Phaser.Scene {
         const turn = this.makeText(entry && entry.turn != null ? String(entry.turn) : '', 12, row);
         turn.setOrigin(0, 0.5);
         turn.setPosition(0, h / 2);
-        const pics = entry ? this.logPictures(entry.type) : null;
-        const icon = 22;
         const turnW = 34;
-        if (pics) {
-            pics.forEach((name) => this.drawGlyph(name, turnW, (h - icon) / 2, icon, null, row));
-        }
-        const summaryX = pics ? turnW + icon + 6 : turnW;
-        const summary = entry && entry.summary != null ? String(entry.summary) : '';
-        const shown = this.ellipsis(summary, Math.max(8, w - summaryX), 12);
-        const text = this.makeText(shown, 12, row);
-        text.setOrigin(0, 0.5);
-        text.setPosition(summaryX, h / 2);
+        const word = typeof CampaignLabels !== 'undefined' && CampaignLabels.logAction
+            ? CampaignLabels.logAction(entry && entry.type)
+            : '';
+        const action = this.makeText(word, 12, row);
+        action.setOrigin(0, 0.5);
+        action.setPosition(turnW, h / 2);
+        const column = this.logActionColumn();
+        let x = turnW + Math.max(column, action.width) + 8;
+        const parts = typeof CampaignLabels !== 'undefined' && CampaignLabels.logParts
+            ? CampaignLabels.logParts(entry && entry.summary)
+            : [{ text: entry && entry.summary != null ? String(entry.summary) : '' }];
+        const icon = 22;
+        let cut = false;
+        parts.forEach((part) => {
+            if (cut || x >= w) return;
+            if (part && part.resource) {
+                if (x + icon > w) {
+                    this.placeLogEllipsis(row, x, h, w);
+                    cut = true;
+                    return;
+                }
+                if (!this.placeLogPicture(part.resource, row, x, (h - icon) / 2, icon)) {
+                    x += this.placeLogText(row, CampaignLabels.word(part.resource), x, h, w - x);
+                    return;
+                }
+                x += icon + 2;
+                return;
+            }
+            const raw = part && part.text != null ? String(part.text) : '';
+            if (!raw) return;
+            const shown = this.ellipsis(raw, Math.max(1, w - x), 12);
+            if (!shown) return;
+            if (shown !== raw) cut = true;
+            const text = this.makeText(shown, 12, row);
+            text.setOrigin(0, 0.5);
+            text.setPosition(x, h / 2);
+            x += text.width;
+        });
     }
 
-    logPictures(type) {
-        const map = {
-            income: ['nextTurn'],
-            dig: ['dig'],
-            search: ['search'],
-            purchase: ['market'],
-            attack: ['attack'],
-            battle_won: ['attack', 'done'],
-            battle_lost: ['attack', 'break'],
-            battle_refunded: ['attack', 'return'],
-            mines_increased: ['mine', 'plus'],
-            left: ['leave'],
-            victory: ['objective']
-        };
-        return Object.prototype.hasOwnProperty.call(map, type) ? map[type] : null;
+    placeLogText(row, value, x, h, room) {
+        const shown = this.ellipsis(value, Math.max(1, room), 12);
+        if (!shown) return 0;
+        const text = this.makeText(shown, 12, row);
+        text.setOrigin(0, 0.5);
+        text.setPosition(x, h / 2);
+        return text.width;
+    }
+
+    placeLogEllipsis(row, x, h, w) {
+        const shown = this.ellipsis('…', Math.max(1, w - x), 12);
+        if (!shown) return;
+        const text = this.makeText(shown, 12, row);
+        text.setOrigin(0, 0.5);
+        text.setPosition(x, h / 2);
+    }
+
+    logActionColumn() {
+        if (this._logActionColumn) return this._logActionColumn;
+        const probe = this.add.text(-1000, -1000, 'Upgrade', {
+            font: '12px monospace',
+            fill: '#000000'
+        });
+        probe.setVisible(false);
+        this._logActionColumn = Math.ceil(probe.width);
+        probe.destroy();
+        return this._logActionColumn;
+    }
+
+    placeLogPicture(kind, row, x, y, size) {
+        if (typeof ResultResourcePicture !== 'function' || !ResultResourcePicture.supports(kind)) {
+            return false;
+        }
+        const pic = new ResultResourcePicture(this, kind, x, y, size);
+        if (!this.logMarks) this.logMarks = [];
+        this.logMarks.push(pic);
+        const image = pic.image;
+        if (image && row) {
+            row.add(image);
+            image.setPosition(x, y);
+            image.setDisplaySize(size, size);
+        }
+        this.raisePicture(pic);
+        return true;
+    }
+
+    releaseLogPictures() {
+        const marks = this.logMarks || [];
+        this.logMarks = [];
+        marks.forEach((mark) => {
+            if (!mark) return;
+            if (mark.image && !mark.image.scene) mark.image = null;
+            if (mark.destroy) mark.destroy();
+        });
     }
 
     drawLeavePanel(width, height) {
@@ -2790,6 +3783,49 @@ class CampaignMapScene extends Phaser.Scene {
             const btnY = rect.y + 16 + textH + 16;
             this.button(rect.x + 16, btnY, btnW, btnH, 'OK', () => this.post({ type: 'leave' }), true, null, this.elementLine('leave'));
             this.button(rect.x + 16 + btnW + gap, btnY, btnW, btnH, 'CANCEL', () => this.closePanel(), true, null, this.elementLine('close', { panel: 'leave' }));
+        } finally {
+            this.paintingLeave = false;
+        }
+    }
+
+    drawDepartedPanel(width, height) {
+        this.paintingLeave = true;
+        try {
+            const lines = this.departed && this.departed.length ? this.departed : ['Left. No score.'];
+            const dim = this.add.rectangle(0, 0, width, height, 0x000000, 0.45);
+            dim.setOrigin(0, 0);
+            dim.setInteractive();
+            this.track(dim);
+
+            const cardW = Math.min(340, width - 32);
+            const wrap = cardW - 32;
+            let textH = 0;
+            lines.forEach((line) => {
+                const probe = this.add.text(-1000, -1000, line, {
+                    font: `${UI.body}px monospace`,
+                    wordWrap: { width: wrap }
+                });
+                probe.setVisible(false);
+                textH += probe.height + 6;
+                probe.destroy();
+            });
+            const btnH = 44;
+            const cardH = 16 + textH + 16 + btnH + 16;
+            const rect = {
+                x: (width - cardW) / 2,
+                y: Math.max(16, (height - cardH) / 2),
+                w: cardW,
+                h: cardH
+            };
+            this.ensureLeaveSkin(rect);
+            this.leaveDrawn = true;
+            this.drawDigFrame(rect);
+            let y = rect.y + 16;
+            lines.forEach((line) => {
+                const made = this.text(rect.x + 16, y, line, UI.body, 0, 0, wrap);
+                y += made.height + 6;
+            });
+            this.button(rect.x + 16, y + 10, cardW - 32, btnH, 'OK', () => this.goChapter(), true, null, this.elementLine('leave'));
         } finally {
             this.paintingLeave = false;
         }
@@ -2857,6 +3893,341 @@ class CampaignMapScene extends Phaser.Scene {
     releaseScoreSkin() {
         this.releaseWindowHolder('score');
         this.scoreSkin = null;
+    }
+
+    mapField() {
+        const mounted = this.skinHolder && this.skinHolder.mounted;
+        return mounted && mounted.heatMap ? mounted.heatMap.field : null;
+    }
+
+    fieldLive(field) {
+        return !!(field && field.destroyed !== true && this.mapField() === field);
+    }
+
+    clearEndTurnBeat() {
+        this.endTurnSeq = (this.endTurnSeq || 0) + 1;
+        this.endTurnHold = null;
+        this.endTurnCard = null;
+        this.releaseEndTurnFly();
+    }
+
+    async beginEndTurn(body) {
+        if (this.busy || this.left || !body || !this.view || !this.etag) return;
+        const generation = this.generation;
+        const snapshot = this.view;
+        const hexSnap = this.hexDraw;
+        this.endTurnSeq = (this.endTurnSeq || 0) + 1;
+        const seq = this.endTurnSeq;
+        this.busy = true;
+        this.errorText = null;
+        this.sheet = null;
+        this.endTurnHold = snapshot;
+        this.endTurnCard = null;
+        try {
+            const result = await campaignClient.act(this.view.id, body, this.etag);
+            if (!this.current(generation) || this.endTurnSeq !== seq) return;
+            this.applyCommand(result);
+            const fly = (typeof CampaignPayday !== 'undefined' && CampaignPayday.flyUps)
+                ? CampaignPayday.flyUps(snapshot)
+                : [];
+            if (fly.length && hexSnap && hexSnap.size > 0) {
+                this.endTurnFly = {
+                    items: fly,
+                    hex: hexSnap,
+                    duration: 1.6,
+                    rise: hexSnap.size * Math.sqrt(3),
+                    tokens: null,
+                    run: null,
+                    field: null,
+                    elapsed: 0,
+                    done: null
+                };
+                this.draw();
+                await this.waitEndTurnFly(generation, seq);
+                if (!this.current(generation) || this.endTurnSeq !== seq) return;
+                this.releaseEndTurnFly();
+            }
+            if (!this.current(generation) || this.endTurnSeq !== seq) return;
+            this.endTurnHold = null;
+            this.endTurnCard = (typeof CampaignPayday !== 'undefined' && CampaignPayday.receipt)
+                ? CampaignPayday.receipt(snapshot, this.view)
+                : { turns: this.view && this.view.turns, collected: [], lost: null };
+        } catch (error) {
+            if (!this.current(generation)) return;
+            this.clearEndTurnBeat();
+            await this.onCommandError(error, generation);
+        } finally {
+            this.busy = false;
+            if (this.current(generation) && !this.left) this.draw();
+        }
+    }
+
+    async waitEndTurnFly(generation, seq) {
+        const fly = this.endTurnFly;
+        if (!fly) return;
+        const field = this.mapField();
+        if (field && typeof heatFieldWait === 'function') {
+            const run = heatFieldWait(field, fly.duration);
+            fly.run = run;
+            fly.field = field;
+            if (run && run.finished) await run.finished;
+            return;
+        }
+        await new Promise((resolve) => {
+            fly.done = resolve;
+        });
+    }
+
+    skipEndTurnFly() {
+        const fly = this.endTurnFly;
+        if (!fly) return;
+        if (fly.run && typeof fly.run.finish === 'function') {
+            fly.run.finish();
+            return;
+        }
+        fly.elapsed = fly.duration;
+        if (typeof fly.done === 'function') {
+            const done = fly.done;
+            fly.done = null;
+            done();
+        }
+    }
+
+    closeNewTurn() {
+        if (!this.endTurnCard || this.busy) return;
+        this.noteTap();
+        this.endTurnCard = null;
+        this.refresh();
+    }
+
+    endTurnProgress() {
+        const fly = this.endTurnFly;
+        if (!fly) return 1;
+        if (fly.run && typeof fly.run.time === 'number' && fly.duration > 0) {
+            return Math.max(0, Math.min(1, fly.run.time / fly.duration));
+        }
+        if (fly.duration > 0) return Math.max(0, Math.min(1, (fly.elapsed || 0) / fly.duration));
+        return 1;
+    }
+
+    endTurnOpacity(progress) {
+        if (progress <= 0.4) return 1;
+        const u = (progress - 0.4) / 0.6;
+        const eased = typeof heatEase === 'function' ? heatEase('sine', u) : u;
+        return Math.max(0, 1 - eased);
+    }
+
+    ensureEndTurnFlyTokens() {
+        const fly = this.endTurnFly;
+        if (!fly || fly.tokens) return;
+        const hex = fly.hex || this.hexDraw || {};
+        const tiles = hex.tiles || [];
+        const centers = hex.centers || [];
+        const icon = Math.min(36, (hex.size || 48) * 0.8);
+        const tokens = [];
+        fly.items.forEach((item) => {
+            const index = tiles.findIndex((tile) => tile && tile.q === item.q && tile.r === item.r);
+            const center = index >= 0 ? centers[index] : null;
+            if (!center) return;
+            const token = {
+                product: item.product,
+                amount: item.amount,
+                cx: center.x,
+                cy: center.y,
+                icon: icon,
+                picture: null,
+                label: null,
+                word: null
+            };
+            if (typeof ResultResourcePicture === 'function' && ResultResourcePicture.supports(item.product)) {
+                token.picture = new ResultResourcePicture(this, item.product, -1000, -1000, icon);
+            } else {
+                const word = typeof CampaignLabels !== 'undefined' ? CampaignLabels.word(item.product) : String(item.product);
+                token.word = this.add.text(0, 0, word, {
+                    font: '24px monospace',
+                    fill: '#ffffff'
+                }).setOrigin(0.5, 0.5);
+            }
+            token.label = this.add.text(0, 0, String(item.amount), {
+                font: '28px monospace',
+                fill: '#ffffff'
+            }).setOrigin(0, 0.5);
+            if (typeof token.label.setStroke === 'function') token.label.setStroke('#000000', 6);
+            tokens.push(token);
+        });
+        fly.tokens = tokens;
+    }
+
+    drawEndTurnFly() {
+        if (!this.endTurnFly) return;
+        this.ensureEndTurnFlyTokens();
+        this.placeEndTurnFly();
+    }
+
+    placeEndTurnFly() {
+        const fly = this.endTurnFly;
+        if (!fly || !fly.tokens) return;
+        const progress = this.endTurnProgress();
+        const opacity = this.endTurnOpacity(progress);
+        const lift = (fly.rise || 0) * progress;
+        fly.tokens.forEach((token) => {
+            const y = token.cy - lift;
+            const x = token.cx;
+            if (token.picture && token.picture.place) {
+                token.picture.place(x - token.icon / 2, y - token.icon / 2);
+                if (token.picture.image && token.picture.image.setAlpha) {
+                    token.picture.image.setAlpha(opacity);
+                    this.children.bringToTop(token.picture.image);
+                }
+            }
+            if (token.word) {
+                token.word.setPosition(x, y);
+                token.word.setAlpha(opacity);
+                this.children.bringToTop(token.word);
+            }
+            if (token.label) {
+                token.label.setPosition(x + token.icon / 2 + 4, y);
+                token.label.setAlpha(opacity);
+                this.children.bringToTop(token.label);
+            }
+        });
+    }
+
+    tickEndTurnFly(time, delta) {
+        const fly = this.endTurnFly;
+        if (!fly) return;
+        if (!fly.run && typeof delta === 'number') {
+            fly.elapsed = (fly.elapsed || 0) + Math.max(0, delta) / 1000;
+            if (fly.elapsed >= fly.duration && typeof fly.done === 'function') {
+                const done = fly.done;
+                fly.done = null;
+                done();
+            }
+        }
+        this.ensureEndTurnFlyTokens();
+        const tokens = fly.tokens || [];
+        tokens.forEach((token) => {
+            if (token.picture && token.picture.update) token.picture.update(time, delta);
+        });
+        this.placeEndTurnFly();
+    }
+
+    releaseEndTurnFly() {
+        const fly = this.endTurnFly;
+        this.endTurnFly = null;
+        if (!fly) return;
+        if (fly.run && typeof fly.run.cancel === 'function') fly.run.cancel();
+        if (typeof fly.done === 'function') {
+            const done = fly.done;
+            fly.done = null;
+            done();
+        }
+        (fly.tokens || []).forEach((token) => {
+            if (token.picture && token.picture.destroy) token.picture.destroy();
+            if (token.label && token.label.destroy) token.label.destroy();
+            if (token.word && token.word.destroy) token.word.destroy();
+        });
+    }
+
+    drawEndTurnSkip() {
+        const width = this.cameras.main.width;
+        const height = this.cameras.main.height;
+        const zone = this.add.rectangle(0, 0, width, height, 0x000000, 0);
+        zone.setOrigin(0, 0);
+        zone.setInteractive();
+        zone.on('pointerup', () => this.skipEndTurnFly());
+        this.track(zone);
+    }
+
+    drawNewTurnPanel() {
+        this.paintingNewTurn = true;
+        try {
+            const receipt = this.endTurnCard || {};
+            const copy = (typeof CampaignHudCopy !== 'undefined' && CampaignHudCopy.newTurn)
+                ? CampaignHudCopy.newTurn(receipt)
+                : { title: 'New turn', turn: receipt.turns, chips: [], empty: '', carry: '' };
+            const chips = copy.chips || [];
+            const pad = 16;
+            const btnH = 44;
+            const diskSize = typeof copy.turn === 'number' ? 48 : 0;
+            const chipH = chips.length ? 72 : 0;
+            const emptyH = copy.empty ? 28 : 0;
+            const cardW = Math.min(340, this.cameras.main.width - 32);
+            const wrap = Math.max(40, cardW - pad * 2);
+            let carryH = 0;
+            if (copy.carry) {
+                const probe = this.add.text(-1000, -1000, copy.carry, {
+                    font: `${UI.body}px monospace`,
+                    wordWrap: { width: wrap }
+                });
+                probe.setVisible(false);
+                carryH = probe.height + 8;
+                probe.destroy();
+            }
+            const wanted = pad + 28 + (diskSize ? diskSize + 12 : 0) + emptyH + chipH + carryH + 12 + btnH + pad;
+            const rect = this.newTurnRect(wanted);
+            const cx = rect.x + rect.w / 2;
+            this.drawDim(null);
+            this.ensureNewTurnSkin(rect);
+            this.newTurnDrawn = true;
+            this.drawDigFrame(rect);
+            let y = rect.y + pad;
+            this.text(cx, y, copy.title, UI.heading, 0.5, 0);
+            y += 28;
+            if (diskSize) {
+                const dx = Math.round(cx - diskSize / 2);
+                if (this.placeNewTurnDisk(dx, y, diskSize, copy.turn)) {
+                    this.hoverZone(dx, y, diskSize, diskSize, this.elementLine('turn'));
+                } else {
+                    this.text(cx, y + diskSize / 2, String(copy.turn), UI.heading, 0.5, 0.5);
+                }
+                y += diskSize + 12;
+            }
+            if (copy.empty) {
+                this.text(cx, y, copy.empty, UI.body, 0.5, 0);
+                y += 28;
+            }
+            if (chips.length) {
+                const chipW = 70;
+                const gap = 8;
+                const total = chips.length * chipW + Math.max(0, chips.length - 1) * gap;
+                let x = cx - total / 2;
+                const icon = 32;
+                chips.forEach((chip) => {
+                    this.drawStackIcon(chip.key, x + (chipW - icon) / 2, y, icon);
+                    this.text(x + chipW / 2, y + icon + 4, chip.gain, 16, 0.5, 0);
+                    this.text(x + chipW / 2, y + icon + 22, chip.name, UI.small, 0.5, 0);
+                    x += chipW + gap;
+                });
+                y += chipH;
+            }
+            if (copy.carry) {
+                const made = this.text(cx, y, copy.carry, UI.body, 0.5, 0, wrap);
+                y += made.height + 8;
+            }
+            this.button(
+                rect.x + pad,
+                rect.y + rect.h - pad - btnH,
+                rect.w - pad * 2,
+                btnH,
+                'OK',
+                () => this.closeNewTurn(),
+                true,
+                null,
+                this.elementLine('newTurnOk')
+            );
+        } finally {
+            this.paintingNewTurn = false;
+        }
+    }
+
+    ensureNewTurnSkin(rect) {
+        this.newTurnSkin = this.mountWindowHolder('newTurn', rect);
+    }
+
+    releaseNewTurnSkin() {
+        this.releaseWindowHolder('newTurn');
+        this.newTurnSkin = null;
     }
 
     drawFoundPanel() {
@@ -2930,9 +4301,11 @@ class CampaignMapScene extends Phaser.Scene {
         if (!mark || mark.size !== size || mark.kind !== kind) {
             if (mark && mark.destroy) mark.destroy();
             this.stackMarks[index] = new ResultResourcePicture(this, kind, x, y, size);
+            this.raisePicture(this.stackMarks[index]);
             return;
         }
         mark.place(x, y);
+        this.raisePicture(mark);
     }
 
     releaseUnusedStackMarks() {
@@ -2981,7 +4354,7 @@ class CampaignMapScene extends Phaser.Scene {
         const g = this.add.graphics();
         const scale = size / 24;
         const lineWidth = size >= 36 ? 2 : 1.5;
-        const light = this.lightInk();
+        const light = this.hexInk ? this.hexInk === 'light' : this.lightInk();
         const fill = opts.fillColor == null ? (light ? 0xffffff : 0x000000) : opts.fillColor;
         const line = light ? 0xffffff : 0x000000;
         strokes.forEach((stroke) => {
@@ -3068,12 +4441,24 @@ class CampaignMapScene extends Phaser.Scene {
         return made;
     }
 
+    digCarryFull() {
+        const tile = this.selectedTile();
+        const view = this.view;
+        if (!tile || !view || typeof CampaignOffers === 'undefined' || !CampaignOffers.roomFor) return false;
+        const income = tile.income;
+        const product = income && income.product;
+        if (!product || product === 'copper') return false;
+        const perTurn = income && typeof income.perTurn === 'number' ? income.perTurn : null;
+        if (perTurn === null) return false;
+        return CampaignOffers.roomFor(view, product) < 2 * perTurn;
+    }
+
     reasonOverlay(reason) {
         if (reason === 'cannot_afford' || reason === 'need_kit' || reason === 'need_gesture' || reason === 'attack_spent') {
             return 'lack';
         }
         if (reason === 'already_used') return 'done';
-        if (reason === 'inventory_full' || reason === 'mine_full' || reason === 'no_room') return 'cap';
+        if (reason === 'inventory_full' || reason === 'no_room') return 'cap';
         if (reason === 'finished' || reason === 'battle_in_progress') return 'lock';
         return null;
     }
@@ -3301,7 +4686,7 @@ class CampaignMapScene extends Phaser.Scene {
             this.drawFeeCheckbox(rect.x + 16, rect.y + 56, cardW - 32);
             const btnW = cardW - 24;
             this.button(rect.x + 12, rect.y + 96, btnW, 44, 'ATTACK', () => this.confirmAttack(), true, null, this.actionLine(this.attackConfirm));
-            this.button(rect.x + 12, rect.y + 148, btnW, 36, 'BACK', () => this.closeAttackConfirm(), true, null, this.elementLine('attackBack'));
+            this.button(rect.x + 12, rect.y + 148, btnW, 44, 'BACK', () => this.closeAttackConfirm(), true, null, this.elementLine('attackBack'));
         } finally {
             this.paintingAttack = false;
         }
@@ -3346,7 +4731,7 @@ class CampaignMapScene extends Phaser.Scene {
     }
 
     text(x, y, value, size, originX, originY, wrap) {
-        const light = this.lightInk();
+        const light = this.hexInk ? this.hexInk === 'light' : this.lightInk();
         const made = this.add.text(x, y, String(value), {
             font: `${size}px monospace`,
             fill: light ? '#ffffff' : '#000000',
@@ -3388,7 +4773,7 @@ class CampaignMapScene extends Phaser.Scene {
         });
         this.armHover(btn, line);
         this.track(btn);
-        if ((this.paintingLeave || this.paintingDig || this.paintingScore || this.paintingLog || this.paintingShop) && typeof styleUiSkinMenuButton === 'function') {
+        if ((this.paintingLeave || this.paintingDig || this.paintingAttack || this.paintingScore || this.paintingLog || this.paintingNewTurn || this.paintingShop) && typeof styleUiSkinMenuButton === 'function') {
             btn.buttonBg = bg;
             btn.buttonText = text;
             btn.buttonWidth = w;
@@ -3396,14 +4781,30 @@ class CampaignMapScene extends Phaser.Scene {
             styleUiSkinMenuButton(this, btn, true);
             if (this.paintingLeave) this.placeLeaveHighlight(label, label, btn);
             else if (this.paintingDig) this.placeWindowHighlight('dig', label, label, btn);
+            else if (this.paintingAttack) this.placeWindowHighlight('attack', label, label, btn);
             else if (this.paintingScore) this.placeScoreHighlight(label, label, btn);
             else if (this.paintingLog) this.placeLogHighlight(label, label, btn);
+            else if (this.paintingNewTurn) this.placeWindowHighlight('newTurn', label, label, btn);
             else this.placeShopHighlight(label === 'CANCEL' ? 'cancel' : 'ok', label, btn);
         }
         return height;
     }
 
+    pictureDepth() {
+        return this.popupPaint ? CAMPAIGN_POPUP_DEPTH : 0;
+    }
+
+    raisePicture(mark) {
+        const image = mark && mark.image ? mark.image : mark;
+        if (image && typeof image.setDepth === 'function') {
+            image.setDepth(this.pictureDepth());
+        }
+    }
+
     track(obj) {
+        if (this.popupPaint && obj && typeof obj.setDepth === 'function') {
+            obj.setDepth(CAMPAIGN_POPUP_DEPTH);
+        }
         this.uiObjects.push(obj);
         return obj;
     }
@@ -3415,6 +4816,8 @@ class CampaignMapScene extends Phaser.Scene {
         this.uiObjects = [];
     }
 }
+
+const CAMPAIGN_POPUP_DEPTH = 100;
 
 function campaignLeaveCrossSize() {
     if (typeof LOCAL_ADVANCED_CANCEL_BUTTON === 'number') return LOCAL_ADVANCED_CANCEL_BUTTON;
@@ -3982,12 +5385,12 @@ class CampaignMineUpgrade {
         this.paint(0, 16);
     }
 
-    place(x, y) {
+    place(x, y, faded) {
         const image = this.image;
         if (!image || !image.scene) return;
         image.setPosition(x, y);
         image.setDisplaySize(this.size, this.size);
-        image.setAlpha(1);
+        image.setAlpha(faded ? 0.55 : 1);
         image.scene.children.bringToTop(image);
     }
 
@@ -4133,6 +5536,240 @@ class CampaignBattleCancel {
         const key = this.key;
         this.map = null;
         this.cross = null;
+        this.canvas = null;
+        if (map && map.field && !map.field.destroyed && typeof map.field.destroy === 'function') {
+            map.field.destroy();
+        }
+        if (scene && scene.textures && key && scene.textures.exists(key)) {
+            scene.textures.remove(key);
+        }
+    }
+}
+
+/**
+ * One win pip for a fight's best-of length.
+ * A small hot disk, punched so it sits on the hex or the dock.
+ */
+let CAMPAIGN_WIN_PIP_SEQ = 0;
+
+class CampaignWinPip {
+    constructor(scene, size) {
+        this.scene = scene;
+        this.size = size;
+        CAMPAIGN_WIN_PIP_SEQ += 1;
+        this.key = `campaign-win-pip-${CAMPAIGN_WIN_PIP_SEQ}`;
+        this.map = new UiHeatMap(scene, {
+            x: 0,
+            y: 0,
+            width: size,
+            height: size
+        }, {
+            interactive: false,
+            cellPx: 1,
+            present: false,
+            minCols: 1,
+            minRows: 1
+        });
+        const field = this.map.field;
+        if (field.view) field.view.setVisible(false);
+        const center = {
+            col: (field.cols - 1) / 2,
+            row: (field.rows - 1) / 2
+        };
+        this.round = typeof UiRound === 'function'
+            ? new UiRound(this.map, {
+                name: 'Win',
+                center: center,
+                cycling: true,
+                from: { radius: Math.max(3, size * 0.34), heat: 0.95 },
+                to: { radius: Math.max(4, size * 0.46), heat: 1.45 }
+            })
+            : null;
+        this.canvas = uiStageButtonFaceCanvas(scene, this.key, size, size);
+        this.image = scene.add.image(0, 0, this.key).setOrigin(0, 0);
+        this.image.setDisplaySize(size, size);
+        this.paint(0, 16);
+    }
+
+    place(x, y) {
+        const image = this.image;
+        if (!image || !image.scene) return;
+        image.setPosition(x, y);
+        image.setDisplaySize(this.size, this.size);
+        image.setAlpha(1);
+        image.scene.children.bringToTop(image);
+    }
+
+    update(time, delta) {
+        this.paint(time, delta);
+    }
+
+    paint(time, delta) {
+        const map = this.map;
+        if (!map) return;
+        map.update(time, delta);
+        const field = map.field;
+        const src = field && field.painted !== false && field.ctx ? field.ctx.canvas : null;
+        const canvas = this.canvas;
+        if (!src || !canvas) return;
+        const size = this.size;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, size, size);
+        ctx.drawImage(src, 0, 0, size, size);
+        const pixels = ctx.getImageData(0, 0, size, size);
+        const data = pixels.data;
+        for (let i = 0; i < data.length; i += 4) {
+            if (data[i] < 12 && data[i + 1] < 8 && data[i + 2] < 8) {
+                data[i + 3] = 0;
+            }
+        }
+        ctx.putImageData(pixels, 0, 0);
+        const texture = this.scene.textures.get(this.key);
+        if (texture && typeof texture.refresh === 'function') texture.refresh();
+    }
+
+    destroy() {
+        const image = this.image;
+        this.image = null;
+        if (image && image.scene && image.destroy) image.destroy();
+        const map = this.map;
+        const scene = this.scene;
+        const key = this.key;
+        this.map = null;
+        this.round = null;
+        this.canvas = null;
+        if (map && map.field && !map.field.destroyed && typeof map.field.destroy === 'function') {
+            map.field.destroy();
+        }
+        if (scene && scene.textures && key && scene.textures.exists(key)) {
+            scene.textures.remove(key);
+        }
+    }
+}
+
+/**
+ * Turn count on the map.
+ * A cycling hot disk on a black round, the same size as Leave,
+ * with the turn number painted in the center.
+ */
+let CAMPAIGN_TURN_DISK_SEQ = 0;
+
+class CampaignTurnDisk {
+    constructor(scene, size) {
+        this.scene = scene;
+        this.size = size;
+        this.turns = 0;
+        CAMPAIGN_TURN_DISK_SEQ += 1;
+        this.key = `campaign-turn-disk-${CAMPAIGN_TURN_DISK_SEQ}`;
+        const source = typeof HM_SKINNED_HEAT_SIZE === 'number' ? HM_SKINNED_HEAT_SIZE : 60;
+        this.map = new UiHeatMap(scene, {
+            x: 0,
+            y: 0,
+            width: source,
+            height: source
+        }, {
+            interactive: false,
+            cellPx: 1,
+            present: false,
+            minCols: 1,
+            minRows: 1
+        });
+        if (typeof applyCompositeHeatMapDefault === 'function') {
+            applyCompositeHeatMapDefault({
+                heatMap: this.map,
+                cache: scene.cache
+            });
+        }
+        const field = this.map.field;
+        if (field.view) field.view.setVisible(false);
+        const center = {
+            col: (field.cols - 1) / 2,
+            row: (field.rows - 1) / 2
+        };
+        this.round = typeof UiRound === 'function'
+            ? new UiRound(this.map, {
+                name: 'Turn',
+                center: center,
+                cycling: true,
+                from: { radius: 16, heat: 0.55 },
+                to: { radius: 22, heat: 0.95 }
+            })
+            : null;
+        if (this.round && this.round.emitter) {
+            this.round.emitter.setCenter(center);
+            this.round.emitter.center.col = center.col;
+            this.round.emitter.center.row = center.row;
+        }
+        this.canvas = uiStageButtonFaceCanvas(scene, this.key, size, size);
+        this.image = scene.add.image(0, 0, this.key).setOrigin(0, 0);
+        this.image.setDisplaySize(size, size);
+        this.paint(0, 16);
+    }
+
+    place(x, y, turns) {
+        const image = this.image;
+        if (!image || !image.scene) return;
+        const next = typeof turns === 'number' ? turns : 0;
+        if (this.turns !== next) {
+            this.turns = next;
+            this.paint(0, 16);
+        }
+        image.setPosition(x, y);
+        image.setDisplaySize(this.size, this.size);
+        image.setAlpha(1);
+        image.scene.children.bringToTop(image);
+    }
+
+    update(time, delta) {
+        this.paint(time, delta);
+    }
+
+    paint(time, delta) {
+        const map = this.map;
+        if (!map) return;
+        map.update(time, delta);
+        const field = map.field;
+        const src = field && field.painted !== false && field.ctx ? field.ctx.canvas : null;
+        const canvas = this.canvas;
+        if (!src || !canvas) return;
+        const size = this.size;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, size, size);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(src, 0, 0, size, size);
+        ctx.beginPath();
+        ctx.arc(size / 2, size / 2, size * 0.34, 0, Math.PI * 2);
+        ctx.fillStyle = '#000000';
+        ctx.fill();
+        const label = String(this.turns);
+        const font = label.length > 1 ? Math.round(size * 0.42) : Math.round(size * 0.52);
+        ctx.font = `bold ${font}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.miterLimit = 2;
+        ctx.lineWidth = Math.max(4, Math.round(size * 0.08));
+        ctx.strokeStyle = '#000000';
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeText(label, size / 2, size / 2 + 1);
+        ctx.fillText(label, size / 2, size / 2 + 1);
+        ctx.restore();
+        const texture = this.scene.textures.get(this.key);
+        if (texture && typeof texture.refresh === 'function') texture.refresh();
+    }
+
+    destroy() {
+        const image = this.image;
+        this.image = null;
+        if (image && image.scene && image.destroy) image.destroy();
+        const map = this.map;
+        const scene = this.scene;
+        const key = this.key;
+        this.map = null;
+        this.round = null;
         this.canvas = null;
         if (map && map.field && !map.field.destroyed && typeof map.field.destroy === 'function') {
             map.field.destroy();

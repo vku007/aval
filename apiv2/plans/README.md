@@ -10,7 +10,13 @@ Campaign editor hosting: [campaign_editor_deploy.md](./campaign_editor_deploy.md
 
 Chapter I as a played run: [chapter_i_gameplay.md](./chapter_i_gameplay.md). The rules it follows are [campaigns.md](./campaigns.md).
 
+Ladders: [ladders.md](./ladders.md) is the rulebook. [ladders_implementation.md](./ladders_implementation.md) is the build order. Published chapter finishes on day, week, and season boards. Design only. The score math stays in [campaign_score_pace.md](./campaign_score_pace.md).
+
 Campaign map screen: [campaign_map_hud.md](./campaign_map_hud.md). Pictures, the hint line, the message line, and the tile dock. Built on `CampaignMapScene`. Commands stay in [campaigns_ui.md](./campaigns_ui.md).
+
+Hex tile presentation: [hex_tile_presentation.md](./hex_tile_presentation.md). Opaque plates, a gap between neighbors, and a round highlight on the selected hex. Implemented on `CampaignMapScene`. Where it disagrees with the HUD plan about how a hex is drawn, the hex plan wins.
+
+End turn animation: [campaign_end_turn_animation.md](./campaign_end_turn_animation.md). Lock the map, fly each paying hex's payday, then a **New turn** card. Implemented on `CampaignMapScene`. Card layout: [campaign_new_turn_card.md](./campaign_new_turn_card.md). Popup depth: [campaign_popup_pictogram_depth.md](./campaign_popup_pictogram_depth.md).
 
 Marketplace visit: [marketplace_modal.md](./marketplace_modal.md) is the visit. [marketplace_modal_implementation.md](./marketplace_modal_implementation.md) is the build, and it is in the client. [marketplace_modal_ui.md](./marketplace_modal_ui.md) is the look. [marketplace_modal_ui_implementation.md](./marketplace_modal_ui_implementation.md) is the build of that look, and it is in the client.
 

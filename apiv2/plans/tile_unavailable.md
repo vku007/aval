@@ -98,7 +98,7 @@ Errors block Export, Save, and the Lambda load. Warnings do not.
 
 - `CampaignOffers.tileSheet` says **Unavailable** where it now says **Blocked**. No actions.
 - `CampaignHex.adjacentToOwned` stays false unless `visibility === "seen"`, so the wall gets no attack stroke.
-- `CampaignMapScene.drawHex` keeps the gray fill for `blocked`.
+- `CampaignMapScene.drawHex` draws `blocked` as a dark glowing red plate.
 
 No new command. The client still does not decide legality; the server does.
 

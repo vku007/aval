@@ -20,12 +20,14 @@ import { EntityService } from './application/services/EntityService.js';
 import { UserService, type IUserRepository } from './application/services/UserService.js';
 import { GameService, type IGameRepository } from './application/services/GameService.js';
 import { GameProcessorService } from './application/services/GameProcessorService.js';
-import { CampaignService } from './application/services/CampaignService.js';
+import { CampaignService, type LadderRepository } from './application/services/CampaignService.js';
+import { LadderService, type LadderPeriodRepository } from './application/services/LadderService.js';
 import { EntityController } from './presentation/controllers/EntityController.js';
 import { UserController } from './presentation/controllers/UserController.js';
 import { GameController } from './presentation/controllers/GameController.js';
 import { ExternalController } from './presentation/controllers/ExternalController.js';
 import { CampaignController } from './presentation/controllers/CampaignController.js';
+import { LadderController } from './presentation/controllers/LadderController.js';
 import { AuthController } from './presentation/controllers/AuthController.js';
 import { CognitoUserAdminController } from './presentation/controllers/CognitoUserAdminController.js';
 import { EditorSessionController } from './presentation/controllers/EditorSessionController.js';
@@ -35,6 +37,8 @@ import { AuditLogService } from './application/services/AuditLogService.js';
 import type { IAuditLogRepository } from './application/dto/AuditLogDto.js';
 import { S3AuditLogRepository } from './infrastructure/persistence/S3AuditLogRepository.js';
 import { FileAuditLogRepository } from './infrastructure/persistence/FileAuditLogRepository.js';
+import { FileLadderRepository } from './infrastructure/persistence/FileLadderRepository.js';
+import { S3LadderRepository } from './infrastructure/persistence/S3LadderRepository.js';
 import { AwsCognitoAdminClient } from './infrastructure/cognito/AwsCognitoAdminClient.js';
 import { Router } from './presentation/routing/Router.js';
 import { corsMiddleware } from './presentation/middleware/cors.js';
@@ -72,6 +76,7 @@ let gameController: GameController;
 let externalController: ExternalController;
 let authController: AuthController;
 let gameProcessorService: GameProcessorService;
+let ladderRepository: LadderRepository & LadderPeriodRepository;
 let campaignController: CampaignController;
 let auditLogRepository: IAuditLogRepository;
 let auditLogService: AuditLogService;
@@ -92,6 +97,7 @@ function initializeServices() {
     userRepository = new FileUserRepository(store, config, userFactory);
     gameRepository = new FileGameRepository(store, config, gameFactory);
     auditLogRepository = new FileAuditLogRepository(store, config);
+    ladderRepository = new FileLadderRepository(store, config);
     logger.info('Using filesystem persistence', { dataDir });
   } else {
     const s3Client = new S3Client({ region: config.aws.region });
@@ -99,6 +105,7 @@ function initializeServices() {
     userRepository = new S3UserRepository(s3Client, config, userFactory);
     gameRepository = new S3GameRepository(s3Client, config, gameFactory);
     auditLogRepository = new S3AuditLogRepository(s3Client, config);
+    ladderRepository = new S3LadderRepository(s3Client, config);
   }
 
   entityService = new EntityService(entityRepository, logger);
@@ -111,9 +118,11 @@ export function createRouter(): Router {
   if (!router) {
     initializeServices();
     gameProcessorService = new GameProcessorService(gameRepository);
-    const campaignService = new CampaignService(userRepository, gameProcessorService, logger);
+    const campaignService = new CampaignService(userRepository, gameProcessorService, ladderRepository, logger);
     gameProcessorService.setBattleSink(campaignService);
     campaignController = new CampaignController(campaignService, logger);
+    const ladderService = new LadderService(userRepository, ladderRepository);
+    const ladderController = new LadderController(ladderService, logger);
     entityController = new EntityController(entityService, logger);
     userController = new UserController(userService, logger);
     gameController = new GameController(gameService, logger);
@@ -155,6 +164,14 @@ export function createRouter(): Router {
       .post('/apiv2/external/campaigns', ...authenticated(), (req: HttpRequest) => campaignController.start(req))
       .get('/apiv2/external/campaigns/:id', ...authenticated(), (req: HttpRequest) => campaignController.get(req))
       .post('/apiv2/external/campaigns/:id/actions', ...authenticated(), (req: HttpRequest) => campaignController.act(req))
+
+      .get('/apiv2/external/ladders/summary', ...authenticated(), (req: HttpRequest) => ladderController.summary(req))
+      .get('/apiv2/external/ladders/chapters/:definitionId', ...authenticated(), (req: HttpRequest) => ladderController.chapter(req))
+      .get('/apiv2/external/ladders/boards', ...authenticated(), (req: HttpRequest) => ladderController.board(req))
+      .get('/apiv2/external/ladders/records/:definitionId', ...authenticated(), (req: HttpRequest) => ladderController.records(req))
+      .get('/apiv2/external/ladders/history', ...authenticated(), (req: HttpRequest) => ladderController.history(req))
+      .get('/apiv2/external/inventory', ...authenticated(), (req: HttpRequest) => ladderController.inventory(req))
+      .post('/apiv2/external/inventory/melt', ...authenticated(), (req: HttpRequest) => ladderController.melt(req))
 
       .post('/apiv2/internal/users/:userId/campaigns/:id/finish', ...adminOnly(), (req: HttpRequest) => campaignController.finishExternal(req))
       .post('/apiv2/internal/editor-session', ...adminOnly(), () => editorSessionController.open())

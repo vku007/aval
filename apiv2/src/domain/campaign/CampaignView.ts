@@ -14,6 +14,7 @@ export function toCampaignView(campaign: Campaign): Record<string, unknown> {
     title: campaign.title,
     rulesetVersion: campaign.rulesetVersion,
     status: campaign.status,
+    origin: campaign.origin,
     createdAt: campaign.createdAt,
     updatedAt: campaign.updatedAt,
     turnNumber: campaign.turnNumber,
@@ -21,7 +22,7 @@ export function toCampaignView(campaign: Campaign): Record<string, unknown> {
     actionPoints: campaign.actionPoints,
     inventory: campaign.inventory.toJSON(),
     rules: publishedRules(campaign.rules),
-    tiles: campaign.tiles.map(tileView),
+    tiles: campaign.tiles.map(tile => tileView(tile, campaign.turnNumber)),
     activeBattle: campaign.activeBattle
       ? { gameId: campaign.activeBattle.gameId, q: campaign.activeBattle.q, r: campaign.activeBattle.r }
       : null,
@@ -34,6 +35,9 @@ export function toCampaignView(campaign: Campaign): Record<string, unknown> {
   }
   if (campaign.score) {
     view.score = campaign.score;
+  }
+  if (campaign.ladder) {
+    view.ladder = campaign.ladder;
   }
   return view;
 }
@@ -57,7 +61,7 @@ function publishedRules(rules: StoredRules): Record<string, unknown> {
   return published;
 }
 
-function tileView(tile: ServerTile): Record<string, unknown> {
+function tileView(tile: ServerTile, turnNumber: number): Record<string, unknown> {
   if (!tile.revealed) {
     return { q: tile.q, r: tile.r, visibility: 'hidden' };
   }
@@ -80,13 +84,15 @@ function tileView(tile: ServerTile): Record<string, unknown> {
     return seen;
   }
   const product = tile.product ?? 'copper';
+  const perTurn = tile.mines * unitFor(product);
   const owned: Record<string, unknown> = {
     q: tile.q,
     r: tile.r,
     visibility: 'owned',
     owner: 'player',
     objective: tile.objective,
-    income: { product, perTurn: tile.mines * unitFor(product) },
+    income: { product, perTurn },
+    paysThisTurn: perTurn > 0 && tile.acquiredTurn !== turnNumber,
     mines: tile.mines,
     maxMines: tile.maxMines,
     dugThisTurn: tile.dugThisTurn,

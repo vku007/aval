@@ -760,5 +760,10 @@
       "increasedThisTurn": false,
       "acquiredTurn": null
     }
-  ]
+  ],
+  "mastery": {
+    "time": { "silver": 16, "gold": 14 },
+    "score": { "silver": 500, "gold": 1000 },
+    "silver": { "silver": 3, "gold": 5 }
+  }
 }

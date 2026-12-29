@@ -2,11 +2,13 @@
   "kind": "skin",
   "version": 1,
   "frame": {
-    "mode": "window"
+    "mode": "window",
+    "cols": 113,
+    "rows": 55
   },
   "heatMap": {
     "diffusion": 9,
-    "cooling": 2.56,
+    "cooling": 1.68,
     "viewX": 30,
     "viewY": 35,
     "viewZ": 0
@@ -14,39 +16,37 @@
   "nodes": [
     {
       "factory": "item",
-      "type": "hot-rod",
+      "type": "back-highlight",
       "data": {
-        "name": "Hot Rod 1",
+        "name": "Highlight",
         "isVisible": true,
+        "cycling": true,
         "params": {
-          "thickness": 4,
-          "energy": 1.5,
-          "followSpeed": 0.4,
-          "delay": 4,
-          "gap": 4,
-          "startAngle": 0,
-          "endAngle": 0,
-          "noiseAmt": 0,
-          "noiseGrain": 4,
-          "noiseFlicker": 1.6
+          "speed": 1.2,
+          "delay": 0.5,
+          "gap": 0.4
         },
-        "start": {
-          "col": 61,
-          "row": -34.65
+        "from": {
+          "width": 142,
+          "height": 54,
+          "angle": 0,
+          "skew": 0,
+          "heat": 0.02
         },
-        "end": {
-          "col": 61,
-          "row": 308
+        "to": {
+          "width": 140,
+          "height": 54,
+          "angle": 0,
+          "skew": 0,
+          "heat": 0.02
         },
-        "startAngle": 0,
-        "endAngle": 0,
         "center": {
-          "col": 61,
-          "row": 308
+          "col": 56.5,
+          "row": 36.5
         },
         "target": {
-          "col": 61,
-          "row": 308
+          "col": 56.5,
+          "row": 36.5
         }
       }
     },
@@ -54,38 +54,88 @@
       "factory": "item",
       "type": "hot-rod",
       "data": {
-        "name": "Hot Rod 2",
+        "name": "Rod",
         "isVisible": true,
         "params": {
           "thickness": 3,
-          "energy": 1.2,
-          "followSpeed": 0.4,
-          "delay": 1.9,
-          "gap": 2.6,
-          "startAngle": 60,
-          "endAngle": 60,
-          "noiseAmt": 0,
+          "energy": 1.5,
+          "followSpeed": 0.8,
+          "angle": 0,
+          "delay": 0.4,
+          "gap": 0,
+          "noiseAmt": 0.1,
           "noiseGrain": 4,
           "noiseFlicker": 1.6
         },
+        "startAngle": 0,
+        "endAngle": 0,
         "start": {
-          "col": 85.24871130596429,
-          "row": -84
+          "col": 56,
+          "row": 53.460000000000015
         },
         "end": {
-          "col": 36.751288694035715,
-          "row": 434
+          "col": 56,
+          "row": 18.24000000000001
         },
-        "startAngle": 60,
-        "endAngle": 60,
         "center": {
-          "col": 63.367132080445295,
-          "row": 149.7167096387293
+          "col": 56,
+          "row": 19.463356246177096
         },
         "target": {
-          "col": 36.751288694035715,
-          "row": 434
+          "col": 56,
+          "row": 18.24000000000001
         }
+      },
+      "shift": {
+        "start": {
+          "x": 0,
+          "y": 25
+        },
+        "end": {
+          "x": 0,
+          "y": 25
+        },
+        "time": 1,
+        "loop": true
+      }
+    },
+    {
+      "factory": "item",
+      "type": "circle",
+      "data": {
+        "name": "Circle",
+        "isVisible": true,
+        "cycling": false,
+        "glistenOn": false,
+        "params": {
+          "speed": 1.2,
+          "delay": 4.1,
+          "gap": 3.2,
+          "glistenSpeed": 0.8,
+          "glistenDelay": 0.4,
+          "glistenPower": 1
+        },
+        "from": {
+          "outer": 4,
+          "inner": 0,
+          "heat": 0.3
+        },
+        "to": {
+          "outer": 110,
+          "inner": 104,
+          "heat": 0.75
+        },
+        "center": {
+          "col": 56.49999999999928,
+          "row": 81.7499999999993
+        },
+        "target": {
+          "col": 56.5,
+          "row": 81.75
+        },
+        "glisten": 22.689599999994098,
+        "glistenPhase": "run",
+        "glistenWait": 0
       }
     }
   ]

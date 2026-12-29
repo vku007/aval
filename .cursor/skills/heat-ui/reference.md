@@ -33,7 +33,7 @@ HeatNode          attach, detach, play, cancelAll, reset, tick
 ├─ HeatItem       behaviours, stamp, translate, copyBehaviourState
 │  ├─ UiHotBall        Orbit, Follow (editor taps)
 │  ├─ UiHotRod         PathLoop
-│  ├─ UiBackHighlighter, UiShard, UiPointer, UiRound, UiCircle    PoseCycle
+│  ├─ UiBackHighlighter, UiShard, UiPointer, UiRound, RoundHighlight, UiHex, HexHighlight, UiCircle    PoseCycle
 │  ├─ UiSheet          PoseCycle, Glisten, BallRunner
 │  └─ UiNewSheet       DiskLoop, Spin
 └─ HeatComposite  items, template, layout, transitions
@@ -55,7 +55,7 @@ HeatNode          attach, detach, play, cancelAll, reset, tick
    └─ HmCoin3            kind hm-coin3, config coin3. Same shape as HmCoin. Defaults from resources/coin3.json
 ```
 
-Aliases to keep: `UiHotBall`, `UiHotRod`, `UiBackHighlighter`, `UiShard`, `UiPointer`, `UiRound`, `UiCircle`, `UiCore`, `UiPrime`, `UiSheet`, `UiNewSheet`, `HotMapUiStone`, `HotMapUiStonePrime`, `HotMapUiScissor`, `HotMapUiScissorsPrime`, `HotMapUiPaper`, `HotMapUiNewPaper`, `HotMapUiPaperPrime`, `HotMapUiCross`, `HorisontalPulse`, `VerticalPulse`, `VictoryPulse`.
+Aliases to keep: `UiHotBall`, `UiHotRod`, `UiBackHighlighter`, `UiShard`, `UiPointer`, `UiRound`, `RoundHighlight`, `UiHex`, `HexHighlight`, `UiCircle`, `UiCore`, `UiPrime`, `UiSheet`, `UiNewSheet`, `HotMapUiStone`, `HotMapUiStonePrime`, `HotMapUiScissor`, `HotMapUiScissorsPrime`, `HotMapUiPaper`, `HotMapUiNewPaper`, `HotMapUiPaperPrime`, `HotMapUiCross`, `HorisontalPulse`, `VerticalPulse`, `VictoryPulse`.
 
 Behaviours in `js/heat/behaviours/behaviours.js`: `Orbit`, `Follow`, `PathLoop`, `PoseCycle`, `Glisten`, `CornerGlisten`, `BallRunner`, `DiskLoop`, `Spin`. Each has `reset()`, `advance(dt)`, `copyStateFrom(other, shift)`.
 

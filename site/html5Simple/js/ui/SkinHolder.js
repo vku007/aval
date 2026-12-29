@@ -34,7 +34,7 @@ class SkinHolder {
         if (scene.cache.json.exists(key)) {
             return;
         }
-        scene.load.json(key, this.path + '?v=3');
+        scene.load.json(key, this.path + '?v=6');
     }
 
     read(scene) {
@@ -65,7 +65,8 @@ class SkinHolder {
         if (field && field.view) {
             field.view.setDepth(-1000);
         }
-        if (this.fitRods && typeof fitUiSkinRodPath === 'function' && mounted && Array.isArray(mounted.nodes)) {
+        const framed = mounted && mounted.heatMap && mounted.heatMap.field && mounted.heatMap.field.viewFrame;
+        if (!framed && this.fitRods && typeof fitUiSkinRodPath === 'function' && mounted && Array.isArray(mounted.nodes)) {
             mounted.nodes.forEach((node) => {
                 if (!node || node.kind !== 'hot-rod') {
                     return;

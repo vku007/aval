@@ -223,6 +223,15 @@ export class CampaignInventory {
     return { inventory, kept: credited.kept, lost: credited.lost };
   }
 
+  /** Copper and items stay. Gold and silver become 0. */
+  withoutGoldAndSilver(): CampaignInventory {
+    return new CampaignInventory(this.items, {
+      ...this.currencies,
+      gold: 0,
+      silver: 0
+    });
+  }
+
   toJSON(): { items: InventoryItems; currencies: InventoryCurrencies } {
     return {
       items: { ...this.items },

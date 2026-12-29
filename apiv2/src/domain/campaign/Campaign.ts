@@ -1,4 +1,5 @@
 import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors/index.js';
+import { readFinishNotice, type FinishNotice } from '../ladder/FinishNotice.js';
 import {
   CURRENCY_KEYS,
   ITEM_KEYS,
@@ -30,6 +31,7 @@ import {
 } from './Tile.js';
 
 export type CampaignStatus = 'started' | 'finished';
+export type CampaignOrigin = 'published' | 'file';
 export type FinishReason = 'victory' | 'abandoned' | 'external';
 export type BattleResultKind = 'win' | 'loss' | 'broken';
 
@@ -70,6 +72,8 @@ interface CampaignState {
   title: string;
   rulesetVersion: number;
   status: CampaignStatus;
+  origin: CampaignOrigin;
+  ladder?: FinishNotice;
   finishReason?: FinishReason;
   finishedAt?: number;
   createdAt: number;
@@ -107,7 +111,15 @@ const SHOP_ORDER: readonly InventoryItemKey[] = [
 export class Campaign {
   private constructor(private readonly state: CampaignState) {}
 
-  static start(definition: CampaignDefinition, now: number, id: string): Campaign {
+  static start(
+    definition: CampaignDefinition,
+    now: number,
+    id: string,
+    origin: CampaignOrigin = 'published'
+  ): Campaign {
+    if (origin !== 'published' && origin !== 'file') {
+      throw new ValidationError('Campaign origin must be published or file');
+    }
     const copy = structuredClone(definition);
     const inventory = CampaignInventory.fromPartial(copy.startingInventory.items, copy.startingInventory.currencies);
     return new Campaign({
@@ -116,6 +128,7 @@ export class Campaign {
       title: copy.title,
       rulesetVersion: copy.rulesetVersion,
       status: 'started',
+      origin,
       createdAt: now,
       updatedAt: now,
       turnNumber: 0,
@@ -151,6 +164,8 @@ export class Campaign {
       title: requireString(data.title, 'title'),
       rulesetVersion: requireCount(data.rulesetVersion, 'rulesetVersion'),
       status: data.status,
+      origin: readOrigin(data.origin),
+      ladder: readFinishNotice(data.ladder),
       finishReason: data.finishReason,
       finishedAt: data.finishedAt,
       createdAt: requireCount(data.createdAt, 'createdAt'),
@@ -178,6 +193,8 @@ export class Campaign {
   get definitionId(): string { return this.state.definitionId; }
   get title(): string { return this.state.title; }
   get status(): CampaignStatus { return this.state.status; }
+  get origin(): CampaignOrigin { return this.state.origin; }
+  get ladder(): FinishNotice | undefined { return this.state.ladder; }
   get finishReason(): FinishReason | undefined { return this.state.finishReason; }
   get finishedAt(): number | undefined { return this.state.finishedAt; }
   get createdAt(): number { return this.state.createdAt; }
@@ -525,6 +542,17 @@ export class Campaign {
     });
   }
 
+  /**
+   * Gold and silver leave the run. The finish notice is stored.
+   * The frozen score is not recomputed.
+   */
+  bankCoins(notice: FinishNotice): Campaign {
+    return this.branch({
+      inventory: this.state.inventory.withoutGoldAndSilver(),
+      ladder: notice
+    });
+  }
+
   leave(now: number): Campaign {
     this.assertStarted();
     this.assertNoBattle();
@@ -570,6 +598,7 @@ export class Campaign {
       title: this.state.title,
       rulesetVersion: this.state.rulesetVersion,
       status: this.state.status,
+      origin: this.state.origin,
       createdAt: this.state.createdAt,
       updatedAt: this.state.updatedAt,
       turnNumber: this.state.turnNumber,
@@ -593,6 +622,9 @@ export class Campaign {
     }
     if (this.state.lastBattleOutcome) {
       json.lastBattleOutcome = this.state.lastBattleOutcome;
+    }
+    if (this.state.ladder) {
+      json.ladder = this.state.ladder;
     }
     return json;
   }
@@ -839,6 +871,16 @@ export class Campaign {
   private branch(patch: Partial<CampaignState>): Campaign {
     return new Campaign({ ...this.state, ...patch });
   }
+}
+
+function readOrigin(value: unknown): CampaignOrigin {
+  if (value == null) {
+    return 'published';
+  }
+  if (value === 'published' || value === 'file') {
+    return value;
+  }
+  throw new ValidationError('Campaign origin must be published or file');
 }
 
 function readBattleOutcome(stored: unknown): BattleOutcome | null {

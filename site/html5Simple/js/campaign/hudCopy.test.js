@@ -248,6 +248,7 @@ test('every picture on the map has a short hover description', () => {
   assert.equal(element('market'), 'Buy with copper');
   assert.equal(element('leave'), 'Leave, no score');
   assert.equal(element('end_turn'), 'End the turn');
+  assert.equal(element('newTurnOk'), 'Close this');
   assert.equal(element('play'), 'Play the battle');
   assert.equal(element('autobattle'), 'Resolve the battle');
   assert.equal(element('cancel'), 'Cancel the attack');
@@ -313,6 +314,39 @@ test('a hex description names what the land is', () => {
     'The open battle'
   );
   assert.equal(element(null), '');
+});
+
+test('the new turn card names the turn, an empty payday, and overflow', () => {
+  const copy = loadHud().CampaignHudCopy;
+  assert.equal(typeof copy.newTurn, 'function');
+  const paid = copy.newTurn({
+    turns: 2,
+    collected: [{ key: 'copper', count: 2 }],
+    lost: null
+  });
+  assert.equal(paid.title, 'New turn');
+  assert.equal(paid.turn, 2);
+  assert.equal(paid.chips.length, 1);
+  assert.equal(paid.chips[0].key, 'copper');
+  assert.equal(paid.chips[0].count, 2);
+  assert.equal(paid.chips[0].gain, '+2');
+  assert.equal(paid.chips[0].name, 'Copper');
+  assert.equal(paid.empty, '');
+  assert.equal(paid.carry, '');
+  const empty = copy.newTurn({ turns: 3, collected: [], lost: null });
+  assert.equal(empty.turn, 3);
+  assert.equal(empty.chips.length, 0);
+  assert.equal(empty.empty, 'Nothing collected');
+  const overflow = copy.newTurn({
+    turns: 4,
+    collected: [{ key: 'stones', count: 2 }],
+    lost: { items: { stones: 3 } }
+  });
+  assert.equal(overflow.chips.length, 1);
+  assert.equal(overflow.chips[0].key, 'stones');
+  assert.equal(overflow.chips[0].gain, '+2');
+  assert.equal(overflow.chips[0].name, 'Stone');
+  assert.equal(overflow.carry, 'Could not carry 3 Stone');
 });
 
 test('an error uses the detail string and keeps the hint', () => {

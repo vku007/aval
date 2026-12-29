@@ -33,7 +33,9 @@ function heatChannelNames(kind) {
         names.push('phase');
     } else if (kind === 'hot-rod') {
         names.push('clip');
-    } else if (kind === 'back-highlight' || kind === 'pointer') {
+    } else if (kind === 'spline-highlight') {
+        names.push('pose', 'glisten.gain');
+    } else if (kind === 'back-highlight' || kind === 'round-highlight' || kind === 'hex' || kind === 'hex-highlight' || kind === 'pointer') {
         names.push('pose');
     } else if (kind === 'shard') {
         names.push('pose', 'tiltX', 'tiltY');

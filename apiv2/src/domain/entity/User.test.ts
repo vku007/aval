@@ -1,8 +1,25 @@
 import { describe, it, expect } from 'vitest';
 import { User } from './User.js';
 import { JsonEntity } from './JsonEntity.js';
+import { PlayerInventory } from '../player/PlayerInventory.js';
+import { PlayerMedal } from '../player/PlayerMedal.js';
 import { ValidationError } from '../../shared/errors/index.js';
 import type { EntityMetadata } from '../../shared/types/common.js';
+
+function userDocument(
+  name: string,
+  externalId: number,
+  extras: { campaigns?: unknown[]; settings?: Record<string, unknown> } = {}
+) {
+  return {
+    name,
+    externalId,
+    campaigns: extras.campaigns ?? [],
+    settings: extras.settings ?? {},
+    inventory: PlayerInventory.empty().toJSON(),
+    personalBests: {}
+  };
+}
 
 describe('User Entity', () => {
   describe('Creation', () => {
@@ -17,7 +34,7 @@ describe('User Entity', () => {
       const backingStore = user.internalGetBackingStore();
       expect(backingStore).toBeInstanceOf(JsonEntity);
       expect(backingStore.id).toBe('user-123');
-      expect(backingStore.data).toEqual({ name: 'John Doe', externalId: 1001, campaigns: [], settings: {} });
+      expect(backingStore.data).toEqual(userDocument('John Doe', 1001));
     });
 
     it('should create user with metadata', () => {
@@ -46,7 +63,7 @@ describe('User Entity', () => {
       const backingStore = user.internalGetBackingStore();
       expect(backingStore).toBeInstanceOf(JsonEntity);
       expect(backingStore.id).toBe('user-456');
-      expect(backingStore.data).toEqual({ name: 'Jane Smith', externalId: 2002, campaigns: [], settings: {} });
+      expect(backingStore.data).toEqual(userDocument('Jane Smith', 2002));
     });
   });
 
@@ -102,7 +119,7 @@ describe('User Entity', () => {
       expect(updated.name).toBe('John Smith');
       expect(updated.externalId).toBe(1001); // Unchanged
       expect(updated.id).toBe('user-123'); // Unchanged
-      expect(updated.internalGetBackingStore().data).toEqual({ name: 'John Smith', externalId: 1001, campaigns: [], settings: {} });
+      expect(updated.internalGetBackingStore().data).toEqual(userDocument('John Smith', 1001));
     });
 
     it('should preserve metadata during updates', () => {
@@ -127,7 +144,7 @@ describe('User Entity', () => {
       expect(updated.externalId).toBe(2002);
       expect(updated.name).toBe('John Doe'); // Unchanged
       expect(updated.id).toBe('user-123'); // Unchanged
-      expect(updated.internalGetBackingStore().data).toEqual({ name: 'John Doe', externalId: 2002, campaigns: [], settings: {} });
+      expect(updated.internalGetBackingStore().data).toEqual(userDocument('John Doe', 2002));
     });
 
     it('should create user from backing store', () => {
@@ -135,7 +152,7 @@ describe('User Entity', () => {
       const newBacked = new JsonEntity('user-123', { name: 'Updated Backed', externalId: 9999 });
       const updated = user.internalCreateFromBackingStore(newBacked);
       
-      expect(updated.internalGetBackingStore().data).toEqual({ name: 'Updated Backed', externalId: 9999, campaigns: [], settings: {} });
+      expect(updated.internalGetBackingStore().data).toEqual(userDocument('Updated Backed', 9999));
       expect(updated.name).toBe('Updated Backed');
       expect(updated.externalId).toBe(9999);
       expect(updated.id).toBe('user-123'); // Unchanged
@@ -191,7 +208,7 @@ describe('User Entity', () => {
       expect(merged.name).toBe('Merged Name');
       expect(merged.externalId).toBe(1001); // Unchanged
       expect(merged.id).toBe('user-123'); // Unchanged
-      expect(merged.internalGetBackingStore().data).toEqual({ name: 'Merged Name', externalId: 1001, campaigns: [], settings: {} });
+      expect(merged.internalGetBackingStore().data).toEqual(userDocument('Merged Name', 1001));
     });
 
     it('should preserve metadata during merge', () => {
@@ -226,12 +243,9 @@ describe('User Entity', () => {
       expect(replaced.settings).toEqual({ hideAttackFeeNotice: true, theme: 'day' });
       expect(renamed.settings).toEqual({ hideAttackFeeNotice: true, theme: 'day' });
       expect(renamed.campaigns).toEqual([]);
-      expect(renamed.internalGetBackingStore().data).toEqual({
-        name: 'Jane Doe',
-        externalId: 1001,
-        campaigns: [],
+      expect(renamed.internalGetBackingStore().data).toEqual(userDocument('Jane Doe', 1001, {
         settings: { hideAttackFeeNotice: true, theme: 'day' }
-      });
+      }));
     });
 
     it('reads a document with no settings as an empty object', () => {
@@ -241,6 +255,70 @@ describe('User Entity', () => {
         externalId: 1001
       });
       expect(stored.settings).toEqual({});
+    });
+  });
+
+  describe('inventory and personalBests', () => {
+    const medal = new PlayerMedal('medal-run-1', 'Silver', 1, 10, {
+      type: 'campaign',
+      definitionId: 'chapter-i',
+      instanceId: 'run-1'
+    });
+    const bests = {
+      'chapter-i': {
+        time: { value: 15, instanceId: 'run-1', finishedAt: 1760000000000 }
+      }
+    };
+
+    function rich(): User {
+      return User.create('user-123', 'John Doe', 1001, 'etag-1', {
+        etag: 'etag-1',
+        size: 1,
+        lastModified: '2026-01-01T00:00:00.000Z'
+      }).withInventory(PlayerInventory.empty().addCoins({ silver: 5 }).addMedal(medal))
+        .withPersonalBests(bests);
+    }
+
+    function expectKept(user: User): void {
+      expect(user.inventory.silver).toBe(5);
+      expect(user.inventory.medals.map(item => item.id)).toEqual(['medal-run-1']);
+      expect(user.personalBests).toEqual(bests);
+      expect(user.toJSON()).toEqual({
+        id: 'user-123',
+        name: user.name,
+        externalId: user.externalId
+      });
+    }
+
+    it('keeps a medal through campaign replace, settings, rename, merge, and reload', () => {
+      const user = rich();
+      expectKept(user);
+      expectKept(user.withCampaigns(user.campaigns));
+      expectKept(user.withSettings({ theme: 'day' }));
+      const renamed = user.updateName('Jane Doe');
+      expectKept(renamed);
+      expect(renamed.internalGetBackingStore().etag).toBe('etag-1');
+      expectKept(user.updateExternalId(2002));
+      expectKept(user.merge({ name: 'Merged Name' }));
+      const reloaded = User.fromJSON({
+        id: user.id,
+        ...(user.internalGetBackingStore().data as object)
+      });
+      expectKept(reloaded);
+      expectKept(user.internalCreateFromBackingStore(user.internalGetBackingStore()));
+    });
+
+    it('reads a document with no inventory or personalBests as empty', () => {
+      const stored = User.fromJSON({
+        id: 'user-123',
+        name: 'John Doe',
+        externalId: 1001
+      });
+      expect(stored.inventory.toJSON()).toEqual(PlayerInventory.empty().toJSON());
+      expect(stored.inventory.medals).toEqual([]);
+      expect(stored.personalBests).toEqual({});
+      expect(stored.internalGetBackingStore().data).toEqual(userDocument('John Doe', 1001));
+      expect(stored.toJSON()).toEqual({ id: 'user-123', name: 'John Doe', externalId: 1001 });
     });
   });
 });

@@ -1,3 +1,4 @@
+import type { CampaignDefinition, DefinitionMastery } from './CampaignDefinition.js';
 import { buildChapterDefinition } from './ChapterDefinitionBuilder.js';
 import {
   chapterErrors,
@@ -13,4 +14,13 @@ if (first) {
   throw new Error('Chapter I settings: ' + first.message);
 }
 
-export const CHAPTER_I = buildChapterDefinition(settings);
+const mastery: DefinitionMastery = {
+  time: { silver: 16, gold: 14 },
+  score: { silver: 500, gold: 1000 },
+  silver: { silver: 3, gold: 5 }
+};
+
+export const CHAPTER_I: CampaignDefinition = {
+  ...buildChapterDefinition(settings),
+  mastery
+};

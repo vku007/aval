@@ -27,7 +27,7 @@ function loadCampaign() {
     context.fetchCalls.push({ url, options });
     return context.fetchImpl(url, options);
   };
-  for (const file of ['labels.js', 'hex.js', 'scoreLines.js', 'offers.js', 'glyphs.js', 'hudCopy.js', 'layout.js', 'campaignClient.js']) {
+  for (const file of ['labels.js', 'hex.js', 'scoreLines.js', 'offers.js', 'glyphs.js', 'hudCopy.js', 'layout.js', 'payday.js', 'campaignClient.js']) {
     const source = readFileSync(path.join(dir, file), 'utf8');
     runInNewContext(source, context, { filename: file });
   }
@@ -61,6 +61,7 @@ function campTile(extra) {
     visibility: 'owned',
     owner: 'player',
     income: { product: 'copper', perTurn: 2 },
+    paysThisTurn: true,
     mines: 1,
     maxMines: 3,
     dugThisTurn: false,
@@ -153,6 +154,19 @@ test('hex placement, neighbors, radius, and cell marks', () => {
   }), 'C 1/3');
   assert.equal(CampaignHex.mark({ visibility: 'hidden' }), '');
   assert.equal(CampaignHex.mark({ visibility: 'blocked' }), '');
+});
+
+test('drawn hexes leave a 4px gap and keep the layout hit size', () => {
+  const { CampaignHex } = loadCampaign();
+  const layoutSize = 48.75;
+  const drawn = CampaignHex.drawSize(layoutSize);
+  const gap = layoutSize * Math.sqrt(3) - drawn * Math.sqrt(3);
+  assert.equal(CampaignHex.GAP, 4);
+  assert.ok(Math.abs(gap - 4) < 1e-9);
+  assert.ok(drawn < layoutSize);
+  assert.ok(layoutSize >= 48);
+  assert.equal(CampaignHex.drawSize(0), 0);
+  assert.equal(CampaignHex.drawSize(-2), 0);
 });
 
 test('an unavailable cell offers no attack', () => {
@@ -766,6 +780,34 @@ test('score lines use the stored total and skip a missing score', () => {
   );
   assert.equal(CampaignLabels.historyLabel({ finishReason: 'abandoned', score: null }), 'Left');
   assert.equal(CampaignLabels.historyLabel({ finishReason: 'external', score: null }), 'Ended');
+  const played = {
+    finishedAt: Date.UTC(2026, 11, 13),
+    finishReason: 'victory',
+    score: { total: 1613, silver: 5, copper: 2 },
+    coins: { gold: 1, silver: 5 },
+    medal: true,
+    mastery: [{ madeOf: 'Gold', metric: 'time', threshold: 14 }]
+  };
+  same(CampaignLabels.historyLines(played), {
+    title: '13 Dec 2026 · 1613',
+    detail: '1 gold · 5 silver · 2 copper · Silver medal · Gold mastery'
+  });
+  same(CampaignLabels.historyView(played), {
+    date: '13 Dec 2026',
+    scoreText: '1613',
+    parts: [
+      { count: 1, resource: 'gold' },
+      { count: 5, resource: 'silver' },
+      { count: 2, resource: 'copper' },
+      { resource: 'silver', role: 'medal', word: 'Silver' },
+      { resource: 'gold', role: 'mastery', word: 'Gold' }
+    ]
+  });
+  same(CampaignLabels.historyLines({
+    finishedAt: Date.UTC(2026, 11, 13),
+    finishReason: 'external',
+    score: null
+  }), { title: '13 Dec 2026 · Ended', detail: '' });
   same(CampaignLabels.finishLines({ finishReason: 'abandoned' }), ['Left. No score.']);
   same(CampaignLabels.foundLines({ items: { scissors: 4 }, currencies: { silver: 2, copper: 6 } }), [
     'Found',
@@ -885,6 +927,47 @@ test('campaign client returns the etag and does not invent one', async () => {
   );
 });
 
+test('log rows name the action and split resource names out of the line', () => {
+  const context = { console };
+  const source = readFileSync(path.join(__dirname, 'labels.js'), 'utf8');
+  runInNewContext(source, context, { filename: 'labels.js' });
+  const labels = context.CampaignLabels;
+  assert.equal(labels.logAction('income'), 'Income');
+  assert.equal(labels.logAction('dig'), 'Dig');
+  assert.equal(labels.logAction('search'), 'Search');
+  assert.equal(labels.logAction('purchase'), 'Buy');
+  assert.equal(labels.logAction('attack'), 'Attack');
+  assert.equal(labels.logAction('battle_won'), 'Won');
+  assert.equal(labels.logAction('battle_lost'), 'Lost');
+  assert.equal(labels.logAction('battle_refunded'), 'Refund');
+  assert.equal(labels.logAction('mines_increased'), 'Upgrade');
+  assert.equal(labels.logAction('left'), 'Left');
+  assert.equal(labels.logAction('victory'), 'Victory');
+  assert.equal(labels.logAction('nope'), '');
+  same(labels.logParts('2 copper'), [{ text: '2 ' }, { resource: 'copper' }]);
+  same(labels.logParts('2 stones, 1 papers'), [
+    { text: '2 ' },
+    { resource: 'stones' },
+    { text: ', 1 ' },
+    { resource: 'papers' }
+  ]);
+  same(labels.logParts('2 stones (1 papers lost)'), [
+    { text: '2 ' },
+    { resource: 'stones' },
+    { text: ' (1 ' },
+    { resource: 'papers' },
+    { text: ' lost)' }
+  ]);
+  same(labels.logParts('(0,1)'), [{ text: '(0,1)' }]);
+  same(labels.logParts('Camp mines 2'), [{ text: 'Camp mines 2' }]);
+  same(labels.logParts('nothing'), [{ text: 'nothing' }]);
+  same(labels.logParts('fee returned'), [{ text: 'fee returned' }]);
+  same(labels.logParts('NA_effect_stone'), [{ resource: 'NA_effect_stone' }]);
+  same(labels.logParts('stonesx'), [{ text: 'stonesx' }]);
+  same(labels.logParts(''), []);
+  same(labels.logParts(null), []);
+});
+
 test('campaign match-over includes broken and the lobby check does not', () => {
   const utilPath = path.join(__dirname, '../utils/SimpleGameSceneUtil.js');
   const source = readFileSync(utilPath, 'utf8');
@@ -931,4 +1014,61 @@ test('npc stock lines keep zeros and skip coins', () => {
     'Stone NA 0  Scissors NA 0  Paper NA 0',
     'Core 0'
   ]);
+});
+
+test('end turn payday lists paying hexes and the landed receipt', () => {
+  const { CampaignPayday, CampaignHudCopy } = loadCampaign();
+  const start = chapterView();
+  same(CampaignPayday.flyUps(start), [{ q: 0, r: 0, product: 'copper', amount: 2 }]);
+
+  const captured = chapterView();
+  captured.tiles.push(campTile({
+    q: 1,
+    r: -1,
+    income: { product: 'stones', perTurn: 2 },
+    paysThisTurn: false
+  }));
+  same(CampaignPayday.flyUps(captured), [{ q: 0, r: 0, product: 'copper', amount: 2 }]);
+
+  const emptyMine = chapterView();
+  emptyMine.tiles[0] = campTile({
+    income: { product: 'copper', perTurn: 0 },
+    paysThisTurn: false,
+    mines: 0
+  });
+  same(CampaignPayday.flyUps(emptyMine), []);
+  same(CampaignPayday.receipt(emptyMine, { ...emptyMine, turns: 2 }), {
+    turns: 2,
+    collected: [],
+    lost: null
+  });
+  same(CampaignHudCopy.newTurn(CampaignPayday.receipt(emptyMine, { ...emptyMine, turns: 2 })), {
+    title: 'New turn',
+    turn: 2,
+    chips: [],
+    empty: 'Nothing collected',
+    carry: ''
+  });
+
+  const beforeCopper = chapterView();
+  beforeCopper.inventory.currencies.copper = 10;
+  const afterCopper = chapterView();
+  afterCopper.turns = 2;
+  afterCopper.inventory.currencies.copper = 12;
+  same(CampaignPayday.collected(beforeCopper, afterCopper), [{ key: 'copper', count: 2 }]);
+
+  const beforeStones = chapterView();
+  beforeStones.inventory.items.stones = 22;
+  beforeStones.tiles[0] = campTile({
+    income: { product: 'stones', perTurn: 5 },
+    paysThisTurn: true
+  });
+  const afterStones = chapterView();
+  afterStones.turns = 2;
+  afterStones.inventory.items.stones = 24;
+  const overflow = CampaignPayday.receipt(beforeStones, afterStones);
+  same(overflow.collected, [{ key: 'stones', count: 2 }]);
+  same(overflow.lost, { items: { stones: 3 } });
+  assert.equal(CampaignHudCopy.newTurn(overflow).carry, 'Could not carry 3 Stone');
+  assert.equal(CampaignHudCopy.newTurn(overflow).empty, '');
 });

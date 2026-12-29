@@ -60,11 +60,13 @@ describe('Chapter I instance', () => {
     expect(opening).toMatchObject({ visibility: 'seen', difficulty: 'normal', rounds: 'BO5', objective: false });
     expect(opening).not.toHaveProperty('income');
     expect(opening).not.toHaveProperty('mines');
+    expect(opening).not.toHaveProperty('paysThisTurn');
     expect(opening).not.toHaveProperty('garrison');
     const start = tiles.find(tile => tile.q === 0 && tile.r === 2);
     expect(start).toMatchObject({
       visibility: 'owned',
       income: { product: 'copper', perTurn: 2 },
+      paysThisTurn: true,
       mines: 1,
       maxMines: 3,
       dugThisTurn: false,
@@ -123,6 +125,35 @@ describe('Chapter I instance', () => {
     definition.tiles[0].mines = 9;
     expect(campaign.rules.digCost).toBe(4);
     expect(campaign.tiles[0].mines).toBe(0);
+  });
+
+  it('marks paysThisTurn on the start hex, skips a capture until the next end turn, and skips a 0-mine hex', () => {
+    const startView = (campaign: Campaign) =>
+      (toCampaignView(campaign).tiles as Array<Record<string, unknown>>).find(tile => tile.q === 0 && tile.r === 2);
+    const takenView = (campaign: Campaign) =>
+      (toCampaignView(campaign).tiles as Array<Record<string, unknown>>).find(tile => tile.q === 0 && tile.r === 1);
+
+    expect(startView(fresh())).toMatchObject({ visibility: 'owned', paysThisTurn: true });
+
+    const taken = captureOpening(fresh());
+    expect(startView(taken)).toMatchObject({ visibility: 'owned', paysThisTurn: true });
+    expect(takenView(taken)).toMatchObject({
+      visibility: 'owned',
+      income: { product: 'stones', perTurn: 1 },
+      paysThisTurn: false
+    });
+
+    const paid = taken.endTurn(NOW + 1);
+    expect(takenView(paid)).toMatchObject({ visibility: 'owned', paysThisTurn: true });
+
+    const raw = fresh().toJSON() as { tiles: Array<{ q: number; r: number; mines: number }> };
+    const start = raw.tiles.find(tile => tile.q === 0 && tile.r === 2);
+    if (start) start.mines = 0;
+    expect(startView(Campaign.fromJSON(raw))).toMatchObject({
+      visibility: 'owned',
+      income: { product: 'copper', perTurn: 0 },
+      paysThisTurn: false
+    });
   });
 
   it('UC-9: the first payday is 2 copper, and an unspent point is allowed', () => {
@@ -863,6 +894,67 @@ describe('Inventory caps', () => {
     const raw = fresh().toJSON() as { rules: { inventoryCaps?: unknown } };
     delete raw.rules.inventoryCaps;
     expect((toCampaignView(Campaign.fromJSON(raw)).rules as { inventoryCaps: typeof defaults }).inventoryCaps).toEqual(defaults);
+  });
+});
+
+describe('campaign origin and finish notice', () => {
+  const notice = {
+    coins: { gold: 0, silver: 5 },
+    medal: true,
+    mastery: [{ metric: 'time' as const, madeOf: 'Gold' as const, threshold: 14 }],
+    records: [{ metric: 'time' as const, value: 15, gap: 1, madeOf: 'Gold' as const }],
+    weekly: { after: 18 },
+    skippedClocks: ['day' as const]
+  };
+
+  it('defaults a missing origin to published and round-trips file', () => {
+    const started = Campaign.start(CHAPTER_I, NOW, 'campaign-1');
+    expect(started.origin).toBe('published');
+    expect(started.ladder).toBeUndefined();
+    expect(toCampaignView(started).origin).toBe('published');
+    expect(toCampaignView(started)).not.toHaveProperty('ladder');
+
+    const fileRun = Campaign.start(CHAPTER_I, NOW, 'campaign-file', 'file');
+    expect(fileRun.origin).toBe('file');
+    expect(Campaign.fromJSON(fileRun.toJSON()).origin).toBe('file');
+    expect(toCampaignView(fileRun).origin).toBe('file');
+
+    const raw = started.toJSON() as Record<string, unknown>;
+    delete raw.origin;
+    expect(Campaign.fromJSON(raw).origin).toBe('published');
+    expect(() => Campaign.fromJSON({ ...started.toJSON(), origin: 'custom' })).toThrow(ValidationError);
+  });
+
+  it('banks gold and silver without recomputing the score', () => {
+    const won = takeCitadel(Campaign.start(CHAPTER_I, NOW, 'campaign-bank'));
+    const silver = won.inventory.currencies.silver;
+    const notice = {
+      coins: { gold: won.inventory.currencies.gold, silver },
+      medal: true,
+      mastery: [],
+      records: [],
+      skippedClocks: [] as Array<'day' | 'week' | 'season'>
+    };
+    const banked = won.bankCoins(notice);
+    expect(silver).toBeGreaterThan(0);
+    expect(banked.inventory.currencies.gold).toBe(0);
+    expect(banked.inventory.currencies.silver).toBe(0);
+    expect(banked.inventory.currencies.copper).toBe(won.inventory.currencies.copper);
+    expect(banked.inventory.items).toEqual(won.inventory.items);
+    expect(banked.score).toEqual(won.score);
+    expect(banked.score?.silver).toBe(silver);
+    expect(banked.ladder).toEqual(notice);
+    expect(banked.status).toBe('finished');
+  });
+
+  it('round-trips the finish notice as ladder', () => {
+    const started = Campaign.start(CHAPTER_I, NOW, 'campaign-1');
+    const stored = Campaign.fromJSON({ ...started.toJSON(), ladder: notice });
+    expect(stored.ladder).toEqual(notice);
+    expect(stored.toJSON()).toMatchObject({ origin: 'published', ladder: notice });
+    expect(toCampaignView(stored).ladder).toEqual(notice);
+    expect(toCampaignView(stored)).not.toHaveProperty('finishNotice');
+    expect(() => Campaign.fromJSON({ ...started.toJSON(), ladder: { coins: {} } })).toThrow(ValidationError);
   });
 });
 

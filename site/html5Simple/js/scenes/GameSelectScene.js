@@ -20,13 +20,13 @@ class GameSelectScene extends Phaser.Scene {
 
     create() {
         this.events.once('shutdown', () => {
+            this.ladderAlive = false;
             if (this.skinHolder) this.skinHolder.release();
         });
         this.skinHolder.read(this);
         console.log('[GameSelectScene] create() started');
         fxEnter(this);
         const width = this.cameras.main.width;
-        const height = this.cameras.main.height;
         this.menuButtons = [];
         const user = this.registry.get('currentUser');
         const displayName = user?.name || 'Not Logged In';
@@ -73,14 +73,19 @@ class GameSelectScene extends Phaser.Scene {
                 strong: false
             }
         ];
-        const gap = 16;
-        const totalHeight = buttons.reduce((sum, btn) => sum + btn.height, 0) + gap * (buttons.length - 1);
-        let y = 140 + (height - 140 - 24 - totalHeight) / 2;
+        this.selectGap = 16;
+        this.ladderAlive = true;
+        this.ladderPanel = new LadderComponent(this, {
+            name: 'Ladder',
+            width: UI.menuBtnW + 32
+        });
+        this.ladderPanel.root.setVisible(false);
+        if (this.ladderPanel.root.input) this.ladderPanel.root.input.enabled = false;
 
         buttons.forEach((btn) => {
             const made = this.createMenuButton(
                 width / 2,
-                y + btn.height / 2,
+                0,
                 btn.label,
                 () => {
                     if (btn.kind) {
@@ -97,15 +102,80 @@ class GameSelectScene extends Phaser.Scene {
                 }
             );
             this.menuButtons.push(made);
-            y += btn.height + gap;
         });
+        this.layoutSelectStack();
         this.setSelectSkin(this.isSkinned);
+        this.loadLadder();
+    }
+
+    layoutSelectStack() {
+        const width = this.cameras.main.width;
+        const height = this.cameras.main.height;
+        const gap = this.selectGap || 16;
+        const ladderGap = 40;
+        const top = this.subtitleText.y + this.subtitleText.height + 18;
+        const bottom = height - 24;
+        const panel = this.ladderPanel;
+        const panelVisible = !!(panel && panel.root.visible);
+        const panelH = panelVisible ? panel.height : 0;
+        const buttons = this.menuButtons || [];
+        const buttonsH = buttons.reduce((sum, btn) => sum + btn.buttonHeight, 0) + gap * Math.max(0, buttons.length - 1);
+        const stackH = buttonsH + (panelVisible ? panelH + ladderGap : 0);
+        let y = top + Math.max(0, (bottom - top - stackH) / 2);
+        if (panelVisible) {
+            panel.setPosition(width / 2, y + panelH / 2);
+            y += panelH + ladderGap;
+        }
+        buttons.forEach((btn) => {
+            btn.setY(y + btn.buttonHeight / 2);
+            y += btn.buttonHeight + gap;
+        });
+        if (this.isSkinned) this.linkSelectHighlights();
     }
 
     update(time, delta) {
         if (this.isSkinned && this.skinHolder) {
             this.skinHolder.update(time, delta);
         }
+        this.tickChase(delta);
+    }
+
+    async loadLadder() {
+        if (typeof ladderClient === 'undefined' || typeof LadderCopy === 'undefined') return;
+        try {
+            const result = await ladderClient.summary();
+            if (!this.ladderAlive) return;
+            this.applySummary(result.body);
+        } catch (error) {
+            console.log('[GameSelectScene] Ladder summary failed:', error && error.message);
+        }
+    }
+
+    applySummary(summary) {
+        const panel = this.ladderPanel;
+        if (!summary || !this.ladderAlive || !panel || typeof LadderCopy === 'undefined') return;
+        const activity = summary.activity ? LadderCopy.activity(summary.activity) : '';
+        const chase = summary.weeklyChase;
+        let info = '';
+        let remaining = null;
+        if (chase && typeof ladderRemaining === 'function' && typeof mainLadderChaseParts === 'function') {
+            remaining = ladderRemaining(chase.resetAt, summary.serverNow);
+            info = mainLadderChaseParts(chase, remaining).info || '';
+        }
+        const lines = [activity, info].filter((line) => !!line);
+        const show = lines.length > 0;
+        if (show) panel.setInfo(lines, remaining);
+        panel.root.setVisible(show);
+        if (panel.root.input) panel.root.input.enabled = show;
+        this.layoutSelectStack();
+    }
+
+    tickChase(delta) {
+        const panel = this.ladderPanel;
+        if (!panel || !panel.root.visible) return;
+        const before = panel.height;
+        panel.tick(delta);
+        if (panel.height !== before) this.layoutSelectStack();
     }
 
     setSelectSkin(on) {
@@ -168,6 +238,8 @@ class GameSelectScene extends Phaser.Scene {
             if (!highlight || !heatMapOwns(host.heatMap, highlight)) {
                 highlight = createGameSelectHighlight(host.heatMap, btn);
                 host.highlighters.push(highlight);
+            } else if (typeof placeMenuHighlightOnButton === 'function') {
+                placeMenuHighlightOnButton(host.heatMap, highlight, btn);
             }
             if (btn.menuHighlight === highlight) {
                 return;
@@ -180,6 +252,38 @@ class GameSelectScene extends Phaser.Scene {
                 highlight.setHovered(true);
             }
         });
+        this.linkSelectLadderHighlight();
+    }
+
+    linkSelectLadderHighlight() {
+        const panel = this.ladderPanel;
+        if (!panel) return;
+        const host = this.skinHolder && this.skinHolder.mounted;
+        const heatMap = host && host.heatMap;
+        const field = heatMap && heatMap.field;
+        if (!heatMap || !field || field.destroyed) return;
+        if (!Array.isArray(host.highlighters)) host.highlighters = [];
+        let item = panel.highlight;
+        if (!item || !heatMapOwns(heatMap, item)) item = null;
+        if (!panel.root.visible) {
+            if (item) item.isVisible = false;
+            return;
+        }
+        if (!item && typeof createLadderHighlight === 'function') {
+            item = createLadderHighlight(heatMap, panel);
+            host.highlighters.push(item);
+        }
+        if (!item) return;
+        item.isVisible = true;
+        if (typeof fitLadderHighlight === 'function') fitLadderHighlight(heatMap, item, panel);
+        if (panel.highlight === item) return;
+        item.armHover();
+        panel.highlight = item;
+        panel.root.on('pointerover', () => item.setHovered(true));
+        panel.root.on('pointerout', () => item.setHovered(false));
+        if (typeof pointerInsideMenuButton === 'function' && pointerInsideMenuButton(this, panel.root)) {
+            item.setHovered(true);
+        }
     }
 
     onBackClick() {
@@ -190,7 +294,7 @@ class GameSelectScene extends Phaser.Scene {
     onSelectKind(kind) {
         console.log('[GameSelectScene] Selected kind:', kind);
         if (kind === 'chapter') {
-            fxGoTo(this, 'CampaignCatalogScene', undefined, { flash: true });
+            fxGoTo(this, 'ChapterScene', { definitionId: 'chapter-i' }, { flash: true });
             return;
         }
         if (kind === 'custom') {

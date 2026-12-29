@@ -131,7 +131,7 @@ describe('skin holder', () => {
         expect(scene.load.calls).toEqual([
             {
                 key: 'MenuScene1skin',
-                url: 'resources/skins/MenuScene1skin.json?v=3'
+                url: 'resources/skins/MenuScene1skin.json?v=6'
             }
         ]);
         scene.cache.json = jsonCache({ MenuScene1skin: { kind: 'skin', version: 1, nodes: [] } });
@@ -383,6 +383,53 @@ describe('skin holder', () => {
             const rod = mounted.nodes.find((node) => node.kind === 'hot-rod');
             expect(rod.emitter.start).toEqual({ col: 10, row: 40 });
             expect(rod.emitter.end).toEqual({ col: 10, row: 3 });
+            holder.release();
+        } finally {
+            delete ctx.fitUiSkinRodPath;
+        }
+    });
+
+    it('keeps an authored window rod where the file placed it', () => {
+        const start = { col: -20, row: 6 };
+        const end = { col: 30, row: 6 };
+        const file = {
+            kind: 'skin',
+            version: 1,
+            frame: { mode: 'window', cols: 20, rows: 12 },
+            heatMap: { diffusion: 4, cooling: 0.8, viewX: 0, viewY: 0, viewZ: 0 },
+            nodes: [{
+                factory: 'item',
+                type: 'hot-rod',
+                data: {
+                    name: 'Rod',
+                    startAngle: 90,
+                    endAngle: 90,
+                    start: start,
+                    end: end
+                }
+            }]
+        };
+        const fitPath = () => ({
+            start: { col: 1, row: 1 },
+            end: { col: 2, row: 2 },
+            center: { col: 1, row: 1 },
+            target: { col: 2, row: 2 }
+        });
+        try {
+            ctx.fitUiSkinRodPath = fitPath;
+            const { holder, scene: cacheScene } = readHolder('CampaignMapSceneLeave', file, { fitRods: true });
+            const host = createHeatMap(ctx);
+            host.scene.cache = cacheScene.cache;
+            holder.read(host.scene);
+            const mounted = holder.mount(host.scene, { x: 4, y: 8, width: 60, height: 36 });
+            const rod = mounted.nodes[0];
+            const geom = ctx.skinFieldGeometry(file.frame);
+            const shiftedStart = ctx.skinFrameToField(geom, geom, start.col, start.row);
+            const shiftedEnd = ctx.skinFrameToField(geom, geom, end.col, end.row);
+            expect(rod.emitter.start.col).toBeCloseTo(shiftedStart.col, 6);
+            expect(rod.emitter.start.row).toBeCloseTo(shiftedStart.row, 6);
+            expect(rod.emitter.end.col).toBeCloseTo(shiftedEnd.col, 6);
+            expect(rod.emitter.end.row).toBeCloseTo(shiftedEnd.row, 6);
             holder.release();
         } finally {
             delete ctx.fitUiSkinRodPath;

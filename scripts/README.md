@@ -20,6 +20,24 @@ Auth walkthrough: [INTEGRATION_TEST_QUICKSTART.md](INTEGRATION_TEST_QUICKSTART.m
 
 `create-test-user.sh` sets a permanent password, `custom:role` / `custom:display_name`, and the matching Cognito group.
 
+## Ladder seed users
+
+Local fake players: [../utils/README.md](../utils/README.md). Cloud seed writes the same field to the API data bucket and does not create Cognito users:
+
+```bash
+python3 utils/seed_ladder_users_cloud.py --dry-run
+python3 utils/seed_ladder_users_cloud.py --yes --viewer-email admin@vkp-consulting.fr
+python3 utils/remove_ladder_users_cloud.py --yes --viewer-email admin@vkp-consulting.fr
+```
+
+## html5Simple build stamp
+
+```bash
+./scripts/stamp-html5-build.sh
+```
+
+Writes `site/html5Simple/resources/build.json` with the short git hash (`+` if the tree is dirty) and the UTC deploy time. The menu footer reads that file. Run it before syncing the static site.
+
 ## Campaign editor shell
 
 ```bash

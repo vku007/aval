@@ -266,6 +266,12 @@ function uiObjectTypeLabel(object) {
     if (kind === 'round') {
         return 'Round';
     }
+    if (kind === 'round-highlight') {
+        return 'RoundHighlight';
+    }
+    if (kind === 'spline-highlight') {
+        return (object.shape && CHESS_SPLINE_NAMES[object.shape]) || 'Spline';
+    }
     if (kind === 'circle') {
         return 'Circle';
     }
@@ -313,7 +319,7 @@ function shiftUiObjectCopy(kind, data, field) {
         }
         return;
     }
-    if (kind === 'back-highlight' || kind === 'shard' || kind === 'sheet' || kind === 'pointer' || kind === 'round' || kind === 'circle' || kind === 'core' || kind === 'prime') {
+    if (kind === 'back-highlight' || kind === 'round-highlight' || kind === 'spline-highlight' || kind === 'shard' || kind === 'sheet' || kind === 'pointer' || kind === 'round' || kind === 'circle' || kind === 'core' || kind === 'prime') {
         data.center = shiftUiObjectPoint(field, data.center);
         data.target = shiftUiObjectPoint(field, data.target || data.center);
         return;

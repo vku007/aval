@@ -17,6 +17,10 @@ const CampaignHudCopy = {
 
   digConfirm(campaign, tile, action) {
     return digConfirmLine(campaign, tile, action);
+  },
+
+  newTurn(receipt) {
+    return newTurnCopy(receipt || {});
   }
 };
 
@@ -149,6 +153,7 @@ const ELEMENT = {
   objective: 'Taking this wins',
   reload: 'Load the campaign again',
   dismiss: 'Close this',
+  newTurnOk: 'Close this',
   feeHide: 'Hide this next time',
   attackBack: 'Do not attack',
   fewer: 'One fewer',
@@ -294,6 +299,29 @@ function seenHex(tile, attackable) {
   if (length) line += `, ${length}`;
   if (!attackable) line += ', not beside yours';
   return line;
+}
+
+function newTurnCopy(receipt) {
+  const turn = receipt && typeof receipt.turns === 'number' ? receipt.turns : null;
+  const collected = (receipt && receipt.collected) || [];
+  const lost = receipt && receipt.lost;
+  const word = typeof CampaignLabels !== 'undefined' && CampaignLabels.word
+    ? (key) => CampaignLabels.word(key)
+    : (key) => String(key);
+  return {
+    title: 'New turn',
+    turn: turn,
+    chips: collected.map((entry) => ({
+      key: entry.key,
+      count: entry.count,
+      gain: typeof entry.count === 'number' ? `+${entry.count}` : '',
+      name: word(entry.key)
+    })),
+    empty: collected.length ? '' : 'Nothing collected',
+    carry: typeof CampaignLabels !== 'undefined' && CampaignLabels.carryLine
+      ? CampaignLabels.carryLine(lost)
+      : ''
+  };
 }
 
 function messageLine(campaign, tile, mode, detail) {

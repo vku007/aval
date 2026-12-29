@@ -1,12 +1,28 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { S3Client } from '@aws-sdk/client-s3';
+import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { S3UserRepository } from './S3UserRepository.js';
 import { User } from '../../domain/entity/User.js';
+import { PlayerInventory } from '../../domain/player/PlayerInventory.js';
+import { PlayerMedal } from '../../domain/player/PlayerMedal.js';
 import { NotFoundError, ConflictError, PreconditionFailedError, NotModifiedError } from '../../shared/errors/index.js';
 import type { AppConfig } from '../../config/environment.js';
 
-// Mock the S3Client
-vi.mock('@aws-sdk/client-s3');
+vi.mock('@aws-sdk/client-s3', () => {
+  class Command {
+    readonly input: Record<string, unknown>;
+    constructor(input: Record<string, unknown>) {
+      this.input = input;
+    }
+  }
+  return {
+    S3Client: class S3Client {},
+    GetObjectCommand: class GetObjectCommand extends Command {},
+    PutObjectCommand: class PutObjectCommand extends Command {},
+    DeleteObjectCommand: class DeleteObjectCommand extends Command {},
+    HeadObjectCommand: class HeadObjectCommand extends Command {},
+    ListObjectsV2Command: class ListObjectsV2Command extends Command {}
+  };
+});
 
 describe('S3UserRepository', () => {
   let repository: S3UserRepository;
@@ -134,6 +150,60 @@ describe('S3UserRepository', () => {
       expect(result.id).toBe('user-123');
       expect(result.metadata?.etag).toBe('"new-etag"');
       expect(mockS3Client.send).toHaveBeenCalledTimes(2);
+      const put = mockS3Client.send.mock.calls.map((call: unknown[]) => call[0]).find(
+        (command: unknown) => command instanceof PutObjectCommand
+      ) as PutObjectCommand;
+      expect(put.input.IfMatch).toBe('"old-etag"');
+    });
+
+    it('includes IfMatch on the PutObject command when ifMatch is passed', async () => {
+      const user = User.create('user-123', 'John Doe', 1001);
+      vi.mocked(mockS3Client.send).mockResolvedValueOnce({
+        Body: {
+          on: vi.fn((event: string, callback: Function) => {
+            if (event === 'data') callback(Buffer.from(JSON.stringify({ name: 'Old Name', externalId: 1001 })));
+            if (event === 'end') callback();
+          })
+        },
+        ETag: '"old-etag"'
+      });
+      vi.mocked(mockS3Client.send).mockResolvedValueOnce({ ETag: '"new-etag"' });
+
+      await repository.save(user, { ifMatch: '"old-etag"' });
+
+      const put = mockS3Client.send.mock.calls.map((call: unknown[]) => call[0]).find(
+        (command: unknown) => command instanceof PutObjectCommand
+      ) as PutObjectCommand;
+      expect(put.input).toEqual(expect.objectContaining({
+        IfMatch: '"old-etag"',
+        Bucket: 'test-bucket',
+        Key: 'test/users/user-123.json',
+        ContentType: 'application/json'
+      }));
+    });
+
+    it('includes IfNoneMatch on the PutObject command when ifNoneMatch is passed', async () => {
+      const user = User.create('user-123', 'John Doe', 1001);
+      const missing = new Error('NoSuchKey');
+      missing.name = 'NoSuchKey';
+      vi.mocked(mockS3Client.send).mockRejectedValueOnce(missing);
+      vi.mocked(mockS3Client.send).mockResolvedValueOnce({ ETag: '"new-etag"' });
+
+      await repository.save(user, { ifNoneMatch: '*' });
+
+      const put = mockS3Client.send.mock.calls.map((call: unknown[]) => call[0]).find(
+        (command: unknown) => command instanceof PutObjectCommand
+      ) as PutObjectCommand;
+      expect(put.input.IfNoneMatch).toBe('*');
+    });
+
+    it('maps a PutObject Conflict to ConflictError', async () => {
+      const user = User.create('user-123', 'John Doe', 1001);
+      const conflict = new Error('Conflict');
+      conflict.name = 'Conflict';
+      vi.mocked(mockS3Client.send).mockRejectedValue(conflict);
+
+      await expect(repository.save(user)).rejects.toThrow(ConflictError);
     });
 
     it('accepts a weak If-Match for the same S3 etag', async () => {
@@ -152,6 +222,10 @@ describe('S3UserRepository', () => {
       const result = await repository.save(user, { ifMatch: 'W/"old-etag"' });
 
       expect(result.metadata?.etag).toBe('"new-etag"');
+      const put = mockS3Client.send.mock.calls.map((call: unknown[]) => call[0]).find(
+        (command: unknown) => command instanceof PutObjectCommand
+      ) as PutObjectCommand;
+      expect(put.input.IfMatch).toBe('"old-etag"');
     });
 
     it('should throw ConflictError when creating existing user with If-None-Match: *', async () => {
@@ -289,6 +363,50 @@ describe('S3UserRepository', () => {
       await repository.save(user);
 
       expect(mockS3Client.send).toHaveBeenCalledTimes(1);
+    });
+
+    it('round-trips inventory and personalBests through save and find', async () => {
+      const medal = new PlayerMedal('medal-run-1', 'Silver', 1, 10, {
+        type: 'campaign',
+        definitionId: 'chapter-i',
+        instanceId: 'run-1'
+      });
+      const user = User.create('user-123', 'John Doe', 1001)
+        .withInventory(PlayerInventory.empty().addMedal(medal))
+        .withPersonalBests({
+          'chapter-i': { time: { value: 15, instanceId: 'run-1', finishedAt: 10 } }
+        });
+      let savedBody = '';
+      vi.mocked(mockS3Client.send).mockImplementation(async (command: { input?: { Body?: string } }) => {
+        if (command instanceof PutObjectCommand) {
+          savedBody = String(command.input?.Body);
+          return { ETag: '"etag-1"' };
+        }
+        const encoded = Buffer.from(savedBody);
+        return {
+          Body: {
+            on: vi.fn((event: string, callback: (chunk?: Buffer) => void) => {
+              if (event === 'data') callback(encoded);
+              if (event === 'end') callback();
+            })
+          },
+          ETag: '"etag-1"',
+          ContentLength: encoded.length,
+          LastModified: new Date('2023-01-01T00:00:00Z')
+        };
+      });
+
+      const saved = await repository.save(user);
+      const parsed = JSON.parse(savedBody);
+      expect(parsed.inventory.medals[0].id).toBe('medal-run-1');
+      expect(parsed.personalBests['chapter-i'].time.value).toBe(15);
+      expect(saved.inventory.medals.map(item => item.id)).toEqual(['medal-run-1']);
+      expect(saved.personalBests['chapter-i']?.time?.value).toBe(15);
+
+      const found = await repository.findById('user-123');
+      expect(found?.inventory.medals.map(item => item.toJSON())).toEqual([medal.toJSON()]);
+      expect(found?.personalBests).toEqual(saved.personalBests);
+      expect(found?.toJSON()).toEqual({ id: 'user-123', name: 'John Doe', externalId: 1001 });
     });
 
     it('should handle URL encoding in keys', async () => {

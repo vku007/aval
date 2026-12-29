@@ -6,6 +6,8 @@
  * apex from the base upward, left from the right side to the left corner,
  * right from the left side to the right corner. A band with its flag off
  * does not stamp and does not advance.
+ * UiBack passes shapeTurn −90 so the apex points left, and verticalGlisten
+ * so the apex band still travels up the screen instead of along the new altitude.
  */
 const POINTER_FIELD_SPECS = {
     speed: { min: 0.1, max: 16, step: 0.2 },
@@ -78,7 +80,30 @@ function pointerCross(ax, ay, bx, by) {
     return ax * by - ay * bx;
 }
 
-function stampPointerTriangle(grid, cols, rows, center, pose, glistens) {
+function pointerScreenY(along, v, cosA, sinA, shear) {
+    const u = along + v * shear;
+    return u * sinA + v * cosA;
+}
+
+function pointerVerticalSpan(hw, h, cosA, sinA, shear) {
+    const ys = [
+        pointerScreenY(0, -h * 2 / 3, cosA, sinA, shear),
+        pointerScreenY(-hw, h / 3, cosA, sinA, shear),
+        pointerScreenY(hw, h / 3, cosA, sinA, shear)
+    ];
+    let top = ys[0];
+    let bottom = ys[0];
+    if (ys[1] < top) top = ys[1];
+    if (ys[2] < top) top = ys[2];
+    if (ys[1] > bottom) bottom = ys[1];
+    if (ys[2] > bottom) bottom = ys[2];
+    return { top: top, bottom: bottom, altitude: Math.max(1, bottom - top) };
+}
+
+function stampPointerTriangle(grid, cols, rows, center, pose, glistens, options) {
+    const opts = options || {};
+    const shapeTurn = opts.shapeTurn || 0;
+    const verticalGlisten = !!opts.verticalGlisten;
     const glistenEnergy = Math.max(0, pose.heat || 0);
     const shapeEnergy = Math.max(0, pose.shapeHeat || 0);
     if (glistenEnergy <= 0 && shapeEnergy <= 0) {
@@ -97,7 +122,7 @@ function stampPointerTriangle(grid, cols, rows, center, pose, glistens) {
         return;
     }
     const edge = BACK_HIGHLIGHT_EDGE;
-    const ang = ((pose.angle || 0) * Math.PI) / 180;
+    const ang = (((pose.angle || 0) + shapeTurn) * Math.PI) / 180;
     const cosA = Math.cos(ang);
     const sinA = Math.sin(ang);
     const shear = Math.tan(((pose.skew || 0) * Math.PI) / 180);
@@ -108,6 +133,9 @@ function stampPointerTriangle(grid, cols, rows, center, pose, glistens) {
     const y0 = Math.max(0, Math.floor(center.row - reach));
     const y1 = Math.min(rows - 1, Math.ceil(center.row + reach));
     const span = Math.abs(area);
+    const verticalSpan = verticalGlisten
+        ? pointerVerticalSpan(hw, h, cosA, sinA, shear)
+        : null;
     const altA = span / Math.max(1e-3, Math.hypot(cx - bx, cy - by));
     const altB = span / Math.max(1e-3, Math.hypot(cx - ax, cy - ay));
     const altC = span / Math.max(1e-3, Math.hypot(bx - ax, by - ay));
@@ -147,8 +175,13 @@ function stampPointerTriangle(grid, cols, rows, center, pose, glistens) {
             const i = base + x;
             let heat = shapeEnergy * w;
             bands.forEach((band) => {
-                const dist = band.which === 'left' ? b1 * altB : band.which === 'right' ? b2 * altC : b0 * altA;
-                const shine = pointerGlistenBand(dist, band.alt, band.phase);
+                let dist = band.which === 'left' ? b1 * altB : band.which === 'right' ? b2 * altC : b0 * altA;
+                let altitude = band.alt;
+                if (verticalSpan && band.which === 'apex') {
+                    dist = verticalSpan.bottom - dy;
+                    altitude = verticalSpan.altitude;
+                }
+                const shine = pointerGlistenBand(dist, altitude, band.phase);
                 heat = Math.max(heat, glistenEnergy * w * shine);
             });
             if (heat > grid[i]) {
@@ -196,6 +229,7 @@ function createPointerEmitterState(field, options) {
         pointerGlistenState('left', opts.leftOn, 33, params),
         pointerGlistenState('right', opts.rightOn, 66, params)
     ];
+    const stampOptions = opts.back ? { shapeTurn: -90, verticalGlisten: true } : null;
     const emitter = {
         kind: 'pointer',
         field,
@@ -272,7 +306,15 @@ function createPointerEmitterState(field, options) {
         stamp: (grid) => {
             const frame = heatFrame(heatNodeOf(emitter));
             if (heatRest(frame)) {
-                stampPointerTriangle(grid, emitter.cols, emitter.rows, emitter.center, emitter.current, emitter.glistens);
+                stampPointerTriangle(
+                    grid,
+                    emitter.cols,
+                    emitter.rows,
+                    emitter.center,
+                    emitter.current,
+                    emitter.glistens,
+                    stampOptions
+                );
                 return;
             }
             stampPointerTriangle(
@@ -281,7 +323,8 @@ function createPointerEmitterState(field, options) {
                 emitter.rows,
                 heatPlace(frame, emitter.center.col, emitter.center.row),
                 heatPresentPose(frame, emitter.current, emitter.from, emitter.to),
-                emitter.glistens
+                emitter.glistens,
+                stampOptions
             );
         },
         retarget: (cell) => emitter.setCenter(cell)

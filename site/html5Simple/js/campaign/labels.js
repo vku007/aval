@@ -170,6 +170,54 @@ const CampaignLabels = {
     return total === null ? word : `${word} ${total}`;
   },
 
+  /**
+   * One played run for the chapter history window.
+   * The date and the score stay words. Each coin and medal metal is a resource key.
+   */
+  historyView(row) {
+    const date = playedDate(row && row.finishedAt);
+    const score = row && row.score;
+    const total = score && typeof score.total === 'number' ? score.total : null;
+    let scoreText = '';
+    if (total !== null) scoreText = String(total);
+    else if (row && row.finishReason === 'external') scoreText = 'Ended';
+    else if (row && row.finishReason === 'abandoned') scoreText = 'Left';
+    else if (!date) scoreText = this.historyLabel(row);
+    const coins = row && row.coins;
+    const gold = countOf(coins && coins.gold);
+    const silver = countOf(score && typeof score.silver === 'number' ? score.silver : coins && coins.silver);
+    const copper = countOf(score && score.copper);
+    const parts = [];
+    if (gold) parts.push({ count: gold, resource: 'gold' });
+    if (silver) parts.push({ count: silver, resource: 'silver' });
+    if (copper) parts.push({ count: copper, resource: 'copper' });
+    if (row && row.medal) parts.push({ resource: 'silver', role: 'medal', word: 'Silver' });
+    const mastery = Array.isArray(row && row.mastery) ? row.mastery : [];
+    mastery.forEach((medal) => {
+      const word = medal && medal.madeOf ? String(medal.madeOf) : '';
+      if (!word) return;
+      parts.push({ resource: word.toLowerCase(), role: 'mastery', word: word });
+    });
+    return { date: date, scoreText: scoreText, parts: parts };
+  },
+
+  /**
+   * One played run for the chapter log.
+   * Title is the date and the score. Detail is the currencies and medals.
+   */
+  historyLines(row) {
+    const view = this.historyView(row);
+    const title = [];
+    if (view.date) title.push(view.date);
+    if (view.scoreText) title.push(view.scoreText);
+    const detail = view.parts.map((part) => {
+      if (part.role === 'medal') return 'Silver medal';
+      if (part.role === 'mastery') return `${part.word} mastery`;
+      return `${part.count} ${part.resource}`;
+    });
+    return { title: title.join(' · '), detail: detail.join(' · ') };
+  },
+
   foundLines(found, lost) {
     const phrase = this.stackPhrase(found);
     const lines = phrase ? ['Found', phrase] : ['Found'];
@@ -234,7 +282,88 @@ const CampaignLabels = {
     if (campaign.finishReason === 'external') return ['Ended. No score.'];
     if (campaign.finishReason === 'victory') return ['Victory'];
     return [];
+  },
+
+  /**
+   * History-log action, as a word. The row used to draw that action's glyph.
+   */
+  logAction(type) {
+    const words = {
+      income: 'Income',
+      dig: 'Dig',
+      search: 'Search',
+      purchase: 'Buy',
+      attack: 'Attack',
+      battle_won: 'Won',
+      battle_lost: 'Lost',
+      battle_refunded: 'Refund',
+      mines_increased: 'Upgrade',
+      left: 'Left',
+      victory: 'Victory'
+    };
+    return Object.prototype.hasOwnProperty.call(words, type) ? words[type] : '';
+  },
+
+  /**
+   * Split a log summary into text and resource keys.
+   * A key is one inventory or currency name, as its own word.
+   */
+  logParts(summary) {
+    const text = summary == null ? '' : String(summary);
+    if (!text) return [];
+    const keys = this.ITEM_ORDER.concat(this.CURRENCY_ORDER).slice().sort((a, b) => b.length - a.length);
+    const parts = [];
+    let run = '';
+    const flush = () => {
+      if (!run) return;
+      parts.push({ text: run });
+      run = '';
+    };
+    const boundary = (start, length) => {
+      const before = start === 0 || !/[A-Za-z0-9_]/.test(text.charAt(start - 1));
+      const afterAt = start + length;
+      const after = afterAt >= text.length || !/[A-Za-z0-9_]/.test(text.charAt(afterAt));
+      return before && after;
+    };
+    let i = 0;
+    while (i < text.length) {
+      let key = '';
+      for (let k = 0; k < keys.length; k += 1) {
+        const name = keys[k];
+        if (text.startsWith(name, i) && boundary(i, name.length)) {
+          key = name;
+          break;
+        }
+      }
+      if (key) {
+        flush();
+        parts.push({ resource: key });
+        i += key.length;
+      } else {
+        run += text.charAt(i);
+        i += 1;
+      }
+    }
+    flush();
+    return parts;
   }
 };
+
+const PLAYED_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function playedDate(value) {
+  const ms = Number(value);
+  if (!Number.isFinite(ms)) return '';
+  const date = new Date(ms);
+  const month = PLAYED_MONTHS[date.getUTCMonth()];
+  if (!month) return '';
+  return `${date.getUTCDate()} ${month} ${date.getUTCFullYear()}`;
+}
+
+function countOf(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.trunc(n);
+}
 
 this.CampaignLabels = CampaignLabels;

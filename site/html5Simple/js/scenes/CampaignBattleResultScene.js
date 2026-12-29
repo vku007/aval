@@ -135,7 +135,7 @@ class CampaignBattleOutcomeScene extends Phaser.Scene {
             fxGoTo(this, 'CampaignMapScene', { instanceId: this.instanceId });
             return;
         }
-        fxGoTo(this, 'CampaignCatalogScene', {});
+        fxGoTo(this, 'ChapterScene', { definitionId: 'chapter-i' });
     }
 }
 

@@ -1,0 +1,94 @@
+{
+  "kind": "skin",
+  "version": 1,
+  "frame": {
+    "mode": "window",
+    "cols": 113,
+    "rows": 43
+  },
+  "heatMap": {
+    "diffusion": 9,
+    "cooling": 0.72,
+    "viewX": 30,
+    "viewY": 35,
+    "viewZ": 0
+  },
+  "nodes": [
+    {
+      "factory": "item",
+      "type": "circle",
+      "data": {
+        "name": "Circle",
+        "isVisible": true,
+        "cycling": false,
+        "glistenOn": true,
+        "params": {
+          "speed": 1.6,
+          "delay": 4,
+          "gap": 4.5,
+          "glistenSpeed": 0.4,
+          "glistenDelay": 0.8,
+          "glistenPower": 0.7
+        },
+        "from": {
+          "outer": 110,
+          "inner": 110,
+          "heat": 0.38
+        },
+        "to": {
+          "outer": 4,
+          "inner": 4,
+          "heat": 0.02
+        },
+        "center": {
+          "col": 69.53000000000002,
+          "row": 26.129999999999995
+        },
+        "target": {
+          "col": 69.53000000000002,
+          "row": 26.129999999999995
+        },
+        "glisten": 42.660799999981656,
+        "glistenPhase": "run",
+        "glistenWait": 0
+      }
+    },
+    {
+      "factory": "item",
+      "type": "hot-rod",
+      "data": {
+        "name": "Rod",
+        "isVisible": true,
+        "params": {
+          "thickness": 4,
+          "energy": 0.7,
+          "followSpeed": 0.8,
+          "angle": 90,
+          "delay": 3.3,
+          "gap": 2.9,
+          "noiseAmt": 0,
+          "noiseGrain": 4,
+          "noiseFlicker": 1.6
+        },
+        "startAngle": 90,
+        "endAngle": 90,
+        "start": {
+          "col": -124.40000000000002,
+          "row": 21
+        },
+        "end": {
+          "col": 191.29999999999995,
+          "row": 21.5
+        },
+        "center": {
+          "col": -124.40000000000002,
+          "row": 21
+        },
+        "target": {
+          "col": -124.40000000000002,
+          "row": 21
+        }
+      }
+    }
+  ]
+}

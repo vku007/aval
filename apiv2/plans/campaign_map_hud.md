@@ -14,11 +14,11 @@ The map scene already posts every command and already receives `campaign.log`. T
 4. **Dig is once per owned tile per turn**, and only when that tile has a mine. The picture shows the yield, `2 × income.perTurn`. A second dig is refused even when the wallet could pay. A gesture yield that does not fit the stack cap is inactive. A copper dig is not refused for the cap.
 5. **Search does not draw the stash.** Shown when a stash remains, or when this tile was already searched this turn. Hidden when nothing is left to find. The found card is one-shot, as it is today.
 6. **Upgrade stays on every owned tile**, including a mine at max. Already improved, mine full, and short of copper are three marks. On the turn the mine hits max, the mark is already improved.
-7. **Hint and message have different jobs.** The hint describes the focused control. The message describes the mode and is empty during an ordinary selection. The message does not name a hex to attack. Next turn shows no payout.
+7. **Hint and message have different jobs.** The hint describes the focused control. The message describes the mode and is empty during an ordinary selection. The message does not name a hex to attack. Next turn shows no amount on the button. The payday beat is [campaign_end_turn_animation.md](./campaign_end_turn_animation.md).
 8. **Disabled tap focuses and does not send.** Hover is optional. The phone frame is 390×844.
 9. **Leave may sit in the map gutter** only when a 44×44 rect stays at least 12px off every hex. Otherwise it is the trailing control in the session band, with a gap before it. The confirm sentence stays. Next turn, the market, and tile actions never sit in a gutter.
 10. **History reads `campaign.log`.** Newest first, 20 entries, each with `turn`, `type`, and `summary`. No new action. The summary is shown unchanged.
-11. **Pictures are strokes in the hex outline language.** The map does not stamp a heat field. Stone, Scissors, and Paper match the battle silhouettes. E, N, H, and the match length stay letters and numerals. Selection, owned land, and the attackable outline stay strokes on the hex.
+11. **Pictures are strokes in the hex outline language.** Stone, Scissors, and Paper match the battle silhouettes. E, N, H, and the match length stay letters and numerals. Hex plates, the gap, and the selection highlight are [hex_tile_presentation.md](./hex_tile_presentation.md). The attackable outline stays a heavier stroke on the hex.
 12. **A missing picture draws its short word.** UI tasks are not blocked on a picture that is not in the registry yet.
 
 ## Frame
@@ -303,7 +303,7 @@ Done when the map no longer draws the three inventory sentences, a zero Stone is
 
 Depends on: P1, P5.
 
-On an owned hex, draw the product picture and mine pips: `mines` filled, `maxMines - mines` empty, up to five. Past five, draw the numeral ratio and no pips. A seen hex keeps E, N, or H, and the length stays off the hex. An objective draws `objective`. A hidden hex keeps the gray stroke and draws no fog picture. The fog picture is for the dock. A seen neighbor keeps the attackable outline even when Attack is disabled. Selection stays a heavier stroke.
+On an owned hex, draw the product picture and mine pips: `mines` filled, `maxMines - mines` empty, up to five. Past five, draw the numeral ratio and no pips. A seen hex keeps E, N, or H, and the length stays off the hex. An objective draws `objective`. A hidden hex is a black plate with the gray stroke and draws no fog picture. The fog picture is for the dock. A seen neighbor keeps the attackable outline even when Attack is disabled. Hex fills, the gap, and selection follow [hex_tile_presentation.md](./hex_tile_presentation.md).
 
 Done when the camp shows a copper coin and its pips, a seen neighbor shows its difficulty letter and the outline, and a hidden rim cell has no label.
 
@@ -378,7 +378,7 @@ Phone width, local API, the acceptance list in [campaigns_ui.md](./campaigns_ui.
 - Turn 1 camp: copper picture and pips, Dig hint names 4 copper and the yield, the pip stays full after Dig.
 - A seen neighbor with no gesture: Attack is visible, the hint names Stone, Scissors, or Paper, and no request is sent.
 - A seen tile that is not adjacent: no Attack, hint **Not beside your land**.
-- End turn shows no payout. The log row after it shows the server income summary. The pip refills.
+- End turn shows no amount on the button. After it succeeds, paying hexes fly their payday and the **New turn** card opens. The log row shows the server income summary. The pip refills.
 - Leave asks the question before it posts. Back does not ask, and the run is still started.
 - Open battle: Play, Autobattle, Cancel attack. No End turn. After a move, Play only.
 - Shop buys only keys on `rules.marketplace`. The stock rail still shows a zero for a key the shop does not sell.

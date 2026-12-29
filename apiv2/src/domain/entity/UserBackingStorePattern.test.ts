@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { User } from './User.js';
 import { JsonEntity } from './JsonEntity.js';
+import { PlayerInventory } from '../player/PlayerInventory.js';
 import { ValidationError } from '../../shared/errors/index.js';
 
 describe('User Entity - Backing Store Pattern with Property Facade', () => {
@@ -12,7 +13,14 @@ describe('User Entity - Backing Store Pattern with Property Facade', () => {
       const backingStore = user.internalGetBackingStore();
       expect(backingStore).toBeInstanceOf(JsonEntity);
       expect(backingStore.id).toBe('user-123');
-      expect(backingStore.data).toEqual({ name: 'John Doe', externalId: 1001, campaigns: [], settings: {} });
+      expect(backingStore.data).toEqual({
+        name: 'John Doe',
+        externalId: 1001,
+        campaigns: [],
+        settings: {},
+        inventory: PlayerInventory.empty().toJSON(),
+        personalBests: {}
+      });
     });
 
     it('should have immutable backing store after construction', () => {

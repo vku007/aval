@@ -1,10 +1,12 @@
 import { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand, HeadObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { Campaign } from '../../domain/campaign/Campaign.js';
 import { readUserSettings, User } from '../../domain/entity/User.js';
+import { readPersonalBests } from '../../domain/player/PersonalBests.js';
+import { PlayerInventory } from '../../domain/player/PlayerInventory.js';
 import { JsonEntity } from '../../domain/entity/JsonEntity.js';
 import type { JsonValue, EntityMetadata } from '../../shared/types/common.js';
 import { IUserRepository } from '../../application/services/UserService.js';
-import { etagsEqual } from '../../shared/etag.js';
+import { etagsEqual, strongEtag } from '../../shared/etag.js';
 import { NotFoundError, ConflictError, PreconditionFailedError, NotModifiedError } from '../../shared/errors/index.js';
 import type { AppConfig } from '../../config/environment.js';
 
@@ -41,7 +43,7 @@ export class S3UserRepository implements IUserRepository {
 
       // Read the body
       const body = await this.streamToBuffer(response.Body);
-      const data = JSON.parse(body.toString()) as { name: string; externalId: number; campaigns?: unknown; settings?: unknown };
+      const data = JSON.parse(body.toString()) as StoredUser;
 
       // Create metadata
       const metadata: EntityMetadata = {
@@ -51,9 +53,7 @@ export class S3UserRepository implements IUserRepository {
       };
 
       // Create User using the factory
-      return this.userFactory(id, data.name, data.externalId, response.ETag, metadata)
-        .withCampaigns(readCampaigns(data.campaigns))
-        .withSettings(readUserSettings(data.settings));
+      return this.restore(id, data, response.ETag, metadata);
     } catch (error: any) {
       if (error.name === 'NoSuchKey' || error.name === 'NotFound') {
         return null;
@@ -74,14 +74,16 @@ export class S3UserRepository implements IUserRepository {
 
     // Get backing store data
     const backingStore = user.internalGetBackingStore();
-    const userData = backingStore.data as { name: string; externalId: number; campaigns?: unknown; settings?: unknown };
+    const userData = backingStore.data as StoredUser;
 
     try {
       const command = new PutObjectCommand({
         Bucket: this.config.s3.bucket,
         Key: key,
         Body: JSON.stringify(userData),
-        ContentType: 'application/json'
+        ContentType: 'application/json',
+        ...(opts?.ifMatch && { IfMatch: strongEtag(opts.ifMatch) }),
+        ...(opts?.ifNoneMatch && { IfNoneMatch: opts.ifNoneMatch === '*' ? '*' : strongEtag(opts.ifNoneMatch) })
       });
 
       const response = await this.s3Client.send(command);
@@ -93,12 +95,13 @@ export class S3UserRepository implements IUserRepository {
         lastModified: new Date().toISOString()
       };
 
-      return this.userFactory(id, userData.name, userData.externalId, response.ETag, newMetadata)
-        .withCampaigns(readCampaigns(userData.campaigns))
-        .withSettings(readUserSettings(userData.settings));
+      return this.restore(id, userData, response.ETag, newMetadata);
     } catch (error: any) {
       if (error.name === 'PreconditionFailed') {
         throw new PreconditionFailedError(`User '${id}' precondition failed`);
+      }
+      if (error.name === 'Conflict') {
+        throw new ConflictError(`User '${id}' already exists`);
       }
       throw error;
     }
@@ -229,6 +232,14 @@ export class S3UserRepository implements IUserRepository {
     }
   }
 
+  private restore(id: string, data: StoredUser, etag: string | undefined, metadata: EntityMetadata): User {
+    return this.userFactory(id, data.name, data.externalId, etag, metadata)
+      .withCampaigns(readCampaigns(data.campaigns))
+      .withSettings(readUserSettings(data.settings))
+      .withInventory(PlayerInventory.fromJSON(data.inventory))
+      .withPersonalBests(readPersonalBests(data.personalBests));
+  }
+
   private keyFor(id: string): string {
     return `${this.userPrefix}${encodeURIComponent(id)}.json`;
   }
@@ -260,6 +271,15 @@ export class S3UserRepository implements IUserRepository {
       stream.on('end', () => resolve(Buffer.concat(chunks)));
     });
   }
+}
+
+interface StoredUser {
+  name: string;
+  externalId: number;
+  campaigns?: unknown;
+  settings?: unknown;
+  inventory?: unknown;
+  personalBests?: unknown;
 }
 
 function readCampaigns(stored: unknown): Campaign[] {

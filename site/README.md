@@ -50,7 +50,9 @@ Mint a token for curl: [scripts/README.md](../scripts/README.md).
 ## Deploy
 
 ```bash
+./scripts/stamp-html5-build.sh
 aws s3 sync site/ s3://vkp-consulting.fr/ --exclude ".DS_Store" --exclude "editor/*"
+aws s3 cp site/html5Simple/resources/build.json s3://vkp-consulting.fr/html5Simple/resources/build.json --cache-control "no-cache"
 aws s3 cp site/editor/session.html s3://vkp-consulting.fr/editor/session.html --cache-control "no-cache"
 aws cloudfront create-invalidation --distribution-id EJWBLACWDMFAZ --paths "/*"
 ```

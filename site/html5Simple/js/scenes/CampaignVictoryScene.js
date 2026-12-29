@@ -1,6 +1,6 @@
 /**
  * CampaignVictoryScene
- * The chapter score after a campaign win. OK returns to the catalog.
+ * The chapter score after a campaign win. OK returns to the chapter.
  * The background is the composite editor's heat field and the same stage objects.
  */
 class CampaignVictoryScene extends Phaser.Scene {
@@ -12,6 +12,8 @@ class CampaignVictoryScene extends Phaser.Scene {
     init(data) {
         this.score = data && data.score;
         this.scoreWeights = data && data.scoreWeights;
+        this.notice = data && data.ladder;
+        this.definitionId = (data && data.definitionId) || 'chapter-i';
         this.left = false;
     }
 
@@ -33,7 +35,19 @@ class CampaignVictoryScene extends Phaser.Scene {
         const scored = (typeof CampaignScoreLines !== 'undefined')
             ? CampaignScoreLines.lines(this.score, this.scoreWeights)
             : [];
-        const lines = ['Victory'].concat(scored.map((line) => line.text));
+        const notice = this.notice;
+        const coins = (typeof LadderCopy !== 'undefined')
+            ? LadderCopy.coinLines(notice && notice.coins)
+            : [];
+        const medal = notice && notice.medal === true ? ['Silver medal'] : [];
+        const ladder = (typeof LadderCopy !== 'undefined')
+            ? LadderCopy.victoryLines(notice)
+            : [];
+        const lines = ['Victory']
+            .concat(scored.map((line) => line.text))
+            .concat(coins)
+            .concat(medal)
+            .concat(ladder);
         const size = (typeof UI !== 'undefined' && UI.body) ? UI.body : 16;
         const skinned = !!(this.skinHolder.mounted && this.skinHolder.mounted.heatMap);
         let y = Math.max(120, (height - (lines.length * (size + 18) + 80)) / 2);
@@ -127,6 +141,6 @@ class CampaignVictoryScene extends Phaser.Scene {
     leave() {
         if (this.left) return;
         this.left = true;
-        fxGoTo(this, 'CampaignCatalogScene', {});
+        fxGoTo(this, 'ChapterScene', { definitionId: this.definitionId || 'chapter-i' });
     }
 }

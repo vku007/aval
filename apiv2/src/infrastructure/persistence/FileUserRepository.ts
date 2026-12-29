@@ -1,5 +1,7 @@
 import { Campaign } from '../../domain/campaign/Campaign.js';
 import { readUserSettings, User } from '../../domain/entity/User.js';
+import { readPersonalBests } from '../../domain/player/PersonalBests.js';
+import { PlayerInventory } from '../../domain/player/PlayerInventory.js';
 import type { EntityMetadata } from '../../shared/types/common.js';
 import { IUserRepository } from '../../application/services/UserService.js';
 import { NotFoundError } from '../../shared/errors/index.js';
@@ -23,21 +25,19 @@ export class FileUserRepository implements IUserRepository {
       return null;
     }
 
-    const data = stored.data as { name: string; externalId: number; campaigns?: unknown; settings?: unknown };
+    const data = stored.data as StoredUser;
     const metadata: EntityMetadata = {
       etag: stored.etag,
       size: stored.size,
       lastModified: stored.lastModified
     };
 
-    return this.userFactory(id, data.name, data.externalId, stored.etag, metadata)
-      .withCampaigns(readCampaigns(data.campaigns))
-      .withSettings(readUserSettings(data.settings));
+    return this.restore(id, data, stored.etag, metadata);
   }
 
   async save(user: User, opts?: { ifMatch?: string; ifNoneMatch?: string }): Promise<User> {
     const backingStore = user.internalGetBackingStore();
-    const userData = backingStore.data as { name: string; externalId: number; campaigns?: unknown; settings?: unknown };
+    const userData = backingStore.data as StoredUser;
     const stored = await this.store.put(this.keyFor(user.id), userData, opts);
     const metadata: EntityMetadata = {
       etag: stored.etag,
@@ -45,9 +45,7 @@ export class FileUserRepository implements IUserRepository {
       lastModified: stored.lastModified
     };
 
-    return this.userFactory(user.id, userData.name, userData.externalId, stored.etag, metadata)
-      .withCampaigns(readCampaigns(userData.campaigns))
-      .withSettings(readUserSettings(userData.settings));
+    return this.restore(user.id, userData, stored.etag, metadata);
   }
 
   async delete(id: string, opts?: { ifMatch?: string }): Promise<void> {
@@ -85,6 +83,14 @@ export class FileUserRepository implements IUserRepository {
     };
   }
 
+  private restore(id: string, data: StoredUser, etag: string | undefined, metadata: EntityMetadata): User {
+    return this.userFactory(id, data.name, data.externalId, etag, metadata)
+      .withCampaigns(readCampaigns(data.campaigns))
+      .withSettings(readUserSettings(data.settings))
+      .withInventory(PlayerInventory.fromJSON(data.inventory))
+      .withPersonalBests(readPersonalBests(data.personalBests));
+  }
+
   private keyFor(id: string): string {
     return `${this.userPrefix}${encodeURIComponent(id)}.json`;
   }
@@ -106,6 +112,15 @@ export class FileUserRepository implements IUserRepository {
       return encoded;
     }
   }
+}
+
+interface StoredUser {
+  name: string;
+  externalId: number;
+  campaigns?: unknown;
+  settings?: unknown;
+  inventory?: unknown;
+  personalBests?: unknown;
 }
 
 function readCampaigns(stored: unknown): Campaign[] {

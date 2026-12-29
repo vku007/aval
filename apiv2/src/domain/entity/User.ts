@@ -1,5 +1,7 @@
 import { ValidationError } from '../../shared/errors/index.js';
 import { Campaign } from '../campaign/Campaign.js';
+import { PlayerInventory } from '../player/PlayerInventory.js';
+import { readPersonalBests, type PersonalBests } from '../player/PersonalBests.js';
 import { JsonEntity } from './JsonEntity.js';
 import { UserProfile } from './UserProfile.js';
 import type { JsonValue, EntityMetadata } from '../../shared/types/common.js';
@@ -10,6 +12,8 @@ interface UserData {
   externalId: number;
   campaigns: unknown[];
   settings: Record<string, unknown>;
+  inventory: ReturnType<PlayerInventory['toJSON']>;
+  personalBests: PersonalBests;
 }
 
 /**
@@ -34,7 +38,9 @@ export class UserEntity {
     etag?: string,
     metadata?: EntityMetadata,
     campaigns: Campaign[] = [],
-    settings: Record<string, unknown> = {}
+    settings: Record<string, unknown> = {},
+    inventory: PlayerInventory = PlayerInventory.empty(),
+    personalBests: PersonalBests = {}
   ) {
     this.validateId(id);
     this.validateUserData(name, externalId);
@@ -44,7 +50,9 @@ export class UserEntity {
       name,
       externalId,
       campaigns: campaigns.map(campaign => campaign.toJSON()),
-      settings: readUserSettings(settings)
+      settings: readUserSettings(settings),
+      inventory: inventory.toJSON(),
+      personalBests: readPersonalBests(personalBests)
     };
     this._backed = new JsonEntity(id, userData as unknown as JsonValue, etag, metadata);
   }
@@ -74,6 +82,14 @@ export class UserEntity {
     return readUserSettings(this.getUserData().settings);
   }
 
+  get inventory(): PlayerInventory {
+    return PlayerInventory.fromJSON(this.getUserData().inventory);
+  }
+
+  get personalBests(): PersonalBests {
+    return readPersonalBests(this.getUserData().personalBests);
+  }
+
   withCampaigns(campaigns: Campaign[]): UserEntity {
     return new UserEntity(
       this.id,
@@ -82,7 +98,9 @@ export class UserEntity {
       this._backed.etag,
       this._backed.metadata,
       campaigns,
-      this.settings
+      this.settings,
+      this.inventory,
+      this.personalBests
     );
   }
 
@@ -94,7 +112,37 @@ export class UserEntity {
       this._backed.etag,
       this._backed.metadata,
       this.campaigns,
-      settings
+      settings,
+      this.inventory,
+      this.personalBests
+    );
+  }
+
+  withInventory(inventory: PlayerInventory): UserEntity {
+    return new UserEntity(
+      this.id,
+      this.name,
+      this.externalId,
+      this._backed.etag,
+      this._backed.metadata,
+      this.campaigns,
+      this.settings,
+      inventory,
+      this.personalBests
+    );
+  }
+
+  withPersonalBests(personalBests: PersonalBests): UserEntity {
+    return new UserEntity(
+      this.id,
+      this.name,
+      this.externalId,
+      this._backed.etag,
+      this._backed.metadata,
+      this.campaigns,
+      this.settings,
+      this.inventory,
+      personalBests
     );
   }
 
@@ -114,15 +162,17 @@ export class UserEntity {
   }
 
   internalCreateFromBackingStore(backed: JsonEntity): UserEntity {
-    const userData = backed.data as unknown as UserData;
+    const userData = backed.data as unknown as Partial<UserData>;
     return new UserEntity(
       backed.id,
-      userData.name,
-      userData.externalId,
+      userData.name as string,
+      userData.externalId as number,
       backed.etag,
       backed.metadata,
       readCampaigns(userData.campaigns),
-      readUserSettings(userData.settings)
+      readUserSettings(userData.settings),
+      PlayerInventory.fromJSON(userData.inventory),
+      readPersonalBests(userData.personalBests)
     );
   }
 
@@ -134,9 +184,21 @@ export class UserEntity {
     etag?: string,
     metadata?: EntityMetadata,
     campaigns: Campaign[] = [],
-    settings: Record<string, unknown> = {}
+    settings: Record<string, unknown> = {},
+    inventory: PlayerInventory = PlayerInventory.empty(),
+    personalBests: PersonalBests = {}
   ): UserEntity {
-    return new UserEntity(id, name, externalId, etag, metadata, campaigns, settings);
+    return new UserEntity(
+      id,
+      name,
+      externalId,
+      etag,
+      metadata,
+      campaigns,
+      settings,
+      inventory,
+      personalBests
+    );
   }
 
   // Immutable operations that delegate to UserProfile class
@@ -185,7 +247,9 @@ export class UserEntity {
       this._backed.etag,
       this._backed.metadata,
       this.campaigns,
-      this.settings
+      this.settings,
+      this.inventory,
+      this.personalBests
     );
   }
 
@@ -222,7 +286,9 @@ export class UserEntity {
       undefined,
       undefined,
       readCampaigns(data.campaigns),
-      readUserSettings(data.settings)
+      readUserSettings(data.settings),
+      PlayerInventory.fromJSON(data.inventory),
+      readPersonalBests(data.personalBests)
     );
   }
 

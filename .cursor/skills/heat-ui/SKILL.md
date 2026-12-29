@@ -44,7 +44,7 @@ Step 1 (slices 1a–1h) is implemented. Do not reintroduce the mechanisms it rem
 | New composite behaviour | Layout function plus `heatRegisterComposite` on the existing editor class. `createComposite(name, heatMap, overrides)`. |
 | Scene sequence | `await node.play(...).finished` or `await heatFieldWait(...).finished`. After every await, return if `!fieldLive(field)`. |
 
-`createItem` names: `hot-ball`, `hot-rod`, `heat-rect` / `back-highlight`, `shard`, `pointer`, `round`, `circle`, `core`, `sheet` / `heat-sheet`, `disk` / `new-sheet` / `heat-disk`.
+`createItem` names: `hot-ball`, `hot-rod`, `heat-rect` / `back-highlight`, `shard`, `pointer`, `round`, `round-highlight` / `RoundHighlight`, `hex`, `hex-highlight` / `HexHighlight`, `circle`, `core`, `sheet` / `heat-sheet`, `disk` / `new-sheet` / `heat-disk`, `pawn`, `rook`, `knight`, `bishop`, `queen`, `king`, `search`, `done`, `lack`, `history`, `mine`.
 
 `createComposite` names: `stone`, `scissor`, `paper`, `diskStack`, `cross`, `prime`, `stonePrime`, `scissorsPrime`, `paperPrime`, `amountIndicator`, `verticalAmountIndicator`, `verticalTableAmountIndicator`, `coin`, `coin1`, `coin3`.
 

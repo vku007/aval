@@ -8,6 +8,7 @@ import { Move, MoveContext, MoveType } from '../../domain/value-object/Move.js';
 import type { EntityMetadata } from '../../shared/types/common.js';
 import { IGameRepository } from '../../application/services/GameService.js';
 import { NotFoundError, ConflictError, PreconditionFailedError, NotModifiedError } from '../../shared/errors/index.js';
+import { strongEtag } from '../../shared/etag.js';
 import type { AppConfig } from '../../config/environment.js';
 
 export class S3GameRepository implements IGameRepository {
@@ -80,8 +81,8 @@ export class S3GameRepository implements IGameRepository {
       Key: key,
       Body: JSON.stringify(gameData),
       ContentType: 'application/json',
-      ...(opts?.ifMatch && { IfMatch: opts.ifMatch }),
-      ...(opts?.ifNoneMatch && { IfNoneMatch: opts.ifNoneMatch })
+      ...(opts?.ifMatch && { IfMatch: strongEtag(opts.ifMatch) }),
+      ...(opts?.ifNoneMatch && { IfNoneMatch: opts.ifNoneMatch === '*' ? '*' : strongEtag(opts.ifNoneMatch) })
     });
 
     try {
@@ -120,7 +121,7 @@ export class S3GameRepository implements IGameRepository {
     const command = new DeleteObjectCommand({
       Bucket: this.config.s3.bucket,
       Key: key,
-      ...(opts?.ifMatch && { IfMatch: opts.ifMatch })
+      ...(opts?.ifMatch && { IfMatch: strongEtag(opts.ifMatch) })
     });
 
     try {
