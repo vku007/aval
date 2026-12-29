@@ -22,6 +22,8 @@ import { ConflictError, NotFoundError, PreconditionFailedError, ValidationError 
 const CLOCKS: readonly Clock[] = ['day', 'week', 'season'];
 const METRICS: readonly MasteryMetric[] = ['time', 'score', 'silver', 'copper'];
 const OTHER_GRANT_LIMIT = 25;
+const OTHER_GRANT_CONCURRENCY = 5;
+const GRANT_BUDGET_MS = 8_000;
 const CLOSE_STEPS = 8;
 
 export interface LadderUserRepository {
@@ -236,28 +238,36 @@ export class LadderService {
 
   private async close(callerId: string, now: number): Promise<void> {
     const definitionIds = listDefinitions().map(definition => definition.id);
+    const started = Date.now();
+    const groups = await Promise.all(CLOCKS.map(clock => this.closeClock(clock, definitionIds, now)));
+    await this.grantAll(callerId, groups.flat(), now, started);
+  }
+
+  private async closeClock(clock: Clock, definitionIds: readonly string[], now: number): Promise<Held[]> {
+    const windows = [];
+    let window = previousPeriod(periodAt(now, clock));
+    for (let step = 0; step < CLOSE_STEPS; step += 1) {
+      windows.push(window);
+      window = previousPeriod(window);
+    }
+    const loadedList = await Promise.all(windows.map(item => this.ladders.loadPeriod(item.periodKey)));
     const files: Held[] = [];
-    for (const clock of CLOCKS) {
-      let window = previousPeriod(periodAt(now, clock));
-      for (let step = 0; step < CLOSE_STEPS; step += 1) {
-        const loaded = await this.ladders.loadPeriod(window.periodKey);
-        if (loaded && needsClose(loaded.file, now)) {
-          const saved = await this.persistClosure(loaded, definitionIds, now);
-          if (saved.file.closed) files.push(saved);
-        } else if (loaded?.file.closed) {
-          files.push(loaded);
-        }
-        window = previousPeriod(window);
+    for (const loaded of loadedList) {
+      if (loaded && needsClose(loaded.file, now)) {
+        const saved = await this.persistClosure(loaded, definitionIds, now);
+        if (saved.file.closed) files.push(saved);
+      } else if (loaded?.file.closed) {
+        files.push(loaded);
       }
     }
-    await this.grantAll(callerId, files, now);
+    return files;
   }
 
   private async persistClosure(loaded: Held, definitionIds: readonly string[], now: number): Promise<Held> {
     try {
       return await this.ladders.savePeriod(foldClosed(loaded.file, definitionIds), loaded.etag);
     } catch (error) {
-      if (!isPrecondition(error)) throw error;
+      if (!isRetryable(error)) throw error;
     }
     const reloaded = await this.ladders.loadPeriod(loaded.file.periodKey);
     if (!reloaded) {
@@ -269,18 +279,19 @@ export class LadderService {
     try {
       return await this.ladders.savePeriod(foldClosed(reloaded.file, definitionIds), reloaded.etag);
     } catch (error) {
-      if (!isPrecondition(error)) throw error;
+      if (!isRetryable(error)) throw error;
       const third = await this.ladders.loadPeriod(loaded.file.periodKey);
       if (third?.file.closed) return third;
       throw error;
     }
   }
 
-  private async grantAll(callerId: string, files: Held[], now: number): Promise<void> {
+  private async grantAll(callerId: string, files: Held[], now: number, started: number): Promise<void> {
+    const grantedRefs: GrantRef[] = [];
     const callerRefs = ungranted(files, result => result.playerId === callerId);
     if (callerRefs.length > 0) {
       const granted = await this.grantPlayer(callerId, callerRefs, files, now);
-      if (granted) await this.markGranted(files, callerRefs);
+      if (granted) grantedRefs.push(...callerRefs);
     }
     const otherRefs = ungranted(files, result => result.playerId !== callerId).slice(0, OTHER_GRANT_LIMIT);
     const grouped = new Map<string, GrantRef[]>();
@@ -291,10 +302,17 @@ export class LadderService {
       if (list) list.push(ref);
       else grouped.set(result.playerId, [ref]);
     }
-    for (const [playerId, refs] of grouped) {
-      const granted = await this.grantPlayer(playerId, refs, files, now);
-      if (granted) await this.markGranted(files, refs);
-    }
+    const others = [...grouped.entries()];
+    await mapPool(others, OTHER_GRANT_CONCURRENCY, async ([playerId, refs]) => {
+      if (Date.now() - started >= GRANT_BUDGET_MS) return;
+      try {
+        const granted = await this.grantPlayer(playerId, refs, files, now);
+        if (granted) grantedRefs.push(...refs);
+      } catch {
+        // Leave this participant ungranted for the next read.
+      }
+    });
+    if (grantedRefs.length > 0) await this.markGranted(files, grantedRefs);
   }
 
   private async grantPlayer(
@@ -383,7 +401,7 @@ export class LadderService {
     try {
       return await this.ladders.savePeriod(file, etag);
     } catch (error) {
-      if (!isPrecondition(error)) throw error;
+      if (!isRetryable(error)) throw error;
     }
     const reloaded = await this.ladders.loadPeriod(file.periodKey);
     if (!reloaded) {
@@ -400,7 +418,7 @@ export class LadderService {
     try {
       return await this.ladders.savePeriod(merged, reloaded.etag);
     } catch (error) {
-      if (!isPrecondition(error)) throw error;
+      if (!isRetryable(error)) throw error;
       const again = await this.ladders.loadPeriod(file.periodKey);
       if (again) return again;
       throw error;
@@ -652,4 +670,17 @@ function isPrecondition(error: unknown): error is PreconditionFailedError {
 
 function isRetryable(error: unknown): boolean {
   return error instanceof PreconditionFailedError || error instanceof ConflictError;
+}
+
+async function mapPool<T>(items: readonly T[], concurrency: number, work: (item: T) => Promise<void>): Promise<void> {
+  let next = 0;
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      const item = items[index];
+      if (item !== undefined) await work(item);
+    }
+  });
+  await Promise.all(workers);
 }

@@ -97,10 +97,13 @@ export class S3UserRepository implements IUserRepository {
 
       return this.restore(id, userData, response.ETag, newMetadata);
     } catch (error: any) {
-      if (error.name === 'PreconditionFailed') {
+      if (error.name === 'PreconditionFailed' || error.name === 'ConditionalRequestConflict') {
         throw new PreconditionFailedError(`User '${id}' precondition failed`);
       }
-      if (error.name === 'Conflict') {
+      if (error.name === 'Conflict' || error?.$metadata?.httpStatusCode === 409) {
+        if (opts?.ifMatch) {
+          throw new PreconditionFailedError(`User '${id}' precondition failed`);
+        }
         throw new ConflictError(`User '${id}' already exists`);
       }
       throw error;

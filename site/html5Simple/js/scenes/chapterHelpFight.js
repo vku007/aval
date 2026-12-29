@@ -164,6 +164,9 @@ function mountChapterHelpFight(scene, heatMap, stage) {
       spec.spawn,
       spec.centerBox
     );
+    if (!spec.centerBox && typeof scalePlayerComposite === 'function') {
+      scalePlayerComposite(fight[spec.key]);
+    }
   });
   if (fight.enemyStone && fight.enemyStone.ballInit) {
     fight.enemyStone.ballInit.orbitRadius = CHAPTER_HELP_ENEMY_STONE_ORBIT;

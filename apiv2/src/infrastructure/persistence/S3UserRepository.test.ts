@@ -206,6 +206,18 @@ describe('S3UserRepository', () => {
       await expect(repository.save(user)).rejects.toThrow(ConflictError);
     });
 
+    it('maps a conditional write race to PreconditionFailedError', async () => {
+      const user = User.create('user-123', 'John Doe', 1001);
+      repository.findById = vi.fn().mockResolvedValue(
+        User.create('user-123', 'John Doe', 1001, '"etag"')
+      );
+      const raced = new Error('raced');
+      raced.name = 'ConditionalRequestConflict';
+      vi.mocked(mockS3Client.send).mockRejectedValue(raced);
+
+      await expect(repository.save(user, { ifMatch: '"etag"' })).rejects.toThrow(PreconditionFailedError);
+    });
+
     it('accepts a weak If-Match for the same S3 etag', async () => {
       const user = User.create('user-123', 'John Doe', 1001);
       vi.mocked(mockS3Client.send).mockResolvedValueOnce({

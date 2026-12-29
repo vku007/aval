@@ -1,6 +1,6 @@
 /**
  * BlitzGameScene
- * Full-scene heat map. The footer is the bottom band. Green test frames stay hidden.
+ * Full-scene heat map. Green test frames stay hidden.
  * Lobby play creates an extended best-of-5 match. Campaign play loads the match Attack already created.
  * The current stack is the move.
  * Item count is the extended size. Paper is a New Paper stack. NEG and SIZE are one toggle.
@@ -12,8 +12,8 @@
  * Sending an NA turn keeps that prime up and the selected stack hidden. The result takes the gesture item off the prime.
  * Sending an NT turn keeps that Core up and the selected stack hidden. The result takes balls off the Core.
  * A finished lobby match opens AdvancedGameResultsScene. OK there returns to the main menu.
- * A campaign match returns to the map when it finishes or breaks, and BACK surrenders.
- * BACK is the UiBack pictogram, the same size as Cancel.
+ * A campaign match returns to the map when it finishes or breaks, and Leave surrenders.
+ * Leave is the cancel cross, the same size as Cancel, in the upper-right corner.
  * Each gesture storage panel shows two tables. The items sit on the left. The default
  * grid is 4 columns by 6 rows of descending rectangles. That gesture's NA effects sit
  * on the right: 2 columns by 4 rows of ascending rounds. The NT panel shows 2 columns
@@ -23,6 +23,7 @@
  * for the next move, every occupied slot stays stored. Nothing is shown selected.
  * The enemy_inventory band matches that inventory band. Its tables show the NPC stacks
  * and never a selection. The NPC throw is centered in enemy_data, under that band.
+ * One info row sits under the current-turn band. Status and round messages print there.
  */
 class BlitzGameScene extends Phaser.Scene {
     constructor() {
@@ -92,6 +93,9 @@ class BlitzGameScene extends Phaser.Scene {
                 spec.spawn,
                 spec.centerBox
             );
+            if (!spec.centerBox) {
+                scalePlayerComposite(this[spec.key]);
+            }
         });
         if (this.enemyStone && this.enemyStone.ballInit) {
             this.enemyStone.ballInit.orbitRadius = ENEMY_STONE_ORBIT_RADIUS;
@@ -107,11 +111,8 @@ class BlitzGameScene extends Phaser.Scene {
             Paper: this.enemyPaper
         };
         this.resultRods = [];
-        const footer = boxes.find((box) => box.label === 'footer');
-        this.createBackButton(
-            footer.x + footer.width - UI.pad - UI.backW / 2,
-            footer.y + footer.height / 2
-        );
+        const leaveSize = LOCAL_ADVANCED_CANCEL_BUTTON;
+        this.createBackButton(width - leaveSize / 2, leaveSize / 2);
         this.selectedEffects = [];
         this.currentGameId = null;
         this.gameData = null;
@@ -987,23 +988,15 @@ class BlitzGameScene extends Phaser.Scene {
 
     setStatus(text) {
         if (this.statusText) {
-            this.statusText.setText(text);
+            this.statusText.setText(text == null ? '' : String(text));
         }
     }
 
     refreshMatchReadout() {
         const user = this.registry.get('currentUser');
         const userId = user?.id;
-        const scores = SimpleGameSceneUtil.calculateScore(this.gameData, userId);
         const over = this.isMatchOver();
-        if (this.scoreText) {
-            const suffix = over ? '  ·  match over' : '';
-            this.scoreText.setText(`you ${scores.playerScore}  —  enemy ${scores.enemyScore}${suffix}`);
-        }
         const stage = SimpleGameSceneUtil.getLastSubRoundStage(this.gameData, userId, { showZero: true });
-        if (this.enemyReadout) {
-            this.enemyReadout.setText(`you  ${stage.playerMove}\nenemy  ${stage.enemyMove}\n${stage.result}`);
-        }
         const selection = this.currentSelection();
         if (this._sending) {
             if (stage.result && stage.result !== 'WAIT') {
@@ -1144,35 +1137,25 @@ class BlitzGameScene extends Phaser.Scene {
     }
 
     createMatchReadout(boxes) {
-        const score = boxes.find((box) => box.label === 'score');
-        const enemy = boxes.find((box) => box.label === 'enemy_data');
+        const info = boxes.find((box) => box.label === 'info');
         this.syncHealthBars();
-        const scoreWrap = score.width - 16;
-        const textStyle = {
-            font: `${UI.body}px monospace`,
-            fill: '#00ff66',
-            wordWrap: { width: scoreWrap }
-        };
-        const scoreTextY = score.y + score.height - (UI.body + UI.small + 10);
-        this.scoreText = this.add.text(score.x + 8, scoreTextY, 'you 0  —  enemy 0', textStyle).setOrigin(0, 0);
-        this.scoreText.setDepth(1100);
-        this.statusText = this.add.text(score.x + 8, scoreTextY + UI.body + 4, 'Starting match...', {
-            font: `${UI.small}px monospace`,
-            fill: '#00ff66',
-            wordWrap: { width: scoreWrap }
-        }).setOrigin(0, 0);
-        this.statusText.setDepth(1100);
-
         const enemyTitle = this.stageMarkup && this.stageMarkup.list.find((item) => item.text === 'enemy_data');
-        if (enemyTitle) {
+        const enemy = boxes.find((box) => box.label === 'enemy_data');
+        if (enemyTitle && enemy) {
             enemyTitle.setPosition(enemy.x + 4, enemy.y + 2);
         }
-        this.enemyReadout = this.add.text(enemy.x + 8, enemy.y + 16, 'you  —\nenemy  —\nWAIT', {
-            font: `${UI.body}px monospace`,
-            fill: '#00ff66',
-            wordWrap: { width: enemy.width - 16 }
-        }).setOrigin(0, 0);
-        this.enemyReadout.setDepth(1100);
+        if (!info) {
+            return;
+        }
+        this.statusText = this.add.text(info.x + 8, info.y + info.height / 2, 'Starting match...', {
+            font: '14px monospace',
+            fill: '#ffffff',
+            wordWrap: { width: Math.max(16, info.width - 16) }
+        }).setOrigin(0, 0.5);
+        if (typeof this.statusText.setStroke === 'function') {
+            this.statusText.setStroke('#000000', 4);
+        }
+        this.statusText.setDepth(1100);
     }
 
     createInventoryReadout(boxes) {
@@ -1375,7 +1358,7 @@ class BlitzGameScene extends Phaser.Scene {
         if (!layer || !layer.list) {
             return;
         }
-        ['inventory', 'enemy_inventory'].forEach((title) => {
+        ['inventory', 'enemy_inventory', 'info'].forEach((title) => {
             const text = layer.list.find((item) => item.text === title);
             if (text) {
                 text.setVisible(false);
@@ -1854,47 +1837,58 @@ class BlitzGameScene extends Phaser.Scene {
             }
             fxGoTo(this, 'GameSelectScene');
         };
-        if (typeof UiBack !== 'function' || typeof UiHeatMap !== 'function') {
-            const width = UI.backW;
-            const height = UI.backH;
-            const btn = this.add.container(x, y);
-            btn.setDepth(1100);
-            const bg = this.add.graphics();
-            bg.lineStyle(2, 0x00ff66, 1);
-            bg.strokeRect(-width / 2, -height / 2, width, height);
-            const text = this.add.text(0, 0, 'BACK', {
-                font: `${UI.body}px monospace`,
-                fill: '#00ff66'
-            }).setOrigin(0.5);
-            btn.add([bg, text]);
-            const hitArea = new Phaser.Geom.Rectangle(-width / 2, -height / 2, width, height);
-            btn.setInteractive(hitArea, Phaser.Geom.Rectangle.Contains, { useHandCursor: true });
-            bindPress(this, btn, { tapFx: 'none', onClick: press });
-            return btn;
+        if (typeof HmSkinnedCrossButton === 'function') {
+            const button = new HmSkinnedCrossButton(this, {
+                x: x - size / 2,
+                y: y - size / 2,
+                size: size,
+                minSize: size,
+                maxSize: size
+            });
+            button.isEnabled = true;
+            bindPress(this, button.root, {
+                tapFx: 'none',
+                isEnabled: () => button.isEnabled,
+                onClick: press
+            });
+            if (button.root.input) {
+                button.root.input.cursor = 'pointer';
+            }
+            this.backMark = button;
+            this.placeButtonRound(button, 'Leave');
+            this.events.once('shutdown', () => {
+                if (this.backMark && this.backMark.destroy) this.backMark.destroy();
+                this.backMark = null;
+            });
+            return button;
         }
-        const mark = new UiBack(this, size);
-        if (mark.image) mark.image.setDepth(1100);
-        mark.place(x - size / 2, y - size / 2);
-        this.backMark = mark;
-        const hit = this.add.rectangle(x, y, size, size, 0x000000, 0).setDepth(1101);
-        hit.setInteractive({ useHandCursor: true });
-        bindPress(this, hit, { tapFx: 'none', onClick: press });
-        this.events.once('shutdown', () => {
-            if (this.backMark && this.backMark.destroy) this.backMark.destroy();
-            this.backMark = null;
-        });
-        return hit;
+        const width = UI.backW;
+        const height = UI.backH;
+        const btn = this.add.container(x, y);
+        btn.setDepth(1100);
+        const bg = this.add.graphics();
+        bg.lineStyle(2, 0x00ff66, 1);
+        bg.strokeRect(-width / 2, -height / 2, width, height);
+        const text = this.add.text(0, 0, 'BACK', {
+            font: `${UI.body}px monospace`,
+            fill: '#00ff66'
+        }).setOrigin(0.5);
+        btn.add([bg, text]);
+        const hitArea = new Phaser.Geom.Rectangle(-width / 2, -height / 2, width, height);
+        btn.setInteractive(hitArea, Phaser.Geom.Rectangle.Contains, { useHandCursor: true });
+        bindPress(this, btn, { tapFx: 'none', onClick: press });
+        return btn;
     }
 }
 
 function localAdvancedPanelBoxes(width, height) {
     const panels = [
-        { label: 'score', share: 0.10 },
+        { label: 'score', share: LOCAL_ADVANCED_CANCEL_BUTTON / 844 },
         { label: 'enemy_inventory', share: 0.075 },
         { label: 'enemy_data', share: 0.30 },
-        { label: 'current turn', share: 0.35 },
-        { label: 'inventory', share: 0.075 },
-        { label: 'footer', share: 0.10 }
+        { label: 'current turn', share: 0.55 - (LOCAL_ADVANCED_CANCEL_BUTTON + 22) / 844 },
+        { label: 'info', share: 22 / 844 },
+        { label: 'inventory', share: 0.075 }
     ];
     const boxes = [];
     let y = 0;
@@ -1956,6 +1950,7 @@ const LOCAL_ADVANCED_REVEAL_PAUSE = 5000;
 const LOCAL_ADVANCED_CLASH_PAUSE = 2000;
 const LOCAL_ADVANCED_REMOVE_PAUSE = 320;
 const ENEMY_STONE_ORBIT_RADIUS = 32;
+const PLAYER_COMPOSITE_SCALE = 0.75;
 
 function pushInventoryStoragePanels(boxes, inventory, prefix) {
     const lead = prefix || '';
@@ -2036,7 +2031,7 @@ function createNaPrime(heatMap, selection) {
     if (!Ctor || !composite || !heatMap) {
         return null;
     }
-    return new Ctor(heatMap, {
+    const prime = new Ctor(heatMap, {
         center: {
             col: composite.center.col,
             row: composite.center.row
@@ -2047,6 +2042,7 @@ function createNaPrime(heatMap, selection) {
         },
         animate: false
     });
+    return scalePlayerComposite(prime);
 }
 
 function createNtCore(heatMap, selection) {
@@ -2062,7 +2058,7 @@ function createNtCore(heatMap, selection) {
         }
     });
     syncNtCoreCount(core, activePartCount(composite));
-    return core;
+    return scalePlayerComposite(core);
 }
 
 function syncNaPrimeCount(prime, count) {
@@ -2259,23 +2255,27 @@ function localAdvancedLossBars(rounds) {
 
 function localAdvancedHealthLayout(score, count, heatMap) {
     const inset = 8;
+    const leave = LOCAL_ADVANCED_CANCEL_BUTTON;
     const middleGap = 48;
-    const available = Math.max(0, score.width - inset * 2 - middleGap);
-    const total = Math.min(score.width * 0.4, available / 2);
+    const glowPad = 16;
+    const rightReserve = leave + inset + glowPad;
+    const available = Math.max(0, score.width - inset - rightReserve - middleGap);
+    const total = Math.min((score.width - leave) * 0.4, available / 2);
     const gapRatio = 0.55;
     const barW = total / (count + Math.max(0, count - 1) * gapRatio);
     const gap = barW * gapRatio;
+    const barH = Math.max(8, score.height - inset * 2);
     return {
         count: count,
         barW: barW,
         gap: gap,
-        y: score.y + 20,
+        y: score.y + inset + barH / 2,
         cellW: heatMapCellSpan(heatMap, barW, 'col'),
-        cellH: Math.max(4, heatMapCellSpan(heatMap, Math.min(12, barW * 0.4), 'row')),
-        hot: 3,
-        cool: 0.8,
+        cellH: Math.max(4, heatMapCellSpan(heatMap, barH, 'row')),
+        hot: 0.5,
+        cool: 0.4,
         left: score.x + inset,
-        right: score.x + score.width - inset
+        right: score.x + score.width - rightReserve
     };
 }
 
@@ -2286,6 +2286,100 @@ function heatMapCellSpan(heatMap, pixels, axis) {
     const span = vertical ? field.rows - 1 : field.cols - 1;
     const size = vertical ? bounds.height : bounds.width;
     return (pixels / Math.max(size, 1)) * span;
+}
+
+function scalePlayerComposite(group, scale) {
+    const factor = typeof scale === 'number' ? scale : PLAYER_COMPOSITE_SCALE;
+    if (!group || !(factor > 0) || factor === 1) {
+        return group;
+    }
+    if (group.ballInit) {
+        group.ballInit.radius *= factor;
+        group.ballInit.orbitRadius *= factor;
+        (group.items || []).forEach((item) => {
+            if (!item || !item.motion || typeof item.motion.setParam !== 'function' || !item.motion.params) {
+                return;
+            }
+            item.motion.setParam('radius', item.motion.params.radius * factor);
+            item.motion.setParam('orbitRadius', item.motion.params.orbitRadius * factor);
+        });
+    }
+    if (group.shardInit && group.shardInit.from && group.shardInit.to) {
+        group.shardInit.from.width *= factor;
+        group.shardInit.from.height *= factor;
+        group.shardInit.to.width *= factor;
+        group.shardInit.to.height *= factor;
+        (group.items || []).forEach((item) => {
+            const emitter = item && item.emitter;
+            if (!emitter || typeof emitter.setParam !== 'function' || !emitter.from || !emitter.to) {
+                return;
+            }
+            emitter.setParam('fromWidth', emitter.from.width * factor);
+            emitter.setParam('fromHeight', emitter.from.height * factor);
+            emitter.setParam('toWidth', emitter.to.width * factor);
+            emitter.setParam('toHeight', emitter.to.height * factor);
+        });
+    }
+    if (group.sheetInit) {
+        ['radFrom', 'radTo', 'ballRadius', 'ballSize'].forEach((key) => {
+            if (typeof group.sheetInit[key] === 'number') {
+                group.sheetInit[key] *= factor;
+            }
+        });
+        if (typeof group.distance === 'number') {
+            group.distance *= factor;
+        }
+        if (typeof group.dramaJump === 'number') {
+            group.dramaJump *= factor;
+        }
+        if (typeof group.dramaDrop === 'number') {
+            group.dramaDrop *= factor;
+        }
+        const sheets = typeof group.sheetList === 'function' ? group.sheetList() : [];
+        sheets.forEach((sheet) => {
+            if (!sheet || typeof sheet.setParam !== 'function') {
+                return;
+            }
+            ['radFrom', 'radTo', 'ballRadius', 'ballSize'].forEach((key) => {
+                if (typeof sheet[key] === 'number') {
+                    sheet.setParam(key, sheet[key] * factor);
+                }
+            });
+        });
+    }
+    scalePlayerShell(group.circle, factor);
+    scalePlayerShell(group.round, factor);
+    if (typeof group.balls === 'function') {
+        group.balls().forEach((ball) => {
+            if (!ball || !ball.motion || typeof ball.motion.setParam !== 'function' || !ball.motion.params) {
+                return;
+            }
+            ball.motion.setParam('radius', ball.motion.params.radius * factor);
+            ball.motion.setParam('orbitRadius', ball.motion.params.orbitRadius * factor);
+        });
+    }
+    if (group.kind === 'core' && typeof group.placeBalls === 'function') {
+        group.placeBalls();
+    }
+    return group;
+}
+
+function scalePlayerShell(item, factor) {
+    const emitter = item && item.emitter;
+    if (!emitter || typeof emitter.setParam !== 'function') {
+        return;
+    }
+    if (emitter.from && typeof emitter.from.outer === 'number') {
+        emitter.setParam('fromOuter', emitter.from.outer * factor);
+        emitter.setParam('fromInner', emitter.from.inner * factor);
+        emitter.setParam('toOuter', emitter.to.outer * factor);
+        emitter.setParam('toInner', emitter.to.inner * factor);
+        return;
+    }
+    if (emitter.from && typeof emitter.from.radius === 'number') {
+        emitter.setParam('fromRadius', emitter.from.radius * factor);
+        emitter.setParam('toRadius', emitter.to.radius * factor);
+    }
 }
 
 function createLocalAdvancedComposite(Ctor, heatMap, boxes, spawnPixel, centerBox) {

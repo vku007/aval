@@ -109,6 +109,9 @@ export class S3LadderRepository {
       if (error?.name === 'PreconditionFailed' || status === 412) {
         throw new PreconditionFailedError(`Object '${key}' precondition failed`);
       }
+      if (error?.name === 'ConditionalRequestConflict' || (status === 409 && etag !== undefined)) {
+        throw new PreconditionFailedError(`Object '${key}' precondition failed`);
+      }
       if (error?.name === 'Conflict' || status === 409) {
         throw new ConflictError(`Object '${key}' already exists`);
       }

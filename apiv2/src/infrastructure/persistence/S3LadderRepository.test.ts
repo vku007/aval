@@ -117,6 +117,13 @@ describe('S3LadderRepository', () => {
     await expect(
       repository.savePeriod(openPeriod('2026-W50', 'week', END, fact('b')))
     ).rejects.toBeInstanceOf(ConflictError);
+
+    const raced = new Error('raced');
+    raced.name = 'ConditionalRequestConflict';
+    mockS3Client.send.mockRejectedValueOnce(raced);
+    await expect(
+      repository.savePeriod(openPeriod('2026-W50', 'week', END, fact('c')), '"prev"')
+    ).rejects.toBeInstanceOf(PreconditionFailedError);
   });
 
   it('does not create a period file when load misses', async () => {

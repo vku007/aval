@@ -11,7 +11,7 @@ function loadScene(ctx) {
         'utf8'
     );
     vm.runInContext(
-        `${source}\n;globalThis.BlitzGameScene = BlitzGameScene;\nglobalThis.localAdvancedPanelBoxes = localAdvancedPanelBoxes;\nglobalThis.enemyInventoryStorageSpec = enemyInventoryStorageSpec;\nglobalThis.resolveInventoryGrids = resolveInventoryGrids;`,
+        `${source}\n;globalThis.BlitzGameScene = BlitzGameScene;\nglobalThis.localAdvancedPanelBoxes = localAdvancedPanelBoxes;\nglobalThis.localAdvancedHealthLayout = localAdvancedHealthLayout;\nglobalThis.scalePlayerComposite = scalePlayerComposite;\nglobalThis.PLAYER_COMPOSITE_SCALE = PLAYER_COMPOSITE_SCALE;\nglobalThis.enemyInventoryStorageSpec = enemyInventoryStorageSpec;\nglobalThis.resolveInventoryGrids = resolveInventoryGrids;`,
         ctx,
         { filename: 'BlitzGameScene.js' }
     );
@@ -72,10 +72,20 @@ describe('enemy storage indicators', () => {
         expect(playerBand.height).toBeCloseTo(844 * 0.075, 5);
         expect(reveal.y).toBe(enemyBand.y + enemyBand.height);
         expect(reveal.height).toBeCloseTo(844 * 0.3, 5);
-        expect(box(boxes, 'current turn').height).toBeCloseTo(844 * 0.35, 5);
-        const footer = box(boxes, 'footer');
-        expect(footer.height).toBeCloseTo(844 * 0.1, 5);
-        expect(footer.y + footer.height).toBeCloseTo(844, 5);
+        expect(box(boxes, 'score').height).toBeCloseTo(60, 5);
+        expect(box(boxes, 'current turn').height).toBeCloseTo(844 * (0.55 - (60 + 22) / 844), 5);
+        expect(box(boxes, 'info').height).toBeCloseTo(22, 5);
+        expect(box(boxes, 'info').y).toBeCloseTo(box(boxes, 'current turn').y + box(boxes, 'current turn').height, 5);
+        expect(playerBand.y).toBeCloseTo(box(boxes, 'info').y + box(boxes, 'info').height, 5);
+        expect(box(boxes, 'footer')).toBeUndefined();
+        expect(playerBand.y + playerBand.height).toBeCloseTo(844, 5);
+        const score = box(boxes, 'score');
+        const heatMap = createHeatMap(ctx);
+        const health = ctx.localAdvancedHealthLayout(score, 3, heatMap);
+        expect(health.hot).toBe(0.5);
+        expect(health.cool).toBe(0.4);
+        expect(health.right).toBeLessThanOrEqual(390 - 60 - 16);
+        expect(health.cellH).toBeGreaterThan(4);
         [
             ['enemy_stone_storage_panel', 'stone_storage_panel'],
             ['enemy_scissors_storage_panel', 'scissors_storage_panel'],
@@ -87,6 +97,23 @@ describe('enemy storage indicators', () => {
             expect(enemy.width).toBe(player.width);
             expect(enemy.height).toBe(player.height);
         });
+    });
+
+    it('draws the player composites at 75 percent of the default size', () => {
+        const ctx = loadHeat();
+        loadScene(ctx);
+        const heatMap = createHeatMap(ctx);
+        const stone = new ctx.HotMapUiStone(heatMap);
+        const enemy = new ctx.HotMapUiStone(heatMap);
+        ctx.scalePlayerComposite(stone);
+        expect(ctx.PLAYER_COMPOSITE_SCALE).toBe(0.75);
+        expect(stone.ballInit.radius).toBeCloseTo(enemy.ballInit.radius * 0.75, 5);
+        expect(stone.ballInit.orbitRadius).toBeCloseTo(enemy.ballInit.orbitRadius * 0.75, 5);
+        const paper = new ctx.HotMapUiNewPaper(heatMap);
+        const paperDefault = paper.sheetInit.radTo;
+        ctx.scalePlayerComposite(paper);
+        expect(paper.sheetInit.radTo).toBeCloseTo(paperDefault * 0.75, 5);
+        expect(paper.distance).toBeCloseTo(6 * 0.75, 5);
     });
 
     it('shows the NPC stacks as stored and leaves them unselected', () => {

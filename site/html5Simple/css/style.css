@@ -30,8 +30,9 @@ body, html {
 
 #game-fps {
     position: absolute;
-    top: 60px;
-    right: 6px;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
     z-index: 5;
     margin: 0;
     padding: 2px 6px;

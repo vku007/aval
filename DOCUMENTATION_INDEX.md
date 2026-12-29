@@ -29,6 +29,7 @@ Living documentation for the VKP Consulting infrastructure and APIs.
 - [apiv2/plans/chapter_i_gameplay.md](apiv2/plans/chapter_i_gameplay.md) — Chapter I, as a run plays
 - [apiv2/plans/ladders.md](apiv2/plans/ladders.md) — ladders for published chapter finishes (design only)
 - [apiv2/plans/ladders_implementation.md](apiv2/plans/ladders_implementation.md) — ladder build order (not implemented)
+- [apiv2/plans/ladder_close_grant_timeout.md](apiv2/plans/ladder_close_grant_timeout.md) — keep ladder reads inside the Lambda timeout while a closed period grants medals
 - [apiv2/plans/local_dev.md](apiv2/plans/local_dev.md) — local HTTP host and filesystem store
 - [tools/campaign-editor/README.md](tools/campaign-editor/README.md) — local Chapter I editor
 - [apiv2/plans/campaign_editor.md](apiv2/plans/campaign_editor.md) — campaign editor design
